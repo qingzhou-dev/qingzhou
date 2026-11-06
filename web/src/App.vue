@@ -1,0 +1,374 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import type { World, Character, Settings, NPCDelta } from './types'
+import * as api from './api'
+import ScenarioHall from './components/ScenarioHall.vue'
+import WorldAdventure from './components/WorldAdventure.vue'
+import CharacterChat from './components/CharacterChat.vue'
+import SettingsModal from './components/SettingsModal.vue'
+import WorldEditorModal from './components/WorldEditorModal.vue'
+import CharacterEditorModal from './components/CharacterEditorModal.vue'
+
+// State
+const worlds = ref<World[]>([])
+const characters = ref<Character[]>([])
+const activeWorld = ref<World | null>(null)
+const activeCharacter = ref<Character | null>(null)
+const worldMessages = ref<any[]>([])
+const settings = ref<Settings | null>(null)
+const lastNpcDelta = ref<NPCDelta | null>(null)
+
+// Navigation View:
+// 'hall' (大世界与角色大厅)
+// 'world_adventure' (开放大世界跑团探索)
+// 'character_chat' (独立角色1对1深度互动)
+const currentView = ref<'hall' | 'world_adventure' | 'character_chat'>('hall')
+
+const showSettingsModal = ref(false)
+const showWorldEditor = ref(false)
+const editingWorld = ref<World | null>(null)
+const showCharacterEditor = ref(false)
+const editingCharacter = ref<Character | null>(null)
+
+const isWorldGenerating = ref(false)
+const worldAbortController = ref<AbortController | null>(null)
+
+onMounted(async () => {
+  await loadInitialData()
+})
+
+async function loadInitialData() {
+  try {
+    settings.value = await api.fetchSettings()
+    await refreshAll()
+  } catch (e) {
+    console.error('Initialization error:', e)
+  }
+}
+
+async function refreshAll() {
+  const [wList, cList] = await Promise.all([api.fetchWorlds(), api.fetchCharacters()])
+  worlds.value = wList
+  characters.value = cList
+}
+
+// ================= Navigation Handlers =================
+
+// Select Open World
+async function handleSelectWorld(world: World) {
+  activeWorld.value = world
+  try {
+    worldMessages.value = await api.fetchWorldMessages(world.id)
+    currentView.value = 'world_adventure'
+  } catch (e) {
+    console.error('Failed to load world:', e)
+  }
+}
+
+// Select Single Character
+function handleSelectCharacter(char: Character) {
+  activeCharacter.value = char
+  currentView.value = 'character_chat'
+}
+
+// Return to Hall
+async function handleBackToHall() {
+  currentView.value = 'hall'
+  await refreshAll()
+}
+
+// ================= Open World Action Handlers =================
+
+async function handleWorldAction(payload: { action: string; target_npc?: string; move_to?: string }) {
+  if (isWorldGenerating.value || !activeWorld.value) return
+
+  isWorldGenerating.value = true
+  lastNpcDelta.value = null
+  worldAbortController.value = new AbortController()
+
+  // Optimistic user action message
+  const optimisticMsg = {
+    id: 'temp_user_' + Date.now(),
+    world_id: activeWorld.value.id,
+    role: 'user' as const,
+    speaker_name: activeWorld.value.player.name,
+    speaker_avatar: '',
+    content: payload.action,
+    location: activeWorld.value.current_location,
+    choices: [],
+    created_at: new Date().toISOString(),
+  }
+  worldMessages.value.push(optimisticMsg)
+
+  const tempDMMsg = {
+    id: 'temp_dm_' + Date.now(),
+    world_id: activeWorld.value.id,
+    role: 'dm' as const,
+    speaker_name: '世界意志 (DM)',
+    speaker_avatar: activeWorld.value.cover_image,
+    content: '',
+    location: payload.move_to || activeWorld.value.current_location,
+    choices: [],
+    created_at: new Date().toISOString(),
+  }
+  worldMessages.value.push(tempDMMsg)
+
+  try {
+    await api.streamWorldAction(
+      activeWorld.value.id,
+      payload,
+      {
+        onDelta: (delta: string) => {
+          tempDMMsg.content += delta
+        },
+        onDone: (data) => {
+          tempDMMsg.id = data.message.id
+          tempDMMsg.content = data.message.content
+          tempDMMsg.choices = data.message.choices
+          tempDMMsg.location = data.message.location
+          if (data.world) {
+            activeWorld.value = data.world
+          }
+          if (data.npc_delta) {
+            lastNpcDelta.value = data.npc_delta
+          }
+          isWorldGenerating.value = false
+          worldAbortController.value = null
+        },
+        onError: (err: string) => {
+          console.error('World action stream error:', err)
+          tempDMMsg.content += `\n[系统提示: 世界推演中断 - ${err}]`
+          isWorldGenerating.value = false
+          worldAbortController.value = null
+        },
+      },
+      worldAbortController.value.signal
+    )
+  } catch (err: any) {
+    if (err.name !== 'AbortError') console.error('Action error:', err)
+    isWorldGenerating.value = false
+    worldAbortController.value = null
+  }
+}
+
+function handleStopWorldGeneration() {
+  if (worldAbortController.value) {
+    worldAbortController.value.abort()
+    worldAbortController.value = null
+    isWorldGenerating.value = false
+  }
+}
+
+function handleWorldUpdated(newWorld: World, newMsg?: WorldMessage) {
+  activeWorld.value = newWorld
+  const idx = worlds.value.findIndex((w) => w.id === newWorld.id)
+  if (idx !== -1) {
+    worlds.value[idx] = newWorld
+  }
+  if (newMsg) {
+    worldMessages.value.push(newMsg)
+  }
+}
+
+async function handleResetWorld(targetWorld?: World) {
+  const w = targetWorld || activeWorld.value
+  if (!w) return
+  if (!confirm(`确定要重置开放大世界【${w.title}】的所有探索记录吗？`)) return
+  try {
+    await api.resetWorld(w.id)
+    if (activeWorld.value && activeWorld.value.id === w.id) {
+      activeWorld.value = await api.fetchWorld(w.id)
+      worldMessages.value = await api.fetchWorldMessages(w.id)
+    }
+    await refreshAll()
+  } catch (e) {
+    console.error('Failed to reset world:', e)
+  }
+}
+
+async function handleDeleteWorld(worldId: string) {
+  if (!confirm('确定要删除此开放大世界吗？')) return
+  try {
+    await api.deleteWorld(worldId)
+    await refreshAll()
+    if (activeWorld.value?.id === worldId) {
+      activeWorld.value = null
+      currentView.value = 'hall'
+    }
+  } catch (e) {
+    console.error('Failed to delete world:', e)
+  }
+}
+
+// ================= Character Handlers =================
+
+async function handleResetCharacter(char: Character) {
+  if (!confirm(`确定要重置与【${char.name}】的所有对话记忆吗？`)) return
+  try {
+    const chat = await api.getOrCreateChat(char.id)
+    await api.resetChat(chat.id, char.id)
+    await refreshAll()
+  } catch (e) {
+    console.error('Failed to reset character:', e)
+  }
+}
+
+async function handleDeleteCharacter(charId: string) {
+  if (!confirm('确定要删除此角色卡吗？')) return
+  try {
+    await api.deleteCharacter(charId)
+    await refreshAll()
+    if (activeCharacter.value?.id === charId) {
+      activeCharacter.value = null
+      currentView.value = 'hall'
+    }
+  } catch (e) {
+    console.error('Failed to delete character:', e)
+  }
+}
+
+// Card Upload Handler (creates both Character card & Open World)
+async function handleUploadCard(file: File) {
+  try {
+    const newWorld = await api.uploadWorldCard(file)
+    await refreshAll()
+    await handleSelectWorld(newWorld)
+  } catch (e: any) {
+    alert(e.message || '卡片导入失败')
+  }
+}
+
+// World & Character Editor Handlers
+function handleOpenCreateWorld() {
+  editingWorld.value = null
+  showWorldEditor.value = true
+}
+
+function handleOpenEditWorld(world: World) {
+  editingWorld.value = world
+  showWorldEditor.value = true
+}
+
+async function handleSaveWorld(world: World) {
+  try {
+    const saved = await api.saveWorld(world)
+    await refreshAll()
+    if (activeWorld.value?.id === saved.id) {
+      activeWorld.value = saved
+    }
+    showWorldEditor.value = false
+  } catch (e: any) {
+    alert(e.message || '保存大世界失败')
+  }
+}
+
+function handleOpenCreateCharacter() {
+  editingCharacter.value = null
+  showCharacterEditor.value = true
+}
+
+function handleOpenEditCharacter(char: Character) {
+  editingCharacter.value = char
+  showCharacterEditor.value = true
+}
+
+async function handleSaveCharacter(char: Character) {
+  try {
+    const saved = await api.saveCharacter(char)
+    await refreshAll()
+    if (activeCharacter.value?.id === saved.id) {
+      activeCharacter.value = saved
+    }
+    showCharacterEditor.value = false
+  } catch (e: any) {
+    alert(e.message || '保存角色失败')
+  }
+}
+
+// Settings
+async function handleSaveSettings(newSettings: Settings) {
+  try {
+    settings.value = await api.updateSettings(newSettings)
+  } catch (e) {
+    console.error('Failed to save settings:', e)
+  }
+}
+</script>
+
+<template>
+  <div class="h-screen w-screen flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
+    <!-- View 1: 大世界与独立角色大厅 (Hall) -->
+    <ScenarioHall
+      v-if="currentView === 'hall'"
+      :worlds="worlds"
+      :characters="characters"
+      :settings="settings"
+      @select-world="handleSelectWorld"
+      @select-character="handleSelectCharacter"
+      @upload-card="handleUploadCard"
+      @delete-world="handleDeleteWorld"
+      @delete-character="handleDeleteCharacter"
+      @reset-world="handleResetWorld"
+      @reset-character="handleResetCharacter"
+      @open-settings="showSettingsModal = true"
+      @create-world="handleOpenCreateWorld"
+      @edit-world="handleOpenEditWorld"
+      @create-character="handleOpenCreateCharacter"
+      @edit-character="handleOpenEditCharacter"
+    />
+
+    <!-- View 2: 开放大世界跑团探索 (World Adventure) -->
+    <WorldAdventure
+      v-else-if="currentView === 'world_adventure' && activeWorld"
+      :world="activeWorld"
+      :messages="worldMessages"
+      :settings="settings"
+      :is-generating="isWorldGenerating"
+      :last-npc-delta="lastNpcDelta"
+      @back-to-hall="handleBackToHall"
+      @take-action="handleWorldAction"
+      @reset-world="() => handleResetWorld()"
+      @open-settings="showSettingsModal = true"
+      @stop-generation="handleStopWorldGeneration"
+      @edit-world="handleOpenEditWorld"
+      @chat-with-character="handleSelectCharacter"
+      @update-world="handleWorldUpdated"
+    />
+
+    <!-- View 3: 独立角色1对1深度剧情与互动 (Single Character Chat) -->
+    <CharacterChat
+      v-else-if="currentView === 'character_chat' && activeCharacter"
+      :character="activeCharacter"
+      :settings="settings"
+      @back-to-hall="handleBackToHall"
+      @open-settings="showSettingsModal = true"
+      @edit-character="handleOpenEditCharacter"
+    />
+
+    <!-- World Editor Modal -->
+    <WorldEditorModal
+      v-if="showWorldEditor"
+      :world="editingWorld"
+      :available-characters="characters"
+      @close="showWorldEditor = false"
+      @save="handleSaveWorld"
+      @create-character="handleOpenCreateCharacter"
+    />
+
+    <!-- Character Editor Modal -->
+    <CharacterEditorModal
+      v-if="showCharacterEditor"
+      :character="editingCharacter"
+      @close="showCharacterEditor = false"
+      @save="handleSaveCharacter"
+    />
+
+    <!-- Settings Modal -->
+    <SettingsModal
+      v-if="showSettingsModal"
+      :settings="settings"
+      @close="showSettingsModal = false"
+      @save="handleSaveSettings"
+    />
+  </div>
+</template>

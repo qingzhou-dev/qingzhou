@@ -1,0 +1,473 @@
+<script setup lang="ts">
+import { ref, onMounted, nextTick, watch } from 'vue'
+import type { Character, Chat, Message, Settings } from '../types'
+import * as api from '../api'
+import ChatBubble from './ChatBubble.vue'
+import {
+  ArrowLeft,
+  Settings as SettingsIcon,
+  RotateCcw,
+  Send,
+  Square,
+  Play,
+  Sparkles,
+  Bot,
+  Pencil,
+  Heart,
+  Eye,
+  Lock,
+  Shield,
+  Activity,
+  Download
+} from 'lucide-vue-next'
+
+const props = defineProps<{
+  character: Character
+  settings: Settings | null
+}>()
+
+const emit = defineEmits<{
+  (e: 'back-to-hall'): void
+  (e: 'open-settings'): void
+  (e: 'edit-character', char: Character): void
+}>()
+
+const activeChat = ref<Chat | null>(null)
+const messages = ref<Message[]>([])
+const inputMessage = ref('')
+const isGenerating = ref(false)
+const abortController = ref<AbortController | null>(null)
+const messagesContainer = ref<HTMLDivElement | null>(null)
+
+onMounted(async () => {
+  await loadChat()
+})
+
+async function loadChat() {
+  try {
+    const chat = await api.getOrCreateChat(props.character.id)
+    activeChat.value = chat
+    messages.value = await api.fetchMessages(chat.id)
+    scrollToBottom()
+  } catch (e) {
+    console.error('Failed to load character chat:', e)
+  }
+}
+
+function scrollToBottom() {
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  })
+}
+
+watch(
+  () => messages.value.length,
+  () => scrollToBottom()
+)
+
+async function handleSend(customText?: string) {
+  const text = customText !== undefined ? customText : inputMessage.value.trim()
+  if (isGenerating.value || !activeChat.value) return
+  if (!text && messages.value.length === 0) return
+
+  inputMessage.value = ''
+  isGenerating.value = true
+  abortController.value = new AbortController()
+
+  if (text) {
+    const optimisticUserMsg: Message = {
+      id: 'temp_user_' + Date.now(),
+      chat_id: activeChat.value.id,
+      role: 'user',
+      content: text,
+      swipes: [text],
+      current_swipe_index: 0,
+      created_at: new Date().toISOString(),
+    }
+    messages.value.push(optimisticUserMsg)
+    scrollToBottom()
+  }
+
+  const tempAssistantMsg: Message = {
+    id: 'temp_asst_' + Date.now(),
+    chat_id: activeChat.value.id,
+    role: 'assistant',
+    content: '',
+    swipes: [''],
+    current_swipe_index: 0,
+    created_at: new Date().toISOString(),
+  }
+  messages.value.push(tempAssistantMsg)
+  scrollToBottom()
+
+  try {
+    await api.streamGenerate(
+      activeChat.value.id,
+      props.character.id,
+      text,
+      {
+        onDelta: (delta: string) => {
+          tempAssistantMsg.content += delta
+          tempAssistantMsg.swipes[0] = tempAssistantMsg.content
+          scrollToBottom()
+        },
+        onEmotion: (emotion: string) => {
+          tempAssistantMsg.emotion = emotion
+        },
+        onDone: (data: any) => {
+          tempAssistantMsg.id = data.message_id
+          tempAssistantMsg.content = data.content
+          tempAssistantMsg.swipes = data.swipes || [data.content]
+          tempAssistantMsg.current_swipe_index = data.current_swipe_index || 0
+          tempAssistantMsg.emotion = data.emotion
+          isGenerating.value = false
+          abortController.value = null
+          if (activeChat.value) {
+            api.fetchMessages(activeChat.value.id).then((m) => (messages.value = m))
+          }
+        },
+        onError: (err: string) => {
+          console.error('Generation stream error:', err)
+          tempAssistantMsg.content += `\n[系统提示: 生成中断 - ${err}]`
+          isGenerating.value = false
+          abortController.value = null
+        },
+      },
+      abortController.value.signal
+    )
+  } catch (err: any) {
+    if (err.name !== 'AbortError') console.error('Send request error:', err)
+    isGenerating.value = false
+    abortController.value = null
+  }
+}
+
+function handleStop() {
+  if (abortController.value) {
+    abortController.value.abort()
+    abortController.value = null
+    isGenerating.value = false
+  }
+}
+
+async function handleSwipeNav(msgId: string, index: number) {
+  if (!activeChat.value) return
+  try {
+    const updated = await api.updateMessage(activeChat.value.id, msgId, { current_swipe_index: index })
+    const idx = messages.value.findIndex((m) => m.id === msgId)
+    if (idx !== -1) messages.value[idx] = updated
+  } catch (e) {
+    console.error('Failed to change swipe:', e)
+  }
+}
+
+async function handleReswipe(msgId: string) {
+  if (isGenerating.value || !activeChat.value) return
+  isGenerating.value = true
+  abortController.value = new AbortController()
+
+  const target = messages.value.find((m) => m.id === msgId)
+  if (!target) return
+
+  target.swipes.push('')
+  target.current_swipe_index = target.swipes.length - 1
+  target.content = ''
+
+  try {
+    await api.streamSwipe(
+      activeChat.value.id,
+      props.character.id,
+      msgId,
+      {
+        onDelta: (delta: string) => {
+          target.content += delta
+          target.swipes[target.current_swipe_index] = target.content
+          scrollToBottom()
+        },
+        onEmotion: (emotion: string) => {
+          target.emotion = emotion
+        },
+        onDone: (data: any) => {
+          target.content = data.content
+          target.swipes = data.swipes
+          target.current_swipe_index = data.current_swipe_index
+          target.emotion = data.emotion
+          isGenerating.value = false
+          abortController.value = null
+        },
+        onError: (err: string) => {
+          console.error('Swipe stream error:', err)
+          target.content += `\n[系统提示: 重新生成失败 - ${err}]`
+          isGenerating.value = false
+          abortController.value = null
+        },
+      },
+      abortController.value.signal
+    )
+  } catch (err: any) {
+    if (err.name !== 'AbortError') console.error('Swipe error:', err)
+    isGenerating.value = false
+    abortController.value = null
+  }
+}
+
+async function handleEditMessage(msgId: string, content: string) {
+  if (!activeChat.value) return
+  try {
+    const updated = await api.updateMessage(activeChat.value.id, msgId, { content })
+    const idx = messages.value.findIndex((m) => m.id === msgId)
+    if (idx !== -1) messages.value[idx] = updated
+  } catch (e) {
+    console.error('Failed to edit message:', e)
+  }
+}
+
+async function handleDeleteMessage(msgId: string) {
+  if (!activeChat.value) return
+  try {
+    await api.deleteMessage(activeChat.value.id, msgId)
+    messages.value = messages.value.filter((m) => m.id !== msgId)
+  } catch (e) {
+    console.error('Failed to delete message:', e)
+  }
+}
+
+async function handleResetChat() {
+  if (!activeChat.value) return
+  if (!confirm(`确定要重置与【${props.character.name}】的全部历史记忆与剧情吗？`)) return
+  try {
+    await api.resetChat(activeChat.value.id, props.character.id)
+    await loadChat()
+  } catch (e) {
+    console.error('Failed to reset chat:', e)
+  }
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault()
+    handleSend()
+  }
+}
+
+function getAffectionLabel(val?: number) {
+  const v = val ?? 35
+  if (v >= 80) return '倾心誓约'
+  if (v >= 60) return '信赖亲密'
+  if (v >= 40) return '友善相知'
+  if (v >= 20) return '客套疏离'
+  return '戒备敌意'
+}
+
+function handleExportCharacter() {
+  api.downloadCharacterCard(props.character.id, 'json', props.character.name)
+}
+</script>
+
+<template>
+  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0c0e14] select-none text-gray-100">
+    <!-- Top Header -->
+    <header class="h-14 border-b border-gray-800 bg-[#10131d]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
+      <div class="flex items-center space-x-3">
+        <button
+          @click="emit('back-to-hall')"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
+          title="返回剧本大厅"
+        >
+          <ArrowLeft class="w-4 h-4 text-rose-400 group-hover:-translate-x-0.5 transition-transform" />
+          <span>剧本大厅</span>
+        </button>
+
+        <div class="h-4 w-[1px] bg-gray-800 mx-1 hidden sm:block"></div>
+
+        <div class="flex items-center space-x-2.5">
+          <img
+            v-if="character.avatar"
+            :src="character.avatar"
+            :alt="character.name"
+            class="w-8 h-8 rounded-xl object-cover ring-1 ring-rose-500/50 shadow-md"
+          />
+          <div v-else class="w-8 h-8 rounded-xl bg-rose-900/60 flex items-center justify-center text-xs">
+            <Bot class="w-4 h-4 text-rose-300" />
+          </div>
+
+          <div class="flex flex-col">
+            <div class="flex items-center space-x-2">
+              <h2 class="text-xs md:text-sm font-bold text-gray-100 truncate max-w-[200px] md:max-w-md">
+                {{ character.name }}
+              </h2>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950/70 border border-rose-800/40 text-rose-300">
+                1对1专属角色
+              </span>
+            </div>
+            <span class="text-[10px] text-gray-400 line-clamp-1 max-w-sm hidden sm:block">
+              {{ character.personality }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Character Psychological Metrics HUD -->
+      <div v-if="character.metrics" class="hidden lg:flex items-center space-x-3 px-3 py-1 rounded-xl bg-gray-900/90 border border-gray-800 text-[11px]">
+        <!-- Mood -->
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-800/50 text-purple-300 font-bold">
+          心境: {{ character.metrics.mood || '平静' }}
+        </span>
+
+        <!-- Affection -->
+        <div class="flex items-center space-x-1 text-rose-300 font-medium" :title="`好感度: ${character.metrics.affection}/100 (${getAffectionLabel(character.metrics.affection)})`">
+          <Heart class="w-3.5 h-3.5 text-rose-400 fill-rose-500/20" />
+          <span>好感 {{ character.metrics.affection }}</span>
+          <span class="text-[9px] text-rose-400/80">({{ getAffectionLabel(character.metrics.affection) }})</span>
+        </div>
+
+        <!-- Fear -->
+        <div class="flex items-center space-x-1 text-purple-300 font-medium" :title="`恐惧度: ${character.metrics.fear}/100`">
+          <Eye class="w-3.5 h-3.5 text-purple-400" />
+          <span>恐惧 {{ character.metrics.fear }}</span>
+        </div>
+
+        <!-- Obedience -->
+        <div class="flex items-center space-x-1 text-amber-300 font-medium" :title="`服从度: ${character.metrics.obedience}/100`">
+          <Lock class="w-3.5 h-3.5 text-amber-400" />
+          <span>服从 {{ character.metrics.obedience }}</span>
+        </div>
+
+        <!-- Trust -->
+        <div class="flex items-center space-x-1 text-teal-300 font-medium" :title="`信任度: ${character.metrics.trust}/100`">
+          <Shield class="w-3.5 h-3.5 text-teal-400" />
+          <span>信任 {{ character.metrics.trust }}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <div class="hidden md:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gray-900 border border-gray-800 text-[11px] text-gray-400">
+          <span
+            class="w-1.5 h-1.5 rounded-full"
+            :class="isGenerating ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'"
+          ></span>
+          <span>{{ isGenerating ? '角色正在构思...' : (settings?.mock_mode || !settings?.api_key ? '拟真角色互动' : settings?.model) }}</span>
+        </div>
+
+        <!-- Export Character -->
+        <button
+          @click="handleExportCharacter"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-800/60 text-emerald-200 text-xs font-semibold transition-all shadow-sm"
+          title="导出为标准酒馆卡 (.character.json)"
+        >
+          <Download class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">导出角色</span>
+        </button>
+
+        <!-- Edit Character Settings -->
+        <button
+          @click="emit('edit-character', character)"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-rose-200 text-xs font-semibold transition-all shadow-sm"
+          title="编辑角色人设、背景与问候语"
+        >
+          <Pencil class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">编辑角色设定</span>
+        </button>
+
+        <button
+          @click="handleResetChat"
+          class="p-2 rounded-xl text-gray-400 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
+          title="重置当前角色对话"
+        >
+          <RotateCcw class="w-4 h-4" />
+        </button>
+
+        <button
+          @click="emit('open-settings')"
+          class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
+          title="配置 API Key"
+        >
+          <SettingsIcon class="w-4 h-4" />
+        </button>
+      </div>
+    </header>
+
+    <!-- Message Bubbles Scroll Area -->
+    <div
+      ref="messagesContainer"
+      class="flex-1 overflow-y-auto px-2 md:px-6 py-4 space-y-2 select-text"
+    >
+      <!-- Opening Scenario Banner -->
+      <div v-if="character.scenario" class="max-w-3xl mx-auto my-3 p-4 rounded-2xl bg-[#141824]/80 border border-rose-900/30 shadow-lg text-xs space-y-1.5">
+        <div class="flex items-center space-x-2 text-rose-300 font-bold">
+          <Sparkles class="w-4 h-4" />
+          <span>【当前情境设定】: {{ character.scenario_title || character.name }}</span>
+        </div>
+        <p class="text-gray-300 leading-relaxed">
+          {{ character.scenario }}
+        </p>
+      </div>
+
+      <!-- Messages -->
+      <ChatBubble
+        v-for="(msg, idx) in messages"
+        :key="msg.id || idx"
+        :message="msg"
+        :character="character"
+        :user-persona="settings?.user_persona || '旅行者'"
+        :is-streaming="isGenerating && idx === messages.length - 1 && msg.role === 'assistant'"
+        :is-generating="isGenerating"
+        @swipe="(index) => handleSwipeNav(msg.id, index)"
+        @reswipe="handleReswipe"
+        @edit="handleEditMessage"
+        @delete="handleDeleteMessage"
+      />
+    </div>
+
+    <!-- Bottom Input Dock -->
+    <div class="p-3 md:p-4 bg-[#0f121b]/95 border-t border-gray-800/80 backdrop-blur-md">
+      <div class="max-w-4xl mx-auto flex items-end gap-2.5">
+        <div class="flex-1 bg-[#171a27] border border-gray-800 focus-within:border-rose-500/70 rounded-2xl p-2.5 shadow-inner transition-colors">
+          <textarea
+            v-model="inputMessage"
+            @keydown="handleKeydown"
+            rows="2"
+            :disabled="isGenerating"
+            :placeholder="`以【${settings?.user_persona || '旅行者'}】的身份与 ${character.name} 对话 (Enter发送，Shift+Enter换行)...`"
+            class="w-full bg-transparent resize-none text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center space-x-1.5 pb-0.5">
+          <button
+            v-if="isGenerating"
+            @click="handleStop"
+            class="px-3 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/30 transition-all"
+            title="终止当前生成"
+          >
+            <Square class="w-4 h-4 fill-white" />
+            <span class="hidden sm:inline">终止</span>
+          </button>
+
+          <button
+            v-else
+            @click="() => handleSend()"
+            :disabled="!inputMessage.trim()"
+            class="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/40 transition-all"
+            title="发送对话"
+          >
+            <Send class="w-4 h-4" />
+            <span class="hidden sm:inline">发送</span>
+          </button>
+
+          <button
+            v-if="!isGenerating && !inputMessage.trim() && messages.length > 0"
+            @click="() => handleSend('')"
+            class="px-3 py-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-rose-300 font-medium text-xs flex items-center gap-1.5 border border-gray-700/60 shadow transition-all"
+            title="让角色继续叙述"
+          >
+            <Play class="w-3.5 h-3.5 fill-current" />
+            <span class="hidden sm:inline">继续</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,1630 @@
+package handler
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"qingzhou/server/internal/model"
+	"qingzhou/server/internal/service"
+	"qingzhou/server/internal/storage"
+	"qingzhou/server/pkg/cardparser"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+type Handler struct {
+	store          *storage.Storage
+	charAssembler  *service.ContextAssembler
+	worldAssembler *service.WorldContextAssembler
+	toolEngine     *service.ToolEngine
+	llm            *service.LLMService
+	uploadDir      string
+}
+
+func NewHandler(store *storage.Storage, uploadDir string) *Handler {
+	_ = os.MkdirAll(uploadDir, 0755)
+	return &Handler{
+		store:          store,
+		charAssembler:  service.NewContextAssembler(),
+		worldAssembler: service.NewWorldContextAssembler(),
+		toolEngine:     service.NewToolEngine(),
+		llm:            service.NewLLMService(),
+		uploadDir:      uploadDir,
+	}
+}
+
+func (h *Handler) RegisterRoutes(r *gin.Engine) {
+	api := r.Group("/api/v1")
+	{
+		// ================= 1-on-1 Character Routes =================
+		api.GET("/characters", h.ListCharacters)
+		api.GET("/characters/:id", h.GetCharacter)
+		api.GET("/characters/:id/export", h.ExportCharacterCard)
+		api.POST("/characters", h.SaveCharacter)
+		api.PUT("/characters/:id", h.SaveCharacter)
+		api.POST("/characters/upload", h.UploadCharacterCard)
+		api.DELETE("/characters/:id", h.DeleteCharacter)
+
+		api.GET("/chats", h.GetOrCreateChat)
+		api.GET("/chats/:id/messages", h.ListMessages)
+		api.POST("/chats/:id/generate", h.GenerateCharacterResponse)
+		api.POST("/chats/:id/messages/:msg_id/swipe", h.SwipeCharacterMessage)
+		api.PUT("/chats/:id/messages/:msg_id", h.UpdateMessage)
+		api.DELETE("/chats/:id/messages/:msg_id", h.DeleteMessage)
+		api.POST("/chats/:id/reset", h.ResetChat)
+
+		// ================= Open World RPG Routes =================
+		api.GET("/worlds", h.ListWorlds)
+		api.GET("/worlds/:id", h.GetWorld)
+		api.GET("/worlds/:id/export", h.ExportWorldPackage)
+		api.POST("/worlds", h.SaveWorld)
+		api.PUT("/worlds/:id", h.SaveWorld)
+		api.POST("/worlds/upload", h.UploadWorldCard)
+		api.POST("/worlds/import", h.UploadWorldCard)
+		api.DELETE("/worlds/:id", h.DeleteWorld)
+
+		api.POST("/worlds/:id/characters/bind", h.BindWorldCharacter)
+		api.POST("/worlds/:id/characters/unbind", h.UnbindWorldCharacter)
+
+		// Deterministic Tool Endpoints (Inventory / Shop / Bank)
+		api.POST("/worlds/:id/inventory/use", h.UseInventoryItem)
+		api.POST("/worlds/:id/inventory/drop", h.DropInventoryItem)
+		api.POST("/worlds/:id/shop/buy", h.BuyShopItem)
+		api.POST("/worlds/:id/shop/sell", h.SellShopItem)
+		api.POST("/worlds/:id/bank/deposit", h.BankDeposit)
+		api.POST("/worlds/:id/bank/withdraw", h.BankWithdraw)
+
+		api.GET("/worlds/:id/messages", h.ListWorldMessages)
+		api.POST("/worlds/:id/action", h.ExecuteWorldAction)
+		api.POST("/worlds/:id/reset", h.ResetWorld)
+
+		// ================= Global Settings =================
+		api.GET("/settings", h.GetSettings)
+		api.PUT("/settings", h.UpdateSettings)
+	}
+}
+
+// ================= Character 1-on-1 Handlers =================
+
+func (h *Handler) ListCharacters(c *gin.Context) {
+	list, err := h.store.ListCharacters()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, list)
+}
+
+func (h *Handler) GetCharacter(c *gin.Context) {
+	id := c.Param("id")
+	char, err := h.store.GetCharacter(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Character not found"})
+		return
+	}
+	c.JSON(http.StatusOK, char)
+}
+
+func (h *Handler) SaveCharacter(c *gin.Context) {
+	var char model.Character
+	if err := c.ShouldBindJSON(&char); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if id := c.Param("id"); id != "" {
+		char.ID = id
+	}
+	if char.ID != "" {
+		if existing, err := h.store.GetCharacter(char.ID); err == nil && existing != nil {
+			if char.Name == "" {
+				char.Name = existing.Name
+			}
+			if char.ScenarioTitle == "" {
+				char.ScenarioTitle = existing.ScenarioTitle
+			}
+			if char.CoverImage == "" {
+				char.CoverImage = existing.CoverImage
+			}
+			if char.Avatar == "" {
+				char.Avatar = existing.Avatar
+			}
+			if char.Description == "" {
+				char.Description = existing.Description
+			}
+			if char.Personality == "" {
+				char.Personality = existing.Personality
+			}
+			if char.Scenario == "" {
+				char.Scenario = existing.Scenario
+			}
+			if char.FirstMes == "" {
+				char.FirstMes = existing.FirstMes
+			}
+			if char.MesExample == "" {
+				char.MesExample = existing.MesExample
+			}
+			if char.SystemPrompt == "" {
+				char.SystemPrompt = existing.SystemPrompt
+			}
+			if char.PostHistoryInstruction == "" {
+				char.PostHistoryInstruction = existing.PostHistoryInstruction
+			}
+			if char.CreatorNotes == "" {
+				char.CreatorNotes = existing.CreatorNotes
+			}
+			if len(char.Tags) == 0 {
+				char.Tags = existing.Tags
+			}
+			if len(char.AlternateGreetings) == 0 {
+				char.AlternateGreetings = existing.AlternateGreetings
+			}
+			if len(char.EmotionMap) == 0 {
+				char.EmotionMap = existing.EmotionMap
+			}
+		}
+	}
+	if char.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Character name is required"})
+		return
+	}
+	if err := h.store.SaveCharacter(&char); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, char)
+}
+
+func (h *Handler) UploadCharacterCard(c *gin.Context) {
+	file, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file field required"})
+		return
+	}
+
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(src)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	char, err := cardparser.ParseCard(data, file.Filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse character card: " + err.Error()})
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+		avatarName := fmt.Sprintf("avatar_%s%s", char.ID, ext)
+		targetPath := filepath.Join(h.uploadDir, avatarName)
+		if err := os.WriteFile(targetPath, data, 0644); err == nil {
+			char.Avatar = "/uploads/" + avatarName
+			char.CoverImage = "/uploads/" + avatarName
+		}
+	}
+
+	if err := h.store.SaveCharacter(char); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, char)
+}
+
+func (h *Handler) DeleteCharacter(c *gin.Context) {
+	id := c.Param("id")
+	if err := h.store.DeleteCharacter(id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func (h *Handler) GetOrCreateChat(c *gin.Context) {
+	characterID := c.Query("character_id")
+	if characterID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "character_id is required"})
+		return
+	}
+	chat, err := h.store.GetOrCreateChat(characterID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, chat)
+}
+
+func (h *Handler) ListMessages(c *gin.Context) {
+	chatID := c.Param("id")
+	messages, err := h.store.ListMessages(chatID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, messages)
+}
+
+func (h *Handler) UpdateMessage(c *gin.Context) {
+	msgID := c.Param("msg_id")
+	var req struct {
+		Content           string `json:"content"`
+		CurrentSwipeIndex *int   `json:"current_swipe_index"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	chatID := c.Param("id")
+	messages, err := h.store.ListMessages(chatID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	var target *model.Message
+	for _, m := range messages {
+		if m.ID == msgID {
+			target = m
+			break
+		}
+	}
+	if target == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Message not found"})
+		return
+	}
+
+	if req.CurrentSwipeIndex != nil && *req.CurrentSwipeIndex >= 0 && *req.CurrentSwipeIndex < len(target.Swipes) {
+		target.CurrentSwipeIndex = *req.CurrentSwipeIndex
+		target.Content = target.Swipes[target.CurrentSwipeIndex]
+	}
+
+	if req.Content != "" {
+		target.Content = req.Content
+		if len(target.Swipes) > target.CurrentSwipeIndex {
+			target.Swipes[target.CurrentSwipeIndex] = req.Content
+		} else {
+			target.Swipes = append(target.Swipes, req.Content)
+		}
+	}
+
+	if err := h.store.SaveMessage(target); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, target)
+}
+
+func (h *Handler) DeleteMessage(c *gin.Context) {
+	msgID := c.Param("msg_id")
+	if err := h.store.DeleteMessage(msgID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func (h *Handler) ResetChat(c *gin.Context) {
+	chatID := c.Param("id")
+	characterID := c.Query("character_id")
+
+	_ = h.store.ClearChatMessages(chatID)
+
+	if characterID != "" {
+		if char, err := h.store.GetCharacter(characterID); err == nil && char.FirstMes != "" {
+			firstMsg := &model.Message{
+				ID:                uuid.New().String(),
+				ChatID:            chatID,
+				Role:              "assistant",
+				Content:           char.FirstMes,
+				Swipes:            []string{char.FirstMes},
+				CurrentSwipeIndex: 0,
+				CreatedAt:         time.Now(),
+			}
+			_ = h.store.SaveMessage(firstMsg)
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func (h *Handler) GenerateCharacterResponse(c *gin.Context) {
+	chatID := c.Param("id")
+
+	var req model.GenerateRequest
+	_ = c.ShouldBindJSON(&req)
+
+	characterID := c.Query("character_id")
+	char, err := h.store.GetCharacter(characterID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Character not found"})
+		return
+	}
+
+	settings, _ := h.store.GetSettings()
+
+	if strings.TrimSpace(req.Message) != "" {
+		userMsg := &model.Message{
+			ID:                uuid.New().String(),
+			ChatID:            chatID,
+			Role:              "user",
+			Content:           strings.TrimSpace(req.Message),
+			Swipes:            []string{strings.TrimSpace(req.Message)},
+			CurrentSwipeIndex: 0,
+			CreatedAt:         time.Now(),
+		}
+		if err := h.store.SaveMessage(userMsg); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+	}
+
+	history, err := h.store.ListMessages(chatID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	assembled := h.charAssembler.AssemblePrompt(char, settings.UserPersona, settings.UserDesc, history, "")
+
+	assistantMsg := &model.Message{
+		ID:                uuid.New().String(),
+		ChatID:            chatID,
+		Role:              "assistant",
+		Content:           "",
+		Swipes:            []string{""},
+		CurrentSwipeIndex: 0,
+		CreatedAt:         time.Now(),
+	}
+
+	h.streamCharacterToClient(c, settings, char, assembled, assistantMsg)
+}
+
+func (h *Handler) SwipeCharacterMessage(c *gin.Context) {
+	chatID := c.Param("id")
+	msgID := c.Param("msg_id")
+
+	characterID := c.Query("character_id")
+	char, err := h.store.GetCharacter(characterID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Character not found"})
+		return
+	}
+
+	history, err := h.store.ListMessages(chatID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	var targetMsg *model.Message
+	targetIndex := -1
+	for i, m := range history {
+		if m.ID == msgID {
+			targetMsg = m
+			targetIndex = i
+			break
+		}
+	}
+
+	if targetMsg == nil || targetMsg.Role != "assistant" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Assistant message not found for swipe"})
+		return
+	}
+
+	priorHistory := history[:targetIndex]
+	settings, _ := h.store.GetSettings()
+	assembled := h.charAssembler.AssemblePrompt(char, settings.UserPersona, settings.UserDesc, priorHistory, "")
+
+	targetMsg.Swipes = append(targetMsg.Swipes, "")
+	targetMsg.CurrentSwipeIndex = len(targetMsg.Swipes) - 1
+
+	h.streamCharacterToClient(c, settings, char, assembled, targetMsg)
+}
+
+func (h *Handler) streamCharacterToClient(
+	c *gin.Context,
+	settings *model.Settings,
+	char *model.Character,
+	assembled []service.LLMMessage,
+	msg *model.Message,
+) {
+	c.Writer.Header().Set("Content-Type", "text/event-stream")
+	c.Writer.Header().Set("Cache-Control", "no-cache")
+	c.Writer.Header().Set("Connection", "keep-alive")
+	c.Writer.Header().Set("Transfer-Encoding", "chunked")
+	c.Writer.Flush()
+
+	eventChan := make(chan service.StreamEvent, 100)
+	ctx := c.Request.Context()
+
+	go h.llm.StreamResponse(ctx, settings, char, assembled, eventChan)
+
+	var fullContent strings.Builder
+	detectedEmotion := "neutral"
+
+	for ev := range eventChan {
+		switch ev.Type {
+		case "delta":
+			fullContent.WriteString(ev.Content)
+			data, _ := json.Marshal(gin.H{
+				"message_id": msg.ID,
+				"delta":      ev.Content,
+			})
+			fmt.Fprintf(c.Writer, "event: delta\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		case "emotion":
+			detectedEmotion = ev.Emotion
+			data, _ := json.Marshal(gin.H{
+				"message_id": msg.ID,
+				"emotion":    ev.Emotion,
+			})
+			fmt.Fprintf(c.Writer, "event: emotion\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		case "error":
+			data, _ := json.Marshal(gin.H{"error": ev.Error})
+			fmt.Fprintf(c.Writer, "event: error\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		case "done":
+			if ev.Emotion != "" {
+				detectedEmotion = ev.Emotion
+			}
+		}
+	}
+
+	finalText := fullContent.String()
+	if finalText == "" && len(msg.Swipes) > msg.CurrentSwipeIndex {
+		finalText = msg.Swipes[msg.CurrentSwipeIndex]
+	}
+
+	msg.Content = finalText
+	if len(msg.Swipes) > msg.CurrentSwipeIndex {
+		msg.Swipes[msg.CurrentSwipeIndex] = finalText
+	} else {
+		msg.Swipes = append(msg.Swipes, finalText)
+	}
+	msg.Emotion = detectedEmotion
+
+	_ = h.store.SaveMessage(msg)
+
+	doneData, _ := json.Marshal(gin.H{
+		"message_id":          msg.ID,
+		"content":             msg.Content,
+		"swipes":              msg.Swipes,
+		"current_swipe_index": msg.CurrentSwipeIndex,
+		"emotion":             msg.Emotion,
+	})
+	fmt.Fprintf(c.Writer, "event: done\ndata: %s\n\n", doneData)
+	c.Writer.Flush()
+}
+
+// ================= Open World Handlers =================
+
+func (h *Handler) ListWorlds(c *gin.Context) {
+	list, err := h.store.ListWorlds()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, list)
+}
+
+func (h *Handler) GetWorld(c *gin.Context) {
+	id := c.Param("id")
+	w, err := h.store.GetWorld(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+	c.JSON(http.StatusOK, w)
+}
+
+func (h *Handler) SaveWorld(c *gin.Context) {
+	var w model.World
+	if err := c.ShouldBindJSON(&w); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if id := c.Param("id"); id != "" {
+		w.ID = id
+	}
+	if w.ID != "" {
+		if existing, err := h.store.GetWorld(w.ID); err == nil && existing != nil {
+			if w.Title == "" {
+				w.Title = existing.Title
+			}
+			if w.CoverImage == "" {
+				w.CoverImage = existing.CoverImage
+			}
+			if w.Description == "" {
+				w.Description = existing.Description
+			}
+			if w.Worldview == "" {
+				w.Worldview = existing.Worldview
+			}
+			if len(w.Tags) == 0 {
+				w.Tags = existing.Tags
+			}
+			if w.CurrentLocation == "" {
+				w.CurrentLocation = existing.CurrentLocation
+			}
+			if len(w.Locations) == 0 {
+				w.Locations = existing.Locations
+			}
+			if len(w.NPCs) == 0 {
+				w.NPCs = existing.NPCs
+			}
+			if len(w.CharacterIDs) == 0 {
+				w.CharacterIDs = existing.CharacterIDs
+			}
+			if w.Player.Name == "" {
+				w.Player = existing.Player
+			}
+		}
+	}
+	if w.Title == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "World title is required"})
+		return
+	}
+	if err := h.store.SaveWorld(&w); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	savedWorld, err := h.store.GetWorld(w.ID)
+	if err != nil {
+		c.JSON(http.StatusOK, w)
+		return
+	}
+	c.JSON(http.StatusOK, savedWorld)
+}
+
+func (h *Handler) BindWorldCharacter(c *gin.Context) {
+	worldID := c.Param("id")
+	var req struct {
+		CharacterID string `json:"character_id"`
+		Location    string `json:"location"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.CharacterID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "character_id is required"})
+		return
+	}
+
+	if err := h.store.BindCharacterToWorld(worldID, req.CharacterID, req.Location); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	w, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, w)
+}
+
+func (h *Handler) UnbindWorldCharacter(c *gin.Context) {
+	worldID := c.Param("id")
+	var req struct {
+		CharacterID string `json:"character_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.CharacterID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "character_id is required"})
+		return
+	}
+
+	if err := h.store.UnbindCharacterFromWorld(worldID, req.CharacterID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	w, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, w)
+}
+
+func (h *Handler) UploadWorldCard(c *gin.Context) {
+	file, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file field required"})
+		return
+	}
+
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(src)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// 1. Try parsing as Qingzhou World Package (QWP-1.0)
+	if pkg, err := cardparser.ParseWorldPackage(data); err == nil && pkg != nil && pkg.Data.Title != "" {
+		worldID := "world_custom_" + uuid.New().String()[:8]
+		coverURL := pkg.Data.CoverImage
+
+		// If user uploaded an image file directly (e.g. PNG world card), persist it as local cover
+		ext := strings.ToLower(filepath.Ext(file.Filename))
+		if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+			coverName := fmt.Sprintf("world_%s%s", worldID, ext)
+			targetPath := filepath.Join(h.uploadDir, coverName)
+			if err := os.WriteFile(targetPath, data, 0644); err == nil {
+				coverURL = "/uploads/" + coverName
+			}
+		}
+
+		curLoc := pkg.Data.CurrentLocation
+		if curLoc == "" && len(pkg.Data.Locations) > 0 {
+			curLoc = pkg.Data.Locations[0].Name
+		}
+
+		newWorld := &model.World{
+			ID:              worldID,
+			Title:           pkg.Data.Title,
+			CoverImage:      coverURL,
+			Description:     pkg.Data.Description,
+			Worldview:       pkg.Data.Worldview,
+			Tags:            pkg.Data.Tags,
+			CurrentLocation: curLoc,
+			Locations:       pkg.Data.Locations,
+			NPCs:            pkg.Data.NPCs,
+			Player:          pkg.Data.Player,
+			CreatedAt:       time.Now(),
+			UpdatedAt:       time.Now(),
+		}
+
+		// Import bundled characters if present
+		for _, ch := range pkg.Data.Characters {
+			if ch == nil || ch.Name == "" {
+				continue
+			}
+			if ch.ID == "" {
+				ch.ID = uuid.New().String()
+			}
+			ch.WorldID = worldID
+			if ch.Metrics == nil {
+				def := model.DefaultCharacterMetrics()
+				ch.Metrics = &def
+			}
+			_ = h.store.SaveCharacter(ch)
+			newWorld.CharacterIDs = append(newWorld.CharacterIDs, ch.ID)
+			newWorld.Characters = append(newWorld.Characters, ch)
+		}
+
+		// Ensure structured inventory items & health
+		h.toolEngine.EnsureStructuredInventory(newWorld)
+		if newWorld.Player.HP <= 0 {
+			newWorld.Player.HP = 100
+			newWorld.Player.MaxHP = 100
+		}
+		if newWorld.Player.Name == "" {
+			newWorld.Player.Name = "你 (旅行者)"
+			newWorld.Player.Title = "流浪冒险者"
+		}
+
+		if err := h.store.SaveWorld(newWorld); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		// Scaffold initial DM greeting
+		choices := []string{
+			"环顾四周，仔细观察当前的场景与周围的人物",
+			"检查自己的行囊物资与随身金币",
+		}
+		if len(newWorld.NPCs) > 0 {
+			choices = append(choices, fmt.Sprintf("向距离最近的【%s】打招呼表明来意", newWorld.NPCs[0].Name))
+		} else if len(newWorld.Locations) > 0 && len(newWorld.Locations[0].Connected) > 0 {
+			choices = append(choices, fmt.Sprintf("动身前往【%s】进行探索", newWorld.Locations[0].Connected[0]))
+		}
+
+		initMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       newWorld.ID,
+			Role:          "dm",
+			SpeakerName:   "世界意志 (DM)",
+			SpeakerAvatar: coverURL,
+			Location:      curLoc,
+			Content:       fmt.Sprintf("欢迎踏入开放大世界《%s》。\n\n%s\n\n你此刻驻足于【%s】。宿命的齿轮已经转动，冒险正式启程！", newWorld.Title, newWorld.Description, curLoc),
+			Choices:       choices,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(initMsg)
+
+		c.JSON(http.StatusOK, newWorld)
+		return
+	}
+
+	// 2. Fallback: Parse as single character TavernCard and scaffold Open World
+	char, err := cardparser.ParseCard(data, file.Filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "未能识别为合法的青舟世界包或酒馆角色卡: " + err.Error()})
+		return
+	}
+
+	avatarURL := ""
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+		avatarName := fmt.Sprintf("avatar_%s%s", char.ID, ext)
+		targetPath := filepath.Join(h.uploadDir, avatarName)
+		if err := os.WriteFile(targetPath, data, 0644); err == nil {
+			avatarURL = "/uploads/" + avatarName
+			char.Avatar = avatarURL
+			char.CoverImage = avatarURL
+		}
+	}
+
+	if char.Metrics == nil {
+		def := model.DefaultCharacterMetrics()
+		char.Metrics = &def
+	}
+	_ = h.store.SaveCharacter(char)
+
+	worldID := "world_custom_" + uuid.New().String()[:8]
+	locName := "初遇之地"
+	if char.Scenario != "" {
+		locName = "核心区域"
+	}
+
+	newWorld := &model.World{
+		ID:          worldID,
+		Title:       fmt.Sprintf("《%s 的奇幻世界》", char.Name),
+		CoverImage:  avatarURL,
+		Description: char.Description,
+		Worldview:   fmt.Sprintf("围绕【%s】展开的开放世界。人设背景：%s。场景设定：%s", char.Name, char.Personality, char.Scenario),
+		Tags:        append(char.Tags, "自定义世界", "酒馆卡导入"),
+		CurrentLocation: locName,
+		Locations: []model.WorldLocation{
+			{
+				ID:          "loc_start",
+				Name:        locName,
+				Description: char.Scenario,
+				Connected:   []string{"周边探索区域", "避难所大厅"},
+				NPCs:        []string{char.Name},
+			},
+			{
+				ID:          "loc_surround",
+				Name:        "周边探索区域",
+				Description: "静谧而充满未知的外部区域，隐藏着可供搜寻的物资与遗迹。",
+				Connected:   []string{locName},
+				NPCs:        []string{},
+			},
+		},
+		NPCs: []model.WorldNPC{
+			{
+				ID:          "npc_" + char.ID,
+				Name:        char.Name,
+				Avatar:      avatarURL,
+				Title:       "核心住民",
+				Personality: char.Personality,
+				Location:    locName,
+				Description: char.Description,
+				Metrics:     char.Metrics,
+			},
+		},
+		CharacterIDs: []string{char.ID},
+		Characters:   []*model.Character{char},
+		Player: model.PlayerState{
+			Name:      "你 (旅行者)",
+			Title:     "流浪冒险者",
+			HP:        100,
+			MaxHP:     100,
+			Gold:      50,
+			BankGold:  100,
+			Inventory: []string{"便携背包", "旅行干粮", "防身短刃"},
+			InventoryItems: []model.InventoryItem{
+				{ID: "inv_init_1", Name: "防身短刃", Count: 1, Type: "weapon", Price: 25, Description: "一把随身携带的锋利短刃", Effect: "equip:attack_3"},
+				{ID: "inv_init_2", Name: "旅行干粮", Count: 2, Type: "consumable", Price: 8, Description: "耐储存的行军麦饼", Effect: "heal:15"},
+			},
+			Quests: []string{fmt.Sprintf("与【%s】建立联系并探索世界", char.Name)},
+			Status: "健康",
+		},
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	if err := h.store.SaveWorld(newWorld); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	firstMes := char.FirstMes
+	if firstMes == "" {
+		firstMes = fmt.Sprintf("*伴随着脚步声，你踏入了这片属于【%s】的世界。*\n\n前方空气微凝，视线交汇之处，宿命的轮盘已然悄然开转。", char.Name)
+	}
+
+	initMsg := &model.WorldMessage{
+		ID:            uuid.New().String(),
+		WorldID:       newWorld.ID,
+		Role:          "dm",
+		SpeakerName:   "世界意志 (DM)",
+		SpeakerAvatar: avatarURL,
+		Location:      locName,
+		Content:       firstMes,
+		Choices: []string{
+			fmt.Sprintf("主动上前，向【%s】打招呼表明来意", char.Name),
+			"保持谨慎距离，先观察周围环境与安全退路",
+			"检查自己随身携带的装备物品",
+		},
+		CreatedAt: time.Now(),
+	}
+	_ = h.store.SaveWorldMessage(initMsg)
+
+	c.JSON(http.StatusOK, newWorld)
+}
+
+var filenameRegex = regexp.MustCompile(`[\\/:*?"<>|\r\n\t]`)
+
+func sanitizeFilename(name string) string {
+	cleaned := filenameRegex.ReplaceAllString(name, "_")
+	cleaned = strings.TrimSpace(cleaned)
+	if cleaned == "" {
+		return "file"
+	}
+	return cleaned
+}
+
+// ExportWorldPackage handles exporting a World into standard QWP-1.0 JSON or PNG
+func (h *Handler) ExportWorldPackage(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil || world == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "world not found"})
+		return
+	}
+
+	format := strings.ToLower(c.DefaultQuery("format", "json"))
+	safeTitle := sanitizeFilename(world.Title)
+
+	jsonData, err := cardparser.ExportWorldPackageJSON(world)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to export world: " + err.Error()})
+		return
+	}
+
+	if format == "png" {
+		var coverBytes []byte
+		if strings.HasPrefix(world.CoverImage, "/uploads/") {
+			localPath := filepath.Join(h.uploadDir, strings.TrimPrefix(world.CoverImage, "/uploads/"))
+			coverBytes, _ = os.ReadFile(localPath)
+		}
+		if len(coverBytes) > 8 {
+			pngData, err := cardparser.EmbedMetadataIntoPNG(coverBytes, "qingzhou_world", jsonData)
+			if err == nil {
+				c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.world.png\"", safeTitle))
+				c.Data(http.StatusOK, "image/png", pngData)
+				return
+			}
+		}
+	}
+
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.world.json\"", safeTitle))
+	c.Data(http.StatusOK, "application/json; charset=utf-8", jsonData)
+}
+
+// ExportCharacterCard handles exporting a single Character into standard TavernCard V2 JSON or PNG
+func (h *Handler) ExportCharacterCard(c *gin.Context) {
+	charID := c.Param("id")
+	char, err := h.store.GetCharacter(charID)
+	if err != nil || char == nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "character not found"})
+		return
+	}
+
+	format := strings.ToLower(c.DefaultQuery("format", "json"))
+	safeName := sanitizeFilename(char.Name)
+
+	jsonData, err := cardparser.ExportCharacterTavernV2JSON(char)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to export character: " + err.Error()})
+		return
+	}
+
+	if format == "png" {
+		var avatarBytes []byte
+		if strings.HasPrefix(char.Avatar, "/uploads/") {
+			localPath := filepath.Join(h.uploadDir, strings.TrimPrefix(char.Avatar, "/uploads/"))
+			avatarBytes, _ = os.ReadFile(localPath)
+		}
+		if len(avatarBytes) > 8 {
+			pngData, err := cardparser.EmbedMetadataIntoPNG(avatarBytes, "chara", jsonData)
+			if err == nil {
+				c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.png\"", safeName))
+				c.Data(http.StatusOK, "image/png", pngData)
+				return
+			}
+		}
+	}
+
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.character.json\"", safeName))
+	c.Data(http.StatusOK, "application/json; charset=utf-8", jsonData)
+}
+
+func (h *Handler) DeleteWorld(c *gin.Context) {
+	id := c.Param("id")
+	if err := h.store.DeleteWorld(id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+func (h *Handler) ListWorldMessages(c *gin.Context) {
+	worldID := c.Param("id")
+	messages, err := h.store.ListWorldMessages(worldID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, messages)
+}
+
+// ================= Deterministic Tool Handlers =================
+
+func (h *Handler) UseInventoryItem(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		ItemName string `json:"item_name"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.ItemName) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Item name is required"})
+		return
+	}
+
+	result, err := h.toolEngine.ExecuteUseItem(world, req.ItemName)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) DropInventoryItem(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		ItemName string `json:"item_name"`
+		Count    int    `json:"count"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.ItemName) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Item name is required"})
+		return
+	}
+	if req.Count <= 0 {
+		req.Count = 1
+	}
+
+	result, err := h.toolEngine.ExecuteDropItem(world, req.ItemName, req.Count)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) BuyShopItem(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		ItemID   string `json:"item_id"`
+		ItemName string `json:"item_name"`
+		Count    int    `json:"count"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request payload"})
+		return
+	}
+
+	target := req.ItemID
+	if target == "" {
+		target = req.ItemName
+	}
+	if strings.TrimSpace(target) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Item identifier is required"})
+		return
+	}
+	if req.Count <= 0 {
+		req.Count = 1
+	}
+
+	result, err := h.toolEngine.ExecuteBuyItem(world, target, req.Count)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) SellShopItem(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		ItemName string `json:"item_name"`
+		Count    int    `json:"count"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.ItemName) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Item name is required"})
+		return
+	}
+	if req.Count <= 0 {
+		req.Count = 1
+	}
+
+	result, err := h.toolEngine.ExecuteSellItem(world, req.ItemName, req.Count)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) BankDeposit(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		Amount int `json:"amount"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Amount <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Valid deposit amount is required"})
+		return
+	}
+
+	result, err := h.toolEngine.ExecuteBankDeposit(world, req.Amount)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) BankWithdraw(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	var req struct {
+		Amount int `json:"amount"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.Amount <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Valid withdraw amount is required"})
+		return
+	}
+
+	result, err := h.toolEngine.ExecuteBankWithdraw(world, req.Amount)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if result.Success {
+		_ = h.store.SaveWorld(world)
+		sysMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "系统提示",
+			SpeakerAvatar: world.CoverImage,
+			Content:       result.Message,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(sysMsg)
+		c.JSON(http.StatusOK, gin.H{
+			"success":        true,
+			"message":        result.Message,
+			"world":          world,
+			"system_message": sysMsg,
+		})
+		return
+	}
+
+	c.JSON(http.StatusBadRequest, gin.H{
+		"success": false,
+		"message": result.Message,
+		"world":   world,
+	})
+}
+
+func (h *Handler) ExecuteWorldAction(c *gin.Context) {
+	worldID := c.Param("id")
+
+	var req model.WorldActionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	settings, _ := h.store.GetSettings()
+
+	actionText := strings.TrimSpace(req.Action)
+	if actionText == "" && req.MoveTo != "" {
+		actionText = fmt.Sprintf("动身前往【%s】", req.MoveTo)
+	}
+
+	// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
+	h.toolEngine.EnsureStructuredInventory(world)
+	toolRes, hasTool := h.toolEngine.ParseAndExecuteNaturalIntent(world, actionText)
+	if hasTool {
+		_ = h.store.SaveWorld(world)
+	}
+
+	userMsg := &model.WorldMessage{
+		ID:            uuid.New().String(),
+		WorldID:       worldID,
+		Role:          "user",
+		SpeakerName:   world.Player.Name,
+		SpeakerAvatar: "",
+		Content:       actionText,
+		Location:      world.CurrentLocation,
+		Choices:       nil,
+		CreatedAt:     time.Now(),
+	}
+	_ = h.store.SaveWorldMessage(userMsg)
+
+	// Inject deterministic execution receipt into prompt if a tool was executed
+	promptAction := actionText
+	if hasTool && toolRes != nil {
+		promptAction = fmt.Sprintf("%s\n\n%s", actionText, toolRes.Message)
+	}
+
+	history, _ := h.store.ListWorldMessages(worldID)
+	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, req.TargetNPC, req.MoveTo)
+
+	c.Writer.Header().Set("Content-Type", "text/event-stream")
+	c.Writer.Header().Set("Cache-Control", "no-cache")
+	c.Writer.Header().Set("Connection", "keep-alive")
+	c.Writer.Header().Set("Transfer-Encoding", "chunked")
+	c.Writer.Flush()
+
+	eventChan := make(chan service.WorldStreamEvent, 100)
+	ctx := c.Request.Context()
+
+	go h.llm.StreamWorldResponse(ctx, settings, world, assembled, promptAction, req.TargetNPC, req.MoveTo, eventChan)
+
+	var fullContent strings.Builder
+	var finalChoices []string
+	var finalStateUp *service.StateUpdate
+
+	for ev := range eventChan {
+		switch ev.Type {
+		case "delta":
+			fullContent.WriteString(ev.Content)
+			data, _ := json.Marshal(gin.H{"delta": ev.Content})
+			fmt.Fprintf(c.Writer, "event: delta\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		case "error":
+			data, _ := json.Marshal(gin.H{"error": ev.Error})
+			fmt.Fprintf(c.Writer, "event: error\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		case "done":
+			fullContent.Reset()
+			fullContent.WriteString(ev.Content)
+			finalChoices = ev.Choices
+			finalStateUp = ev.StateUpdate
+		}
+	}
+
+	if finalStateUp != nil {
+		if finalStateUp.Location != "" && finalStateUp.Location != world.CurrentLocation {
+			world.CurrentLocation = finalStateUp.Location
+		}
+		// If a deterministic tool was executed, don't let LLM double apply gold delta
+		if !hasTool && finalStateUp.GoldDelta != 0 {
+			world.Player.Gold += finalStateUp.GoldDelta
+			if world.Player.Gold < 0 {
+				world.Player.Gold = 0
+			}
+		}
+		if finalStateUp.HPDelta != 0 {
+			world.Player.HP += finalStateUp.HPDelta
+			if world.Player.HP > world.Player.MaxHP {
+				world.Player.HP = world.Player.MaxHP
+			}
+		}
+		if !hasTool && finalStateUp.ItemAdd != "" {
+			world.Player.Inventory = append(world.Player.Inventory, finalStateUp.ItemAdd)
+		}
+		if !hasTool && finalStateUp.ItemRemove != "" {
+			var newInv []string
+			for _, it := range world.Player.Inventory {
+				if it != finalStateUp.ItemRemove {
+					newInv = append(newInv, it)
+				}
+			}
+			world.Player.Inventory = newInv
+		}
+
+		if finalStateUp.NPCDelta != nil && (finalStateUp.NPCDelta.NPCName != "" || req.TargetNPC != "") {
+			targetName := strings.TrimSpace(finalStateUp.NPCDelta.NPCName)
+			if targetName == "" {
+				targetName = strings.TrimSpace(req.TargetNPC)
+			}
+			clamp := func(val, min, max int) int {
+				if val < min {
+					return min
+				}
+				if val > max {
+					return max
+				}
+				return val
+			}
+			applyMetrics := func(m *model.CharacterMetrics) {
+				if m == nil {
+					return
+				}
+				if m.MaxHP <= 0 {
+					m.MaxHP = 100
+				}
+				m.Affection = clamp(m.Affection+finalStateUp.NPCDelta.AffectionDelta, 0, 100)
+				m.Fear = clamp(m.Fear+finalStateUp.NPCDelta.FearDelta, 0, 100)
+				m.Obedience = clamp(m.Obedience+finalStateUp.NPCDelta.ObedienceDelta, 0, 100)
+				m.Trust = clamp(m.Trust+finalStateUp.NPCDelta.TrustDelta, 0, 100)
+				if finalStateUp.NPCDelta.HPDelta != 0 {
+					m.HP = clamp(m.HP+finalStateUp.NPCDelta.HPDelta, 0, m.MaxHP)
+				}
+				if strings.TrimSpace(finalStateUp.NPCDelta.Mood) != "" {
+					m.Mood = strings.TrimSpace(finalStateUp.NPCDelta.Mood)
+				}
+			}
+
+			// Apply to world.NPCs
+			for i := range world.NPCs {
+				if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
+					if world.NPCs[i].Metrics == nil {
+						def := model.DefaultCharacterMetrics()
+						world.NPCs[i].Metrics = &def
+					}
+					applyMetrics(world.NPCs[i].Metrics)
+				}
+			}
+
+			// Apply to world.Characters
+			for _, ch := range world.Characters {
+				if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
+					if ch.Metrics == nil {
+						def := model.DefaultCharacterMetrics()
+						ch.Metrics = &def
+					}
+					applyMetrics(ch.Metrics)
+					_ = h.store.SaveCharacter(ch)
+				}
+			}
+		}
+
+		// Handle Location Memories / Persistent Notes
+		if strings.TrimSpace(finalStateUp.LocationNote) != "" {
+			note := strings.TrimSpace(finalStateUp.LocationNote)
+			for i := range world.Locations {
+				if world.Locations[i].Name == world.CurrentLocation {
+					exists := false
+					for _, existing := range world.Locations[i].MemoryNotes {
+						if existing == note {
+							exists = true
+							break
+						}
+					}
+					if !exists {
+						world.Locations[i].MemoryNotes = append(world.Locations[i].MemoryNotes, note)
+					}
+					break
+				}
+			}
+		}
+
+		// Handle Dynamic NPC Relocations & Companion Following
+		if len(finalStateUp.NPCMoves) > 0 {
+			for _, move := range finalStateUp.NPCMoves {
+				npcName := strings.TrimSpace(move.NPCName)
+				if npcName == "" {
+					continue
+				}
+				destLoc := strings.TrimSpace(move.NewLocation)
+				if destLoc == "跟随玩家" || destLoc == "follow_player" || destLoc == "" {
+					destLoc = world.CurrentLocation
+				}
+
+				// Update in world.NPCs
+				for i := range world.NPCs {
+					if world.NPCs[i].Name == npcName || strings.Contains(world.NPCs[i].Name, npcName) || strings.Contains(npcName, world.NPCs[i].Name) {
+						world.NPCs[i].Location = destLoc
+					}
+				}
+
+				// Update in world.Characters & persist
+				for _, ch := range world.Characters {
+					if ch.Name == npcName || strings.Contains(ch.Name, npcName) || strings.Contains(npcName, ch.Name) {
+						ch.Location = destLoc
+						_ = h.store.SaveCharacter(ch)
+					}
+				}
+			}
+		}
+
+		h.toolEngine.EnsureStructuredInventory(world)
+		_ = h.store.SaveWorld(world)
+	}
+
+	dmMsg := &model.WorldMessage{
+		ID:            uuid.New().String(),
+		WorldID:       worldID,
+		Role:          "dm",
+		SpeakerName:   "世界意志 (DM)",
+		SpeakerAvatar: world.CoverImage,
+		Content:       fullContent.String(),
+		Location:      world.CurrentLocation,
+		Choices:       finalChoices,
+		CreatedAt:     time.Now(),
+	}
+	_ = h.store.SaveWorldMessage(dmMsg)
+
+	var npcDeltaObj interface{} = nil
+	if finalStateUp != nil && finalStateUp.NPCDelta != nil {
+		npcDeltaObj = finalStateUp.NPCDelta
+	}
+
+	doneData, _ := json.Marshal(gin.H{
+		"message":   dmMsg,
+		"world":     world,
+		"npc_delta": npcDeltaObj,
+	})
+	fmt.Fprintf(c.Writer, "event: done\ndata: %s\n\n", doneData)
+	c.Writer.Flush()
+}
+
+func (h *Handler) ResetWorld(c *gin.Context) {
+	worldID := c.Param("id")
+	_ = h.store.ClearWorldMessages(worldID)
+
+	world, err := h.store.GetWorld(worldID)
+	if err == nil {
+		if len(world.Locations) > 0 {
+			world.CurrentLocation = world.Locations[0].Name
+		}
+		world.Player.HP = world.Player.MaxHP
+		_ = h.store.SaveWorld(world)
+
+		openingText := fmt.Sprintf("*时间回溯，宿命重置。你重新回到了【%s】。*\n\n世界等待着你崭新的抉择。", world.CurrentLocation)
+		initChoices := []string{"仔细观察四周的环境", "尝试与在场的角色交谈", "检查身上的装备与物品"}
+		if len(world.NPCs) > 0 {
+			initChoices[1] = fmt.Sprintf("主动与【%s】交谈", world.NPCs[0].Name)
+		}
+
+		initMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       world.ID,
+			Role:          "dm",
+			SpeakerName:   "世界意志 (DM)",
+			SpeakerAvatar: world.CoverImage,
+			Location:      world.CurrentLocation,
+			Content:       openingText,
+			Choices:       initChoices,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(initMsg)
+	}
+
+	c.JSON(http.StatusOK, gin.H{"success": true})
+}
+
+// ================= Global Settings Handlers =================
+
+func (h *Handler) GetSettings(c *gin.Context) {
+	st, err := h.store.GetSettings()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, st)
+}
+
+func (h *Handler) UpdateSettings(c *gin.Context) {
+	var st model.Settings
+	if err := c.ShouldBindJSON(&st); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := h.store.SaveSettings(&st); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, st)
+}

@@ -1,0 +1,449 @@
+package service
+
+import (
+	"fmt"
+	"qingzhou/server/internal/model"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+type ToolResult struct {
+	Success    bool   `json:"success"`
+	ActionType string `json:"action_type"` // "buy", "sell", "use", "deposit", "withdraw", "drop"
+	ItemName   string `json:"item_name,omitempty"`
+	Message    string `json:"message"`
+	DeltaGold  int    `json:"delta_gold,omitempty"`
+	DeltaHP    int    `json:"delta_hp,omitempty"`
+}
+
+type ToolEngine struct{}
+
+func NewToolEngine() *ToolEngine {
+	return &ToolEngine{}
+}
+
+// EnsureStructuredInventory synchronizes legacy string inventory into structured inventory items
+func (te *ToolEngine) EnsureStructuredInventory(world *model.World) {
+	if len(world.Player.InventoryItems) == 0 && len(world.Player.Inventory) > 0 {
+		for i, name := range world.Player.Inventory {
+			trimmed := strings.TrimSpace(name)
+			if trimmed == "" {
+				continue
+			}
+
+			// Parse count if name has "x2" or "x3"
+			count := 1
+			re := regexp.MustCompile(`^(.*?)\s*[xX*](\d+)$`)
+			matches := re.FindStringSubmatch(trimmed)
+			cleanName := trimmed
+			if len(matches) == 3 {
+				cleanName = strings.TrimSpace(matches[1])
+				if parsedCount, err := strconv.Atoi(matches[2]); err == nil && parsedCount > 0 {
+					count = parsedCount
+				}
+			}
+
+			itemType := "misc"
+			effect := ""
+			desc := "随身携带的物品"
+			price := 10
+
+			if strings.Contains(cleanName, "剑") || strings.Contains(cleanName, "刀") || strings.Contains(cleanName, "弓") || strings.Contains(cleanName, "弩") {
+				itemType = "weapon"
+				effect = "equip:attack"
+				desc = "坚固锋利的防身武器"
+				price = 45
+			} else if strings.Contains(cleanName, "粮") || strings.Contains(cleanName, "酒") || strings.Contains(cleanName, "药") || strings.Contains(cleanName, "膏") || strings.Contains(cleanName, "肉") {
+				itemType = "consumable"
+				effect = "heal:20"
+				desc = "可食用的干粮或治疗药剂，食用后恢复体力与生命值"
+				price = 15
+			} else if strings.Contains(cleanName, "甲") || strings.Contains(cleanName, "袍") || strings.Contains(cleanName, "斗篷") {
+				itemType = "armor"
+				effect = "buff:defense"
+				desc = "保暖御寒与抵御创伤的装备"
+				price = 35
+			}
+
+			world.Player.InventoryItems = append(world.Player.InventoryItems, model.InventoryItem{
+				ID:          fmt.Sprintf("item_init_%d", i+1),
+				Name:        cleanName,
+				Count:       count,
+				Type:        itemType,
+				Price:       price,
+				Description: desc,
+				Effect:      effect,
+			})
+		}
+	}
+	te.SyncStringInventory(world)
+}
+
+// SyncStringInventory ensures world.Player.Inventory (string list) reflects InventoryItems
+func (te *ToolEngine) SyncStringInventory(world *model.World) {
+	strList := make([]string, 0, len(world.Player.InventoryItems))
+	for _, item := range world.Player.InventoryItems {
+		if item.Count > 1 {
+			strList = append(strList, fmt.Sprintf("%s x%d", item.Name, item.Count))
+		} else {
+			strList = append(strList, item.Name)
+		}
+	}
+	world.Player.Inventory = strList
+}
+
+// ExecuteUseItem uses a consumable from player inventory deterministically
+func (te *ToolEngine) ExecuteUseItem(world *model.World, itemName string) (*ToolResult, error) {
+	te.EnsureStructuredInventory(world)
+
+	cleanTarget := strings.TrimSpace(itemName)
+	foundIdx := -1
+	for i, item := range world.Player.InventoryItems {
+		if strings.EqualFold(item.Name, cleanTarget) || strings.Contains(item.Name, cleanTarget) || strings.Contains(cleanTarget, item.Name) {
+			foundIdx = i
+			break
+		}
+	}
+
+	if foundIdx < 0 {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "use",
+			ItemName:   itemName,
+			Message:    fmt.Sprintf("使用失败！您的行囊中并没有【%s】，无法使用。", itemName),
+		}, nil
+	}
+
+	targetItem := &world.Player.InventoryItems[foundIdx]
+	deltaHP := 0
+	effectMsg := ""
+
+	// Process Effect
+	if strings.Contains(targetItem.Effect, "heal:") {
+		parts := strings.Split(targetItem.Effect, "heal:")
+		if len(parts) > 1 {
+			amt, _ := strconv.Atoi(strings.Split(parts[1], ";")[0])
+			if amt > 0 {
+				oldHP := world.Player.HP
+				world.Player.HP += amt
+				if world.Player.MaxHP > 0 && world.Player.HP > world.Player.MaxHP {
+					world.Player.HP = world.Player.MaxHP
+				}
+				deltaHP = world.Player.HP - oldHP
+				effectMsg += fmt.Sprintf("，生命值恢复了 %d 点（当前: %d/%d）", deltaHP, world.Player.HP, world.Player.MaxHP)
+			}
+		}
+	}
+
+	if strings.Contains(targetItem.Effect, "buff:") {
+		buffName := targetItem.Name + "护佑"
+		world.Player.Status = "处于【" + buffName + "】状态"
+		effectMsg += fmt.Sprintf("，获得了【%s】增益效果", buffName)
+	}
+
+	// Consume item
+	targetItem.Count--
+	usedName := targetItem.Name
+	if targetItem.Count <= 0 {
+		world.Player.InventoryItems = append(world.Player.InventoryItems[:foundIdx], world.Player.InventoryItems[foundIdx+1:]...)
+	}
+	te.SyncStringInventory(world)
+
+	msg := fmt.Sprintf("【系统工具回执】您使用了【%s】%s。", usedName, effectMsg)
+	return &ToolResult{
+		Success:    true,
+		ActionType: "use",
+		ItemName:   usedName,
+		Message:    msg,
+		DeltaHP:    deltaHP,
+	}, nil
+}
+
+// ExecuteBuyItem buys an item from the current location / merchant deterministically
+func (te *ToolEngine) ExecuteBuyItem(world *model.World, itemIdentifier string, count int) (*ToolResult, error) {
+	te.EnsureStructuredInventory(world)
+	if count <= 0 {
+		count = 1
+	}
+
+	// Find the item in current location's shop items or all locations
+	var matchedShopItem *model.ShopItem
+	cleanIdent := strings.TrimSpace(itemIdentifier)
+
+	for _, loc := range world.Locations {
+		for _, si := range loc.ShopItems {
+			if si.ID == cleanIdent || strings.EqualFold(si.Name, cleanIdent) || strings.Contains(si.Name, cleanIdent) || strings.Contains(cleanIdent, si.Name) {
+				cp := si
+				matchedShopItem = &cp
+				break
+			}
+		}
+		if matchedShopItem != nil {
+			break
+		}
+	}
+
+	if matchedShopItem == nil {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "buy",
+			ItemName:   itemIdentifier,
+			Message:    fmt.Sprintf("购买失败！周围货架或商人处没有名为【%s】的商品。", itemIdentifier),
+		}, nil
+	}
+
+	totalPrice := matchedShopItem.Price * count
+	if world.Player.Gold < totalPrice {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "buy",
+			ItemName:   matchedShopItem.Name,
+			Message:    fmt.Sprintf("购买失败！购买 %d 件【%s】需支付 %d 金币，但您随身仅有 %d 金币，资金不足！", count, matchedShopItem.Name, totalPrice, world.Player.Gold),
+		}, nil
+	}
+
+	// Deduct gold
+	world.Player.Gold -= totalPrice
+
+	// Add to inventory
+	foundInInventory := false
+	for i := range world.Player.InventoryItems {
+		if strings.EqualFold(world.Player.InventoryItems[i].Name, matchedShopItem.Name) {
+			world.Player.InventoryItems[i].Count += count
+			foundInInventory = true
+			break
+		}
+	}
+	if !foundInInventory {
+		world.Player.InventoryItems = append(world.Player.InventoryItems, model.InventoryItem{
+			ID:          "item_bought_" + matchedShopItem.ID,
+			Name:        matchedShopItem.Name,
+			Count:       count,
+			Type:        matchedShopItem.Type,
+			Price:       matchedShopItem.Price,
+			Description: matchedShopItem.Description,
+			Effect:      matchedShopItem.Effect,
+		})
+	}
+	te.SyncStringInventory(world)
+
+	msg := fmt.Sprintf("【系统交易回执】成功购买【%s】x%d，扣除 %d 金币。当前随身金币: %d G，银行储蓄: %d G。",
+		matchedShopItem.Name, count, totalPrice, world.Player.Gold, world.Player.BankGold)
+
+	return &ToolResult{
+		Success:    true,
+		ActionType: "buy",
+		ItemName:   matchedShopItem.Name,
+		Message:    msg,
+		DeltaGold:  -totalPrice,
+	}, nil
+}
+
+// ExecuteSellItem sells an item from player inventory for gold
+func (te *ToolEngine) ExecuteSellItem(world *model.World, itemName string, count int) (*ToolResult, error) {
+	te.EnsureStructuredInventory(world)
+	if count <= 0 {
+		count = 1
+	}
+
+	cleanTarget := strings.TrimSpace(itemName)
+	foundIdx := -1
+	for i, item := range world.Player.InventoryItems {
+		if strings.EqualFold(item.Name, cleanTarget) || strings.Contains(item.Name, cleanTarget) || strings.Contains(cleanTarget, item.Name) {
+			foundIdx = i
+			break
+		}
+	}
+
+	if foundIdx < 0 {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "sell",
+			ItemName:   itemName,
+			Message:    fmt.Sprintf("出售失败！您的行囊中并没有【%s】。", itemName),
+		}, nil
+	}
+
+	targetItem := &world.Player.InventoryItems[foundIdx]
+	if targetItem.Count < count {
+		count = targetItem.Count
+	}
+
+	unitPrice := targetItem.Price / 2
+	if unitPrice <= 0 {
+		unitPrice = 1
+	}
+	totalGain := unitPrice * count
+
+	targetItem.Count -= count
+	soldName := targetItem.Name
+	if targetItem.Count <= 0 {
+		world.Player.InventoryItems = append(world.Player.InventoryItems[:foundIdx], world.Player.InventoryItems[foundIdx+1:]...)
+	}
+	world.Player.Gold += totalGain
+	te.SyncStringInventory(world)
+
+	msg := fmt.Sprintf("【系统交易回执】成功出售【%s】x%d，换得 %d 金币。当前随身金币: %d G。",
+		soldName, count, totalGain, world.Player.Gold)
+
+	return &ToolResult{
+		Success:    true,
+		ActionType: "sell",
+		ItemName:   soldName,
+		Message:    msg,
+		DeltaGold:  totalGain,
+	}, nil
+}
+
+// ExecuteBankDeposit transfers cash gold into bank savings
+func (te *ToolEngine) ExecuteBankDeposit(world *model.World, amount int) (*ToolResult, error) {
+	if amount <= 0 {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "deposit",
+			Message:    "存款金额必须大于 0！",
+		}, nil
+	}
+
+	if world.Player.Gold < amount {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "deposit",
+			Message:    fmt.Sprintf("钱庄存款失败！您打算存入 %d 金币，但随身现金仅有 %d 金币，现金不足。", amount, world.Player.Gold),
+		}, nil
+	}
+
+	world.Player.Gold -= amount
+	world.Player.BankGold += amount
+
+	msg := fmt.Sprintf("【钱庄存根】存入 %d 金币至保险库。当前随身现金: %d G，钱庄储蓄: %d G。",
+		amount, world.Player.Gold, world.Player.BankGold)
+
+	return &ToolResult{
+		Success:    true,
+		ActionType: "deposit",
+		Message:    msg,
+		DeltaGold:  -amount,
+	}, nil
+}
+
+// ExecuteBankWithdraw transfers savings from bank into cash gold
+func (te *ToolEngine) ExecuteBankWithdraw(world *model.World, amount int) (*ToolResult, error) {
+	if amount <= 0 {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "withdraw",
+			Message:    "取款金额必须大于 0！",
+		}, nil
+	}
+
+	if world.Player.BankGold < amount {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "withdraw",
+			Message:    fmt.Sprintf("钱庄支取失败！您打算取出 %d 金币，但钱庄储蓄账户中仅有 %d 金币，存款不足。", amount, world.Player.BankGold),
+		}, nil
+	}
+
+	world.Player.BankGold -= amount
+	world.Player.Gold += amount
+
+	msg := fmt.Sprintf("【钱庄存根】支取 %d 金币现金。当前随身现金: %d G，钱庄剩余储蓄: %d G。",
+		amount, world.Player.Gold, world.Player.BankGold)
+
+	return &ToolResult{
+		Success:    true,
+		ActionType: "withdraw",
+		Message:    msg,
+		DeltaGold:  amount,
+	}, nil
+}
+
+// ExecuteDropItem drops an item from the inventory
+func (te *ToolEngine) ExecuteDropItem(world *model.World, itemName string, count int) (*ToolResult, error) {
+	te.EnsureStructuredInventory(world)
+	if count <= 0 {
+		count = 1
+	}
+
+	cleanTarget := strings.TrimSpace(itemName)
+	foundIdx := -1
+	for i, item := range world.Player.InventoryItems {
+		if strings.EqualFold(item.Name, cleanTarget) || strings.Contains(item.Name, cleanTarget) {
+			foundIdx = i
+			break
+		}
+	}
+
+	if foundIdx < 0 {
+		return &ToolResult{
+			Success:    false,
+			ActionType: "drop",
+			ItemName:   itemName,
+			Message:    fmt.Sprintf("丢弃失败！行囊中没有【%s】。", itemName),
+		}, nil
+	}
+
+	target := &world.Player.InventoryItems[foundIdx]
+	target.Count -= count
+	droppedName := target.Name
+	if target.Count <= 0 {
+		world.Player.InventoryItems = append(world.Player.InventoryItems[:foundIdx], world.Player.InventoryItems[foundIdx+1:]...)
+	}
+	te.SyncStringInventory(world)
+
+	return &ToolResult{
+		Success:    true,
+		ActionType: "drop",
+		ItemName:   droppedName,
+		Message:    fmt.Sprintf("已从行囊中丢弃【%s】。", droppedName),
+	}, nil
+}
+
+// ParseAndExecuteNaturalIntent detects if user entered shop/inventory/bank intents and executes them deterministically
+func (te *ToolEngine) ParseAndExecuteNaturalIntent(world *model.World, actionText string) (*ToolResult, bool) {
+	te.EnsureStructuredInventory(world)
+	action := strings.TrimSpace(actionText)
+
+	// 1. Bank Deposit pattern: "存入 50 金币", "存50块钱", "把30金币存进钱庄"
+	depositRe := regexp.MustCompile(`(?:存入|存进|存到|存入钱庄|存入银行|存)\s*(\d+)\s*(?:枚|个)?(?:金币|块钱|G|Credits)?`)
+	if m := depositRe.FindStringSubmatch(action); len(m) == 2 {
+		if amt, err := strconv.Atoi(m[1]); err == nil && amt > 0 {
+			res, _ := te.ExecuteBankDeposit(world, amt)
+			return res, true
+		}
+	}
+
+	// 2. Bank Withdraw pattern: "取出 50 金币", "取30块钱", "支取 20 金币"
+	withdrawRe := regexp.MustCompile(`(?:取出|支取|提款|从钱庄取|从银行取|取)\s*(\d+)\s*(?:枚|个)?(?:金币|块钱|G|Credits)?`)
+	if m := withdrawRe.FindStringSubmatch(action); len(m) == 2 {
+		if amt, err := strconv.Atoi(m[1]); err == nil && amt > 0 {
+			res, _ := te.ExecuteBankWithdraw(world, amt)
+			return res, true
+		}
+	}
+
+	// 3. Buy pattern: "买一瓶麦芽热酒", "购买抗寒药水", "来一份烤鹿肉", "向老板买..."
+	buyRe := regexp.MustCompile(`(?:购买|来一份|来一瓶|来个|来把|买一个|买一瓶|买一份|买把|买件|买下|买)\s*([^\s,，。！!]{1,15})`)
+	if m := buyRe.FindStringSubmatch(action); len(m) == 2 {
+		candidateItem := strings.TrimSpace(m[1])
+		// Avoid false positives like "买东西"
+		if candidateItem != "东西" && candidateItem != "点喝的" && candidateItem != "点吃的" && len(candidateItem) > 1 {
+			res, _ := te.ExecuteBuyItem(world, candidateItem, 1)
+			return res, true
+		}
+	}
+
+	// 4. Use pattern: "喝下麦芽热酒", "使用治愈药膏", "服下抗寒药剂", "喝口酒"
+	useRe := regexp.MustCompile(`(?:使用|喝下|服下|吃下|饮下|吞下|擦上|喝掉|吃掉|喝)\s*([^\s,，。！!]{1,15})`)
+	if m := useRe.FindStringSubmatch(action); len(m) == 2 {
+		candidateItem := strings.TrimSpace(m[1])
+		if candidateItem != "水" && candidateItem != "空气" && len(candidateItem) > 1 {
+			res, _ := te.ExecuteUseItem(world, candidateItem)
+			return res, true
+		}
+	}
+
+	return nil, false
+}

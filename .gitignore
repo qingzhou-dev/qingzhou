@@ -1,0 +1,36 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Binaries & Build Artifacts
+server/qingzhou-server
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Node / Frontend
+web/node_modules/
+web/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database & Runtime Storage
+storage/*.db
+storage/*.db-journal
+storage/*.db-wal
+storage/*.db-shm
+storage/uploads/*
+!storage/uploads/.gitkeep
+!storage/.gitkeep
+
+# IDE & Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment & Local Secrets
+.env
+.env.local

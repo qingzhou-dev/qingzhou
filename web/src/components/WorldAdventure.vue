@@ -1,0 +1,1986 @@
+<script setup lang="ts">
+import { ref, computed, nextTick, watch, onMounted } from 'vue'
+import type { World, WorldMessage, Settings, InventoryItem, ShopItem, CharacterMetrics, NPCDelta } from '../types'
+import * as api from '../api'
+import {
+  ArrowLeft,
+  RotateCcw,
+  Settings as SettingsIcon,
+  Compass,
+  MapPin,
+  Users,
+  Backpack,
+  Heart,
+  Coins,
+  Send,
+  Square,
+  Sparkles,
+  Footprints,
+  Scroll,
+  MessageCircle,
+  HelpCircle,
+  Bot,
+  BookOpen,
+  Pencil,
+  MessageSquare,
+  ShoppingCart,
+  Store,
+  Landmark,
+  Package,
+  Shield,
+  Sword,
+  FlaskConical,
+  Trash2,
+  X,
+  Check,
+  AlertCircle,
+  ArrowRightLeft,
+  Eye,
+  Activity,
+  Flame,
+  Smile,
+  Lock,
+  UserCheck,
+  HeartHandshake,
+  Download
+} from 'lucide-vue-next'
+
+const props = defineProps<{
+  world: World
+  messages: WorldMessage[]
+  settings: Settings | null
+  isGenerating: boolean
+  lastNpcDelta?: NPCDelta | null
+}>()
+
+const emit = defineEmits<{
+  (e: 'back-to-hall'): void
+  (e: 'take-action', payload: { action: string; target_npc?: string; move_to?: string }): void
+  (e: 'reset-world'): void
+  (e: 'open-settings'): void
+  (e: 'stop-generation'): void
+  (e: 'edit-world', world: World): void
+  (e: 'chat-with-character', char: any): void
+  (e: 'update-world', world: World, newMsg?: WorldMessage): void
+}>()
+
+const inputAction = ref('')
+const selectedNPC = ref<string>('')
+const messagesContainer = ref<HTMLDivElement | null>(null)
+
+// Deterministic Tool Modals State
+const activeToolModal = ref<'backpack' | 'shop' | 'bank' | null>(null)
+const toolLoading = ref(false)
+const toolFeedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
+
+// Tool tabs & inputs
+const backpackFilter = ref<string>('all')
+const shopTab = ref<'buy' | 'sell'>('buy')
+const bankMode = ref<'deposit' | 'withdraw'>('deposit')
+const bankAmount = ref<number>(20)
+
+function showFeedback(type: 'success' | 'error', message: string) {
+  toolFeedback.value = { type, message }
+  setTimeout(() => {
+    if (toolFeedback.value?.message === message) {
+      toolFeedback.value = null
+    }
+  }, 4500)
+}
+
+// Psychological Dossier & Metric State
+const inspectingCharacter = ref<any | null>(null)
+const metricToast = ref<{ npc_name: string; text: string; details: string[] } | null>(null)
+
+watch(() => props.lastNpcDelta, (delta) => {
+  if (!delta) return
+  const details: string[] = []
+  if (delta.affection_delta) {
+    details.push(`好感度 ${delta.affection_delta > 0 ? '+' : ''}${delta.affection_delta}`)
+  }
+  if (delta.fear_delta) {
+    details.push(`恐惧度 ${delta.fear_delta > 0 ? '+' : ''}${delta.fear_delta}`)
+  }
+  if (delta.obedience_delta) {
+    details.push(`服从度 ${delta.obedience_delta > 0 ? '+' : ''}${delta.obedience_delta}`)
+  }
+  if (delta.trust_delta) {
+    details.push(`信任度 ${delta.trust_delta > 0 ? '+' : ''}${delta.trust_delta}`)
+  }
+  if (delta.hp_delta) {
+    details.push(`生命值 ${delta.hp_delta > 0 ? '+' : ''}${delta.hp_delta}`)
+  }
+  if (delta.mood) {
+    details.push(`心境转为「${delta.mood}」`)
+  }
+
+  if (details.length > 0) {
+    metricToast.value = {
+      npc_name: delta.npc_name,
+      text: details.join(' | '),
+      details
+    }
+    setTimeout(() => {
+      metricToast.value = null
+    }, 6000)
+  }
+}, { immediate: true })
+
+function openCharacterDossier(c: any) {
+  inspectingCharacter.value = c
+}
+
+function closeCharacterDossier() {
+  inspectingCharacter.value = null
+}
+
+function handleQuickRoleplayAction(targetName: string, actionDesc: string) {
+  closeCharacterDossier()
+  selectedNPC.value = targetName
+  inputAction.value = `@${targetName} ${actionDesc}`
+  handleSendAction()
+}
+
+// Quantitative Status Helpers
+function getAffectionInfo(val?: number) {
+  const v = Math.min(100, Math.max(0, val ?? 35))
+  if (v >= 80) return { label: '倾心誓约', color: 'text-rose-400', barColor: 'bg-rose-500', badgeBg: 'bg-rose-950/80 border-rose-700/60 text-rose-300' }
+  if (v >= 60) return { label: '信赖亲密', color: 'text-pink-400', barColor: 'bg-pink-500', badgeBg: 'bg-pink-950/60 border-pink-700/40 text-pink-300' }
+  if (v >= 40) return { label: '友善相知', color: 'text-amber-300', barColor: 'bg-amber-400', badgeBg: 'bg-amber-950/60 border-amber-700/40 text-amber-300' }
+  if (v >= 20) return { label: '客套疏离', color: 'text-gray-400', barColor: 'bg-gray-500', badgeBg: 'bg-gray-900 border-gray-700/50 text-gray-400' }
+  return { label: '戒备敌意', color: 'text-red-400', barColor: 'bg-red-500', badgeBg: 'bg-red-950/80 border-red-700/60 text-red-300' }
+}
+
+function getFearInfo(val?: number) {
+  const v = Math.min(100, Math.max(0, val ?? 5))
+  if (v >= 70) return { label: '恐慌崩溃', color: 'text-purple-300', barColor: 'bg-purple-600', badgeBg: 'bg-purple-950/90 border-purple-700 text-purple-200' }
+  if (v >= 40) return { label: '畏惧忌惮', color: 'text-violet-400', barColor: 'bg-violet-500', badgeBg: 'bg-violet-950/60 border-violet-700/40 text-violet-300' }
+  if (v >= 20) return { label: '心存防备', color: 'text-indigo-400', barColor: 'bg-indigo-500', badgeBg: 'bg-indigo-950/60 border-indigo-700/40 text-indigo-300' }
+  return { label: '从容镇定', color: 'text-emerald-400', barColor: 'bg-emerald-500', badgeBg: 'bg-emerald-950/60 border-emerald-700/40 text-emerald-300' }
+}
+
+function getObedienceInfo(val?: number) {
+  const v = Math.min(100, Math.max(0, val ?? 15))
+  if (v >= 70) return { label: '唯命是从', color: 'text-yellow-400', barColor: 'bg-yellow-400', badgeBg: 'bg-yellow-950/80 border-yellow-700/60 text-yellow-300' }
+  if (v >= 40) return { label: '顺从听令', color: 'text-amber-400', barColor: 'bg-amber-500', badgeBg: 'bg-amber-950/60 border-amber-700/40 text-amber-300' }
+  if (v >= 20) return { label: '独立自主', color: 'text-sky-400', barColor: 'bg-sky-500', badgeBg: 'bg-sky-950/60 border-sky-700/40 text-sky-300' }
+  return { label: '桀骜不驯', color: 'text-rose-400', barColor: 'bg-rose-500', badgeBg: 'bg-rose-950/60 border-rose-700/40 text-rose-300' }
+}
+
+function getTrustInfo(val?: number) {
+  const v = Math.min(100, Math.max(0, val ?? 30))
+  if (v >= 75) return { label: '推心置腹', color: 'text-teal-300', barColor: 'bg-teal-400' }
+  if (v >= 50) return { label: '深切认可', color: 'text-emerald-400', barColor: 'bg-emerald-500' }
+  if (v >= 25) return { label: '试探观察', color: 'text-blue-400', barColor: 'bg-blue-500' }
+  return { label: '深怀猜忌', color: 'text-zinc-400', barColor: 'bg-zinc-500' }
+}
+
+// Current location info
+const currentLocationInfo = computed(() => {
+  return props.world.locations.find((l) => l.name === props.world.current_location) || props.world.locations[0]
+})
+
+// Unified bound characters list
+const allBoundCharacters = computed(() => {
+  let list: any[] = []
+  if (props.world.characters && props.world.characters.length > 0) {
+    list = props.world.characters
+  } else {
+    list = (props.world.npcs || []).map((n) => ({
+      id: n.id.replace('npc_', ''),
+      name: n.name,
+      avatar: n.avatar,
+      scenario_title: n.title,
+      personality: n.personality,
+      description: n.description,
+      location: n.location,
+      metrics: n.metrics,
+      scenario: '',
+      first_mes: '',
+      mes_example: '',
+      system_prompt: '',
+      post_history_instructions: '',
+      creator_notes: '',
+      tags: [],
+      alternate_greetings: []
+    }))
+  }
+
+  return list.map((c) => {
+    let m = c.metrics
+    if (!m && props.world.npcs) {
+      const matchNPC = props.world.npcs.find((n) => n.name === c.name || n.id === 'npc_' + c.id)
+      if (matchNPC?.metrics) {
+        m = matchNPC.metrics
+      }
+    }
+    return {
+      ...c,
+      metrics: m || {
+        hp: 100,
+        max_hp: 100,
+        affection: 35,
+        fear: 5,
+        obedience: 15,
+        trust: 30,
+        mood: '平静'
+      }
+    }
+  })
+})
+
+// Characters currently in this location
+const presentCharacters = computed(() => {
+  return allBoundCharacters.value.filter(
+    (c) => (c.location || props.world.current_location) === props.world.current_location
+  )
+})
+
+// Characters residing in other locations of this world
+const otherCharacters = computed(() => {
+  return allBoundCharacters.value.filter(
+    (c) => c.location && c.location !== props.world.current_location
+  )
+})
+
+// Connected locations from current spot
+const connectedLocations = computed(() => {
+  return currentLocationInfo.value?.connected || []
+})
+
+// Structured Inventory computed
+const structuredInventory = computed<InventoryItem[]>(() => {
+  if (props.world.player?.inventory_items && props.world.player.inventory_items.length > 0) {
+    return props.world.player.inventory_items
+  }
+  return (props.world.player?.inventory || []).map((name, idx) => ({
+    id: `item_legacy_${idx}`,
+    name,
+    count: 1,
+    type: (name.includes('剑') || name.includes('刀') || name.includes('弓')) ? 'weapon' : (name.includes('药') || name.includes('酒') || name.includes('肉') || name.includes('粮')) ? 'consumable' : (name.includes('甲') || name.includes('斗篷')) ? 'armor' : 'misc',
+    price: 10,
+    description: '随身物品',
+    effect: (name.includes('药') || name.includes('酒') || name.includes('肉')) ? 'heal:20' : '',
+  }))
+})
+
+const filteredInventory = computed(() => {
+  if (backpackFilter.value === 'all') return structuredInventory.value
+  return structuredInventory.value.filter((item) => item.type === backpackFilter.value)
+})
+
+// Shop items at current location
+const currentLocationShopItems = computed<ShopItem[]>(() => {
+  return currentLocationInfo.value?.shop_items || []
+})
+
+// Has bank in current location
+const currentLocationHasBank = computed(() => {
+  if (currentLocationInfo.value?.has_bank) return true
+  const name = currentLocationInfo.value?.name || ''
+  return name.includes('酒馆') || name.includes('钱庄') || name.includes('银行') || name.includes('大厅')
+})
+
+// Tool API Operations
+async function handleUseItem(item: InventoryItem) {
+  if (toolLoading.value) return
+  toolLoading.value = true
+  try {
+    const res = await api.useInventoryItem(props.world.id, item.name)
+    emit('update-world', res.world, res.system_message)
+    showFeedback('success', res.message)
+  } catch (err: any) {
+    showFeedback('error', err.message || '使用物品失败')
+  } finally {
+    toolLoading.value = false
+  }
+}
+
+async function handleDropItem(item: InventoryItem) {
+  if (toolLoading.value) return
+  if (!confirm(`确定要从行囊中丢弃【${item.name}】吗？`)) return
+  toolLoading.value = true
+  try {
+    const res = await api.dropInventoryItem(props.world.id, item.name, 1)
+    emit('update-world', res.world, res.system_message)
+    showFeedback('success', res.message)
+  } catch (err: any) {
+    showFeedback('error', err.message || '丢弃物品失败')
+  } finally {
+    toolLoading.value = false
+  }
+}
+
+async function handleBuyItem(shopItem: ShopItem) {
+  if (toolLoading.value) return
+  const currentGold = props.world.player?.gold || 0
+  if (currentGold < shopItem.price) {
+    showFeedback('error', `随身金币不足！购买【${shopItem.name}】需 ${shopItem.price} G，您随身仅有 ${currentGold} G。`)
+    return
+  }
+  toolLoading.value = true
+  try {
+    const res = await api.buyShopItem(props.world.id, shopItem.id || shopItem.name, 1)
+    emit('update-world', res.world, res.system_message)
+    showFeedback('success', res.message)
+  } catch (err: any) {
+    showFeedback('error', err.message || '购买商品失败')
+  } finally {
+    toolLoading.value = false
+  }
+}
+
+async function handleSellItem(item: InventoryItem) {
+  if (toolLoading.value) return
+  toolLoading.value = true
+  try {
+    const res = await api.sellShopItem(props.world.id, item.name, 1)
+    emit('update-world', res.world, res.system_message)
+    showFeedback('success', res.message)
+  } catch (err: any) {
+    showFeedback('error', err.message || '出售物品失败')
+  } finally {
+    toolLoading.value = false
+  }
+}
+
+async function handleBankExecute() {
+  if (toolLoading.value) return
+  const amt = Math.floor(bankAmount.value)
+  if (!amt || amt <= 0) {
+    showFeedback('error', '请输入有效的金额（必须大于0）')
+    return
+  }
+  if (bankMode.value === 'deposit' && (props.world.player?.gold || 0) < amt) {
+    showFeedback('error', `随身现金不足！您打算存入 ${amt} G，但随身现金仅有 ${props.world.player?.gold || 0} G。`)
+    return
+  }
+  if (bankMode.value === 'withdraw' && (props.world.player?.bank_gold || 0) < amt) {
+    showFeedback('error', `钱庄储蓄不足！您打算支取 ${amt} G，但钱庄储蓄仅有 ${props.world.player?.bank_gold || 0} G。`)
+    return
+  }
+
+  toolLoading.value = true
+  try {
+    if (bankMode.value === 'deposit') {
+      const res = await api.bankDeposit(props.world.id, amt)
+      emit('update-world', res.world, res.system_message)
+      showFeedback('success', res.message)
+    } else {
+      const res = await api.bankWithdraw(props.world.id, amt)
+      emit('update-world', res.world, res.system_message)
+      showFeedback('success', res.message)
+    }
+  } catch (err: any) {
+    showFeedback('error', err.message || '钱庄操作失败')
+  } finally {
+    toolLoading.value = false
+  }
+}
+
+function getItemTypeLabel(type: string): string {
+  switch (type) {
+    case 'consumable': return '消耗品'
+    case 'weapon': return '武器'
+    case 'armor': return '防具'
+    default: return '杂物'
+  }
+}
+
+function getItemTypeBadgeClass(type: string): string {
+  switch (type) {
+    case 'consumable': return 'bg-emerald-950/80 text-emerald-300 border-emerald-800/40'
+    case 'weapon': return 'bg-rose-950/80 text-rose-300 border-rose-800/40'
+    case 'armor': return 'bg-blue-950/80 text-blue-300 border-blue-800/40'
+    default: return 'bg-gray-800 text-gray-300 border-gray-700/50'
+  }
+}
+
+// Get latest DM choices
+const latestChoices = computed(() => {
+  for (let i = props.messages.length - 1; i >= 0; i--) {
+    const m = props.messages[i]
+    if (m.role === 'dm' && m.choices && m.choices.length > 0) {
+      return m.choices
+    }
+  }
+  return []
+})
+
+function scrollToBottom() {
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  })
+}
+
+watch(
+  () => props.messages.length,
+  () => scrollToBottom()
+)
+
+onMounted(() => {
+  scrollToBottom()
+})
+
+// Action handling
+function handleSend() {
+  const text = inputAction.value.trim()
+  if (!text || props.isGenerating) return
+
+  emit('take-action', {
+    action: text,
+    target_npc: selectedNPC.value,
+  })
+  inputAction.value = ''
+}
+
+function handleChooseChoice(choice: string) {
+  if (props.isGenerating) return
+  emit('take-action', {
+    action: choice,
+  })
+}
+
+function handleMoveTo(locName: string) {
+  if (props.isGenerating) return
+  emit('take-action', {
+    action: `动身前往【${locName}】`,
+    move_to: locName,
+  })
+}
+
+function handleSelectNPCTarget(npcName: string) {
+  selectedNPC.value = npcName
+  if (!inputAction.value.includes(`@${npcName}`)) {
+    inputAction.value = `@${npcName} ` + inputAction.value
+  }
+}
+
+// Convert markdown italic actions (*whispers*) and dialogue quotes into stylized HTML
+function formatNarrative(text: string): string {
+  if (!text) return ''
+  let escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+  // Replace *action* with stylized italic amber
+  escaped = escaped.replace(/\*([^*]+)\*/g, '<em class="text-amber-300 font-serif italic text-[0.98em]">$1</em>')
+
+  // Highlight bold characters **Name**
+  escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-purple-300 font-bold bg-purple-950/40 px-1 rounded ring-1 ring-purple-500/30">$1</strong>')
+
+  // Dialogue quotes 「...」
+  escaped = escaped.replace(/「([^」]+)」/g, '<span class="text-emerald-300 font-medium">「$1」</span>')
+
+  return escaped.replace(/\n\n/g, '<br/><br/>').replace(/\n/g, '<br/>')
+}
+
+function handleExportWorld() {
+  api.downloadWorldPackage(props.world.id, 'json', props.world.title)
+}
+</script>
+
+<template>
+  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
+    <!-- Top Adventure Header -->
+    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
+      <!-- Left -->
+      <div class="flex items-center space-x-3">
+        <button
+          @click="emit('back-to-hall')"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
+          title="离开大世界返回剧本大厅"
+        >
+          <ArrowLeft class="w-4 h-4 text-purple-400 group-hover:-translate-x-0.5 transition-transform" />
+          <span>大世界大厅</span>
+        </button>
+
+        <div class="h-4 w-[1px] bg-gray-800 mx-1 hidden sm:block"></div>
+
+        <div class="flex items-center space-x-2">
+          <h2 class="text-xs md:text-sm font-bold text-white truncate max-w-[140px] md:max-w-xs">
+            {{ world.title }}
+          </h2>
+          <!-- Current Location Tag -->
+          <span class="px-2 py-0.5 rounded-lg bg-rose-950/70 border border-rose-800/40 text-[11px] text-rose-300 font-semibold flex items-center gap-1 shadow-sm">
+            <MapPin class="w-3 h-3 text-rose-400" />
+            <span>{{ world.current_location }}</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Center: Deterministic Tools Quick Access Bar -->
+      <div class="flex items-center space-x-1.5">
+        <!-- 🎒 Backpack Tool Button -->
+        <button
+          @click="activeToolModal = 'backpack'"
+          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+          title="打开行囊背包（消耗品、武器与物品管理）"
+        >
+          <Backpack class="w-3.5 h-3.5 text-purple-400" />
+          <span class="hidden sm:inline">行囊</span>
+          <span class="px-1.5 py-0.2 rounded-full bg-purple-800/80 text-[10px] text-white">
+            {{ structuredInventory.length }}
+          </span>
+        </button>
+
+        <!-- 🛒 Shop Tool Button -->
+        <button
+          @click="activeToolModal = 'shop'"
+          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 border border-amber-800/60 text-amber-200 text-xs font-semibold transition-all shadow-sm"
+          title="访问当前区域货铺与商人货架"
+        >
+          <ShoppingCart class="w-3.5 h-3.5 text-amber-400" />
+          <span class="hidden sm:inline">货铺</span>
+          <span v-if="currentLocationShopItems.length > 0" class="px-1.5 py-0.2 rounded-full bg-amber-700/80 text-[10px] text-white">
+            {{ currentLocationShopItems.length }}
+          </span>
+        </button>
+
+        <!-- 🏦 Bank Tool Button -->
+        <button
+          @click="activeToolModal = 'bank'"
+          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/80 border border-blue-800/60 text-blue-200 text-xs font-semibold transition-all shadow-sm"
+          title="访问钱庄保险库（资金避险安全储蓄）"
+        >
+          <Landmark class="w-3.5 h-3.5 text-blue-400" />
+          <span class="hidden sm:inline">钱庄</span>
+          <span class="text-[10px] text-blue-300 font-mono font-bold">
+            {{ world.player?.bank_gold || 0 }}G
+          </span>
+        </button>
+      </div>
+
+      <!-- Right -->
+      <div class="flex items-center space-x-2">
+        <!-- Status indicator -->
+        <div class="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gray-900 border border-gray-800 text-[11px] text-gray-400">
+          <span
+            class="w-1.5 h-1.5 rounded-full"
+            :class="isGenerating ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'"
+          ></span>
+          <span>{{ isGenerating ? 'DM 推演中...' : (settings?.mock_mode || !settings?.api_key ? '大世界拟真' : settings?.model) }}</span>
+        </div>
+
+        <!-- Export World Package -->
+        <button
+          @click="handleExportWorld"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-800/60 text-emerald-200 text-xs font-semibold transition-all shadow-sm"
+          title="导出大世界规范包 (.world.json) 便于分享给好友"
+        >
+          <Download class="w-3.5 h-3.5" />
+          <span class="hidden md:inline">导出世界</span>
+        </button>
+
+        <!-- Edit World Lore & NPCs -->
+        <button
+          @click="emit('edit-world', world)"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+          title="编辑世界背景故事、地点与住民NPC"
+        >
+          <BookOpen class="w-3.5 h-3.5" />
+          <span class="hidden md:inline">编辑世界</span>
+        </button>
+
+        <!-- Reset World -->
+        <button
+          @click="emit('reset-world')"
+          class="p-2 rounded-xl text-gray-400 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
+          title="重置当前世界探索进度"
+        >
+          <RotateCcw class="w-4 h-4" />
+        </button>
+
+        <!-- Settings -->
+        <button
+          @click="emit('open-settings')"
+          class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
+          title="配置 API Key"
+        >
+          <SettingsIcon class="w-4 h-4" />
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Layout: Left World HUD Panel + Right Narrative & Action Stream -->
+    <div class="flex-1 flex overflow-hidden">
+      <!-- Left World HUD Sidebar (可折叠或固定) -->
+      <aside class="w-80 border-r border-gray-800/80 bg-[#0d1018]/95 overflow-y-auto p-4 flex flex-col space-y-4 hidden lg:flex select-text">
+        <!-- 1. Location Card & Teleportation / Movement -->
+        <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+              <MapPin class="w-4 h-4 text-rose-400" /> 当前驻足地点
+            </span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">区域</span>
+          </div>
+
+          <div class="text-sm font-bold text-white">
+            {{ currentLocationInfo?.name }}
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed">
+            {{ currentLocationInfo?.description }}
+          </p>
+
+          <!-- Scene History & Memory Notes -->
+          <div v-if="currentLocationInfo?.memory_notes && currentLocationInfo.memory_notes.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
+            <span class="text-[10px] font-semibold text-amber-400/90 uppercase tracking-wider flex items-center gap-1">
+              <BookOpen class="w-3 h-3 text-amber-400" /> 场景过往痕迹 (长期印记):
+            </span>
+            <div class="space-y-1">
+              <div
+                v-for="(note, nIdx) in currentLocationInfo.memory_notes"
+                :key="nIdx"
+                class="text-[11px] text-amber-200/80 bg-amber-950/30 px-2 py-1 rounded border border-amber-900/40 flex items-start gap-1.5"
+              >
+                <span class="text-amber-400 text-xs leading-none mt-0.5">•</span>
+                <span class="leading-tight">{{ note }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connected movement locations -->
+          <div v-if="connectedLocations.length > 0" class="pt-2 border-t border-gray-800/80 space-y-2">
+            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+              <Footprints class="w-3 h-3" /> 可动身前往的区域:
+            </span>
+            <div class="flex flex-col gap-1.5">
+              <button
+                v-for="loc in connectedLocations"
+                :key="loc"
+                @click="handleMoveTo(loc)"
+                :disabled="isGenerating"
+                class="px-2.5 py-1.5 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-600/50 text-left text-xs text-purple-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40"
+              >
+                <span>前往【{{ loc }}】</span>
+                <span class="text-[10px] text-gray-500 group-hover:text-purple-300">移动 →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Present Characters in this location -->
+        <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+              <Users class="w-4 h-4 text-purple-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+            </span>
+            <button
+              @click="emit('edit-world', world)"
+              class="text-[10px] text-purple-400 hover:text-purple-300"
+              title="管理本大世界角色"
+            >
+              + 管理角色
+            </button>
+          </div>
+
+          <div v-if="presentCharacters.length > 0" class="space-y-2">
+            <div
+              v-for="c in presentCharacters"
+              :key="c.id || c.name"
+              class="p-3 rounded-2xl bg-[#191d2c] border border-gray-800/90 hover:border-purple-500/50 transition-all flex flex-col space-y-2.5 group shadow-sm"
+            >
+              <!-- Character Header -->
+              <div class="flex items-start space-x-2.5">
+                <div class="relative cursor-pointer" @click="openCharacterDossier(c)" title="查看该角色的心境与量化档案">
+                  <img
+                    :src="c.avatar"
+                    :alt="c.name"
+                    class="w-11 h-11 rounded-xl object-cover ring-2 ring-purple-500/40 group-hover:ring-purple-400 transition-all shadow-md flex-shrink-0"
+                  />
+                  <!-- Mood chip overlay -->
+                  <span
+                    class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-purple-300 ring-1 ring-purple-500/50 font-medium scale-90"
+                  >
+                    {{ c.metrics?.mood || '平静' }}
+                  </span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between">
+                    <span
+                      @click="openCharacterDossier(c)"
+                      class="text-xs font-bold text-white group-hover:text-purple-300 transition-colors truncate cursor-pointer hover:underline"
+                    >
+                      {{ c.name }}
+                    </span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/40 truncate max-w-[90px]">
+                      {{ c.scenario_title || '入驻角色' }}
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-gray-400 line-clamp-1 mt-0.5" :title="c.personality || c.description">
+                    {{ c.personality || c.description }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Quantitative Psychological & Physical Meters -->
+              <div class="space-y-1.5 bg-gray-950/60 p-2 rounded-xl border border-gray-800/80 text-[10px]">
+                <!-- 1. HP & Affection Row -->
+                <div class="grid grid-cols-2 gap-2">
+                  <!-- HP Bar -->
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[9px] text-gray-400">
+                      <span class="flex items-center gap-1 text-emerald-400">
+                        <Activity class="w-2.5 h-2.5" /> 体魄
+                      </span>
+                      <span class="font-mono text-gray-300">{{ c.metrics?.hp || 100 }}/{{ c.metrics?.max_hp || 100 }}</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                      <div
+                        class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                        :style="{ width: `${Math.min(100, Math.max(0, ((c.metrics?.hp || 100) / (c.metrics?.max_hp || 100)) * 100))}%` }"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <!-- Affection Bar -->
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[9px]">
+                      <span class="flex items-center gap-1 text-rose-400">
+                        <Heart class="w-2.5 h-2.5" /> 好感
+                      </span>
+                      <span :class="getAffectionInfo(c.metrics?.affection).color" class="font-medium text-[8px]">
+                        {{ getAffectionInfo(c.metrics?.affection).label }} ({{ c.metrics?.affection ?? 35 }})
+                      </span>
+                    </div>
+                    <div class="h-1.5 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                      <div
+                        class="h-full transition-all duration-500"
+                        :class="getAffectionInfo(c.metrics?.affection).barColor"
+                        :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.affection ?? 35))}%` }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Fear, Obedience, Trust Row -->
+                <div class="grid grid-cols-3 gap-1.5 pt-0.5 border-t border-gray-900">
+                  <!-- Fear (恐惧) -->
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[8px]">
+                      <span class="flex items-center gap-0.5 text-purple-400">
+                        <Eye class="w-2 h-2" /> 恐惧
+                      </span>
+                      <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono scale-90 origin-right">
+                        {{ c.metrics?.fear ?? 5 }}
+                      </span>
+                    </div>
+                    <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                      <div
+                        class="h-full transition-all duration-500"
+                        :class="getFearInfo(c.metrics?.fear).barColor"
+                        :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.fear ?? 5))}%` }"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <!-- Obedience (服从) -->
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[8px]">
+                      <span class="flex items-center gap-0.5 text-amber-400">
+                        <Lock class="w-2 h-2" /> 服从
+                      </span>
+                      <span :class="getObedienceInfo(c.metrics?.obedience).color" class="font-mono scale-90 origin-right">
+                        {{ c.metrics?.obedience ?? 15 }}
+                      </span>
+                    </div>
+                    <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                      <div
+                        class="h-full transition-all duration-500"
+                        :class="getObedienceInfo(c.metrics?.obedience).barColor"
+                        :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.obedience ?? 15))}%` }"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <!-- Trust (信任) -->
+                  <div class="space-y-0.5">
+                    <div class="flex items-center justify-between text-[8px]">
+                      <span class="flex items-center gap-0.5 text-teal-400">
+                        <Shield class="w-2 h-2" /> 信任
+                      </span>
+                      <span :class="getTrustInfo(c.metrics?.trust).color" class="font-mono scale-90 origin-right">
+                        {{ c.metrics?.trust ?? 30 }}
+                      </span>
+                    </div>
+                    <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                      <div
+                        class="h-full transition-all duration-500"
+                        :class="getTrustInfo(c.metrics?.trust).barColor"
+                        :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.trust ?? 30))}%` }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action buttons for this character -->
+              <div class="flex items-center space-x-1.5 pt-1 border-t border-gray-800/60">
+                <button
+                  @click="openCharacterDossier(c)"
+                  class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  title="查看TA的心境演变与量化详情"
+                >
+                  <Activity class="w-3 h-3 text-purple-400" />
+                  <span>心境档案</span>
+                </button>
+
+                <button
+                  @click="handleSelectNPCTarget(c.name)"
+                  class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-purple-950/60 border border-gray-800 text-[10px] text-purple-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  title="在当前大世界剧情中向TA搭话"
+                >
+                  <Users class="w-3 h-3 text-purple-400" />
+                  <span>场景交谈</span>
+                </button>
+
+                <button
+                  @click="emit('chat-with-character', c)"
+                  class="flex-1 py-1 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  title="开启与该角色的专属深度对话"
+                >
+                  <MessageSquare class="w-3 h-3 text-rose-400" />
+                  <span>专属对话</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div v-else class="text-xs text-gray-500 italic py-2">
+            当前区域暂无入驻角色，您可以前往其他区域探索，或点击右上角「+ 管理角色」指派角色。
+          </div>
+
+          <!-- Other Characters in World -->
+          <div v-if="otherCharacters.length > 0" class="pt-3 border-t border-gray-800/80 space-y-2">
+            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider block">
+              本世界其他区域角色 ({{ otherCharacters.length }}):
+            </span>
+            <div class="space-y-1.5">
+              <div
+                v-for="c in otherCharacters"
+                :key="c.id || c.name"
+                class="p-2 rounded-xl bg-gray-950/60 border border-gray-800 flex items-center justify-between text-xs"
+              >
+                <div class="flex items-center space-x-2 min-w-0">
+                  <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
+                  <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
+                  <span class="text-[10px] text-purple-400">在【{{ c.location }}】</span>
+                </div>
+                <button
+                  @click="handleMoveTo(c.location!)"
+                  class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
+                >
+                  <span>前往 →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Player Stats & Inventory & Deterministic Tools -->
+        <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+              <Heart class="w-4 h-4 text-rose-500" /> 冒险者状态
+            </span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40">
+              {{ world.player?.status || '正常' }}
+            </span>
+          </div>
+
+          <!-- HP Bar -->
+          <div class="space-y-2 pt-1 text-xs">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1 font-semibold text-gray-300">
+                <span>生命值 (HP)</span>
+                <span class="font-mono">{{ world.player?.hp }} / {{ world.player?.max_hp }}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-gray-900 overflow-hidden">
+                <div
+                  class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-500"
+                  :style="{ width: `${Math.min(100, Math.max(0, ((world.player?.hp || 0) / (world.player?.max_hp || 100)) * 100))}%` }"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Dual Economy: Cash on Hand vs Bank Savings -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div class="p-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90 flex flex-col justify-between">
+                <div class="text-[10px] text-gray-400 flex items-center gap-1 font-medium">
+                  <Coins class="w-3 h-3 text-amber-400" /> 随身现金
+                </div>
+                <div class="font-bold text-amber-300 font-mono text-sm mt-1">
+                  {{ world.player?.gold || 0 }} <span class="text-[10px] font-normal text-amber-400/80">G</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-900/40 flex flex-col justify-between">
+                <div class="text-[10px] text-blue-300 flex items-center gap-1 font-medium">
+                  <Landmark class="w-3 h-3 text-blue-400" /> 钱庄储蓄
+                </div>
+                <div class="font-bold text-blue-300 font-mono text-sm mt-1">
+                  {{ world.player?.bank_gold || 0 }} <span class="text-[10px] font-normal text-blue-400/80">G</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deterministic Tools Fast Access Buttons -->
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button
+              @click="activeToolModal = 'backpack'"
+              class="py-1.5 px-1.5 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-800/40 text-purple-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
+              title="打开背包整理道具"
+            >
+              <Backpack class="w-3.5 h-3.5 text-purple-400" />
+              <span>行囊({{ structuredInventory.length }})</span>
+            </button>
+
+            <button
+              @click="activeToolModal = 'shop'"
+              class="py-1.5 px-1.5 rounded-xl bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/40 text-amber-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
+              title="访问当地货铺与商人"
+            >
+              <ShoppingCart class="w-3.5 h-3.5 text-amber-400" />
+              <span>货铺({{ currentLocationShopItems.length }})</span>
+            </button>
+
+            <button
+              @click="activeToolModal = 'bank'"
+              class="py-1.5 px-1.5 rounded-xl bg-blue-950/40 hover:bg-blue-900/60 border border-blue-800/40 text-blue-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
+              title="访问钱庄保险库存取资金"
+            >
+              <Landmark class="w-3.5 h-3.5 text-blue-400" />
+              <span>钱庄存取</span>
+            </button>
+          </div>
+
+          <!-- Structured Inventory Quick List with One-Click Use -->
+          <div class="pt-2 border-t border-gray-800/80 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+              <span class="flex items-center gap-1">
+                <Package class="w-3 h-3 text-purple-400" /> 随身行囊道具:
+              </span>
+              <button
+                @click="activeToolModal = 'backpack'"
+                class="text-purple-400 hover:text-purple-300 normal-case"
+              >
+                全部详情 →
+              </button>
+            </div>
+
+            <div v-if="structuredInventory.length > 0" class="space-y-1.5">
+              <div
+                v-for="item in structuredInventory.slice(0, 4)"
+                :key="item.id"
+                class="p-1.5 rounded-lg bg-gray-900/90 border border-gray-800/90 flex items-center justify-between text-xs"
+              >
+                <div class="flex items-center space-x-1.5 min-w-0">
+                  <FlaskConical v-if="item.type === 'consumable'" class="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                  <Sword v-else-if="item.type === 'weapon'" class="w-3 h-3 text-rose-400 flex-shrink-0" />
+                  <Shield v-else-if="item.type === 'armor'" class="w-3 h-3 text-blue-400 flex-shrink-0" />
+                  <Package v-else class="w-3 h-3 text-gray-400 flex-shrink-0" />
+                  <span class="text-gray-200 truncate font-medium text-[11px]">{{ item.name }}</span>
+                  <span v-if="item.count > 1" class="text-[10px] text-gray-400 font-mono">x{{ item.count }}</span>
+                </div>
+
+                <div class="flex items-center space-x-1 flex-shrink-0">
+                  <button
+                    v-if="item.type === 'consumable'"
+                    @click="handleUseItem(item)"
+                    :disabled="toolLoading"
+                    class="px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-800 text-[10px] text-emerald-300 border border-emerald-700/50 font-semibold transition-colors disabled:opacity-40"
+                    title="立即服用"
+                  >
+                    使用
+                  </button>
+                  <span v-else class="text-[9px] px-1.5 py-0.2 rounded bg-gray-800 text-gray-400">
+                    {{ getItemTypeLabel(item.type) }}
+                  </span>
+                </div>
+              </div>
+              <div v-if="structuredInventory.length > 4" class="text-center pt-0.5">
+                <button
+                  @click="activeToolModal = 'backpack'"
+                  class="text-[10px] text-gray-400 hover:text-gray-300 underline"
+                >
+                  还有 {{ structuredInventory.length - 4 }} 件物品...
+                </button>
+              </div>
+            </div>
+            <div v-else class="text-xs text-gray-500 italic py-1">
+              行囊空空如也，可前往货铺采购
+            </div>
+          </div>
+
+          <!-- Quests / Rumors -->
+          <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
+            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+              <Scroll class="w-3 h-3 text-purple-400" /> 当前调查目标 / 线索:
+            </span>
+            <ul class="space-y-1 text-[11px] text-purple-200 list-disc list-inside">
+              <li v-for="q in world.player.quests" :key="q" class="leading-tight">
+                {{ q }}
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 4. World Lore & Background Lore Card -->
+        <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+              <BookOpen class="w-4 h-4 text-purple-400" /> 世界背景与法则
+            </span>
+            <button
+              @click="emit('edit-world', world)"
+              class="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors"
+            >
+              <Pencil class="w-3 h-3" />
+              <span>编辑</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-gray-400 leading-relaxed line-clamp-4">
+            {{ world.worldview || world.description }}
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center & Right: DM Narrative Stream & Action Dock -->
+      <main class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12]">
+        <!-- Messages Narrative Scroll -->
+        <div
+          ref="messagesContainer"
+          class="flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-4 select-text"
+        >
+          <!-- Message Turns -->
+          <div
+            v-for="(msg, idx) in messages"
+            :key="msg.id || idx"
+            class="max-w-3xl mx-auto w-full transition-all"
+          >
+            <!-- DM World Narrative Card -->
+            <div
+              v-if="msg.role === 'dm'"
+              class="rounded-3xl p-5 md:p-6 bg-[#131622]/90 border border-gray-800 shadow-xl backdrop-blur-sm space-y-3"
+            >
+              <div class="flex items-center justify-between pb-2 border-b border-gray-800/60">
+                <div class="flex items-center space-x-2">
+                  <div class="w-6 h-6 rounded-lg bg-purple-900/60 flex items-center justify-center text-purple-300">
+                    <Sparkles class="w-3.5 h-3.5" />
+                  </div>
+                  <span class="text-xs font-bold text-purple-300">
+                    {{ msg.speaker_name || '世界意志 (DM)' }}
+                  </span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-900 border border-gray-800 text-gray-400">
+                    地点: {{ msg.location || world.current_location }}
+                  </span>
+                </div>
+                <span class="text-[10px] text-gray-500">
+                  {{ new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                </span>
+              </div>
+
+              <!-- Main narrative content with rich formatting -->
+              <div
+                class="rp-content text-sm md:text-base leading-relaxed text-gray-200 tracking-wide font-normal"
+                v-html="formatNarrative(msg.content)"
+              ></div>
+            </div>
+
+            <!-- Player Action Card -->
+            <div
+              v-else
+              class="flex justify-end"
+            >
+              <div class="max-w-xl rounded-2xl p-4 bg-gradient-to-r from-indigo-700/80 to-purple-700/80 border border-indigo-500/40 text-white shadow-lg space-y-1">
+                <div class="text-[11px] font-semibold text-purple-200 flex items-center gap-1.5">
+                  <Footprints class="w-3 h-3" />
+                  <span>你的行动抉择:</span>
+                </div>
+                <div class="text-sm font-medium leading-relaxed">
+                  {{ msg.content }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Typing indicator while streaming -->
+          <div
+            v-if="isGenerating"
+            class="max-w-3xl mx-auto flex items-center space-x-2 text-purple-400 text-xs py-2 px-4 rounded-xl bg-purple-950/30 border border-purple-800/30"
+          >
+            <Sparkles class="w-4 h-4 animate-spin text-purple-400" />
+            <span>世界意志正在推演各方动态与事件后果...</span>
+          </div>
+        </div>
+
+        <!-- Bottom Action Dock -->
+        <div class="p-4 bg-[#0e111a]/95 border-t border-gray-800/90 backdrop-blur-md">
+          <div class="max-w-3xl mx-auto space-y-3">
+            <!-- Contextual DM Action Suggestions (Choices) -->
+            <div v-if="latestChoices.length > 0 && !isGenerating" class="space-y-1.5">
+              <span class="text-[11px] font-semibold text-purple-300 flex items-center gap-1 pl-1">
+                <HelpCircle class="w-3.5 h-3.5 text-purple-400" /> 当前情境行动建议 (点击直接执行):
+              </span>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="(choice, cIdx) in latestChoices"
+                  :key="cIdx"
+                  @click="handleChooseChoice(choice)"
+                  class="px-3 py-1.5 rounded-xl bg-[#171b29] hover:bg-purple-900/60 border border-gray-800 hover:border-purple-500/50 text-xs text-gray-200 hover:text-white transition-all text-left shadow-sm flex items-center gap-1.5 group"
+                >
+                  <span class="text-purple-400 font-bold group-hover:scale-110 transition-transform">▸</span>
+                  <span>{{ choice }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Free-form Action Input Bar -->
+            <div class="flex items-center space-x-2">
+              <div class="flex-1 bg-[#151825] border border-gray-800 focus-within:border-purple-500 rounded-2xl px-4 py-2 flex items-center space-x-2 shadow-inner">
+                <input
+                  v-model="inputAction"
+                  @keydown.enter="handleSend"
+                  type="text"
+                  :disabled="isGenerating"
+                  placeholder="描述你想要执行的任意行动或对话 (支持 @NPC名，例如：走到壁炉前询问艾莉亚)..."
+                  class="flex-1 bg-transparent text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                />
+              </div>
+
+              <!-- Stop Button while streaming -->
+              <button
+                v-if="isGenerating"
+                @click="emit('stop-generation')"
+                class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/30 transition-all"
+                title="终止当前推演"
+              >
+                <Square class="w-4 h-4 fill-white" />
+                <span class="hidden sm:inline">终止</span>
+              </button>
+
+              <!-- Send Action Button -->
+              <button
+                v-else
+                @click="handleSend"
+                :disabled="!inputAction.trim()"
+                class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-900/40 transition-all"
+                title="执行该行动"
+              >
+                <Send class="w-4 h-4" />
+                <span>推进行动</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ================= Deterministic Tool Modal 1: 🎒 行囊背包 ================= -->
+    <div
+      v-if="activeToolModal === 'backpack'"
+      class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+    >
+      <div
+        class="bg-[#121522] border border-gray-800 rounded-3xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        @click.stop
+      >
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-purple-950/80 border border-purple-800/50 flex items-center justify-center text-purple-300">
+              <Backpack class="w-5 h-5" />
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h3 class="text-sm font-bold text-white">冒险者行囊</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40">
+                  {{ structuredInventory.length }} 件随身物品
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">确定性道具管理 · 杜绝AI虚构与幽灵消耗</p>
+            </div>
+          </div>
+          <button
+            @click="activeToolModal = null"
+            class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="px-6 py-2.5 flex items-center space-x-1.5 border-b border-gray-800/60 bg-[#141826] overflow-x-auto">
+          <button
+            @click="backpackFilter = 'all'"
+            :class="backpackFilter === 'all' ? 'bg-purple-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
+          >
+            全部 ({{ structuredInventory.length }})
+          </button>
+          <button
+            @click="backpackFilter = 'consumable'"
+            :class="backpackFilter === 'consumable' ? 'bg-emerald-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
+          >
+            消耗品
+          </button>
+          <button
+            @click="backpackFilter = 'weapon'"
+            :class="backpackFilter === 'weapon' ? 'bg-rose-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
+          >
+            武器
+          </button>
+          <button
+            @click="backpackFilter = 'armor'"
+            :class="backpackFilter === 'armor' ? 'bg-blue-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
+          >
+            防具
+          </button>
+          <button
+            @click="backpackFilter = 'misc'"
+            :class="backpackFilter === 'misc' ? 'bg-gray-700 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
+          >
+            杂物
+          </button>
+        </div>
+
+        <!-- Items list -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-3">
+          <div v-if="filteredInventory.length > 0" class="space-y-2.5">
+            <div
+              v-for="item in filteredInventory"
+              :key="item.id"
+              class="p-3 rounded-2xl bg-[#171b29] border border-gray-800/90 hover:border-purple-600/40 transition-all flex items-start justify-between gap-3 group"
+            >
+              <div class="flex items-start space-x-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <FlaskConical v-if="item.type === 'consumable'" class="w-5 h-5 text-emerald-400" />
+                  <Sword v-else-if="item.type === 'weapon'" class="w-5 h-5 text-rose-400" />
+                  <Shield v-else-if="item.type === 'armor'" class="w-5 h-5 text-blue-400" />
+                  <Package v-else class="w-5 h-5 text-gray-400" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center space-x-2">
+                    <span class="text-xs font-bold text-white">{{ item.name }}</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-purple-300 font-semibold">
+                      x{{ item.count }}
+                    </span>
+                    <span :class="getItemTypeBadgeClass(item.type)" class="text-[9px] px-1.5 py-0.2 rounded border">
+                      {{ getItemTypeLabel(item.type) }}
+                    </span>
+                  </div>
+
+                  <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                    {{ item.description || '随身携带的物品' }}
+                  </p>
+
+                  <div class="flex items-center space-x-3 mt-2 text-[10px] text-gray-400">
+                    <span v-if="item.effect" class="text-emerald-300 font-medium flex items-center gap-0.5">
+                      <Sparkles class="w-3 h-3 text-emerald-400" /> 效果: {{ item.effect }}
+                    </span>
+                    <span class="flex items-center gap-0.5 text-amber-400/90">
+                      <Coins class="w-3 h-3 text-amber-400" /> 估计售价: {{ Math.max(1, Math.floor(item.price / 2)) }} G
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item action buttons -->
+              <div class="flex flex-col gap-1.5 flex-shrink-0">
+                <button
+                  v-if="item.type === 'consumable' || item.effect"
+                  @click="handleUseItem(item)"
+                  :disabled="toolLoading"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-950 hover:bg-emerald-900/90 border border-emerald-700/60 text-emerald-300 text-xs font-bold transition-all disabled:opacity-40 flex items-center justify-center gap-1 shadow-sm"
+                >
+                  <FlaskConical class="w-3.5 h-3.5" />
+                  <span>使用</span>
+                </button>
+
+                <button
+                  @click="handleDropItem(item)"
+                  :disabled="toolLoading"
+                  class="px-2.5 py-1 rounded-xl bg-gray-900 hover:bg-rose-950/60 border border-gray-800 hover:border-rose-800/50 text-gray-400 hover:text-rose-300 text-[11px] font-medium transition-all disabled:opacity-40 flex items-center justify-center gap-1"
+                  title="丢弃一件该物品"
+                >
+                  <Trash2 class="w-3 h-3" />
+                  <span>丢弃</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="text-center py-12 space-y-2">
+            <Package class="w-10 h-10 text-gray-600 mx-auto" />
+            <p class="text-xs text-gray-400">行囊中暂无此类物品</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Deterministic Tool Modal 2: 🛒 区域货铺 & 商人 ================= -->
+    <div
+      v-if="activeToolModal === 'shop'"
+      class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+    >
+      <div
+        class="bg-[#121522] border border-gray-800 rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        @click.stop
+      >
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-800/50 flex items-center justify-center text-amber-300">
+              <Store class="w-5 h-5" />
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h3 class="text-sm font-bold text-white">区域货铺 & 商业柜台</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-800/40">
+                  {{ world.current_location }}
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                随身携带现金: <span class="font-mono text-amber-300 font-bold">{{ world.player?.gold || 0 }} G</span>
+                · 钱庄安全储蓄: <span class="font-mono text-blue-300 font-semibold">{{ world.player?.bank_gold || 0 }} G</span>
+              </p>
+            </div>
+          </div>
+          <button
+            @click="activeToolModal = null"
+            class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Buy / Sell Mode Tabs -->
+        <div class="px-6 py-2.5 flex items-center space-x-2 border-b border-gray-800/60 bg-[#141826]">
+          <button
+            @click="shopTab = 'buy'"
+            :class="shopTab === 'buy' ? 'bg-amber-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <ShoppingCart class="w-3.5 h-3.5" />
+            <span>选购商品 ({{ currentLocationShopItems.length }})</span>
+          </button>
+          <button
+            @click="shopTab = 'sell'"
+            :class="shopTab === 'sell' ? 'bg-amber-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            class="px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <Coins class="w-3.5 h-3.5" />
+            <span>出售行囊物品 ({{ structuredInventory.length }})</span>
+          </button>
+        </div>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-3">
+          <!-- 1. BUY TAB -->
+          <div v-if="shopTab === 'buy'">
+            <div v-if="currentLocationShopItems.length > 0" class="space-y-3">
+              <div
+                v-for="item in currentLocationShopItems"
+                :key="item.id"
+                class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800/90 hover:border-amber-500/40 transition-all flex items-center justify-between gap-4 group"
+              >
+                <div class="flex items-start space-x-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <FlaskConical v-if="item.type === 'consumable'" class="w-5 h-5 text-emerald-400" />
+                    <Sword v-else-if="item.type === 'weapon'" class="w-5 h-5 text-rose-400" />
+                    <Shield v-else-if="item.type === 'armor'" class="w-5 h-5 text-blue-400" />
+                    <Package v-else class="w-5 h-5 text-gray-400" />
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center space-x-2">
+                      <span class="text-xs font-bold text-white">{{ item.name }}</span>
+                      <span :class="getItemTypeBadgeClass(item.type)" class="text-[9px] px-1.5 py-0.2 rounded border">
+                        {{ getItemTypeLabel(item.type) }}
+                      </span>
+                      <span v-if="item.merchant" class="text-[9px] px-1.5 py-0.2 rounded bg-gray-800 text-gray-400">
+                        {{ item.merchant }}
+                      </span>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                      {{ item.description }}
+                    </p>
+
+                    <div v-if="item.effect" class="mt-1 text-[10px] text-emerald-300 flex items-center gap-1 font-medium">
+                      <Sparkles class="w-3 h-3 text-emerald-400" /> 道具效果: {{ item.effect }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+                  <div class="font-mono text-sm font-bold text-amber-300 flex items-center gap-1">
+                    <Coins class="w-3.5 h-3.5 text-amber-400" />
+                    <span>{{ item.price }} G</span>
+                  </div>
+
+                  <button
+                    @click="handleBuyItem(item)"
+                    :disabled="toolLoading || (world.player?.gold || 0) < item.price"
+                    class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:bg-gray-800 disabled:text-gray-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1"
+                  >
+                    <ShoppingCart class="w-3.5 h-3.5" />
+                    <span>{{ (world.player?.gold || 0) >= item.price ? '购买 1件' : '金币不足' }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-center py-10 space-y-3">
+              <Store class="w-12 h-12 text-gray-600 mx-auto" />
+              <div class="text-xs text-gray-300 font-semibold">当前区域暂无常驻商贩</div>
+              <p class="text-[11px] text-gray-500 max-w-md mx-auto leading-relaxed">
+                当前驻足地点【{{ world.current_location }}】没有设立常规货柜。您可以动身前往【破损之盾酒馆】设立的吧台杂货柜，或【避难所中心广场】的市场采购冒险补给。
+              </p>
+              <div class="pt-2">
+                <button
+                  @click="handleMoveTo('破损之盾酒馆'); activeToolModal = null"
+                  class="px-4 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
+                >
+                  <Footprints class="w-3.5 h-3.5" />
+                  <span>动身前往【破损之盾酒馆】采购</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. SELL TAB -->
+          <div v-else>
+            <div v-if="structuredInventory.length > 0" class="space-y-3">
+              <div
+                v-for="item in structuredInventory"
+                :key="item.id"
+                class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800/90 hover:border-amber-500/40 transition-all flex items-center justify-between gap-4 group"
+              >
+                <div class="flex items-start space-x-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <FlaskConical v-if="item.type === 'consumable'" class="w-5 h-5 text-emerald-400" />
+                    <Sword v-else-if="item.type === 'weapon'" class="w-5 h-5 text-rose-400" />
+                    <Shield v-else-if="item.type === 'armor'" class="w-5 h-5 text-blue-400" />
+                    <Package v-else class="w-5 h-5 text-gray-400" />
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center space-x-2">
+                      <span class="text-xs font-bold text-white">{{ item.name }}</span>
+                      <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-purple-300 font-semibold">
+                        x{{ item.count }}
+                      </span>
+                      <span :class="getItemTypeBadgeClass(item.type)" class="text-[9px] px-1.5 py-0.2 rounded border">
+                        {{ getItemTypeLabel(item.type) }}
+                      </span>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                      {{ item.description }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+                  <div class="font-mono text-sm font-bold text-amber-300 flex items-center gap-1">
+                    <Coins class="w-3.5 h-3.5 text-amber-400" />
+                    <span>+{{ Math.max(1, Math.floor(item.price / 2)) }} G</span>
+                  </div>
+
+                  <button
+                    @click="handleSellItem(item)"
+                    :disabled="toolLoading"
+                    class="px-3.5 py-1.5 rounded-xl bg-gray-800 hover:bg-amber-950/70 border border-gray-700 hover:border-amber-600/50 text-amber-200 text-xs font-bold transition-all flex items-center gap-1"
+                  >
+                    <Coins class="w-3.5 h-3.5" />
+                    <span>出售 1件</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-center py-10 space-y-2">
+              <Package class="w-10 h-10 text-gray-600 mx-auto" />
+              <p class="text-xs text-gray-400">行囊中没有可以出售的物品</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Deterministic Tool Modal 3: 🏦 帝国钱庄 · 保险库 ================= -->
+    <div
+      v-if="activeToolModal === 'bank'"
+      class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+    >
+      <div
+        class="bg-[#121522] border border-gray-800 rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        @click.stop
+      >
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-800/50 flex items-center justify-center text-blue-300">
+              <Landmark class="w-5 h-5" />
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h3 class="text-sm font-bold text-white">帝国钱庄分号 · 保险库</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800/40">
+                  法术契约保障
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">双轨经济系统 · 探险现金与金柜储蓄</p>
+            </div>
+          </div>
+          <button
+            @click="activeToolModal = null"
+            class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Dual Balance Cards -->
+        <div class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-1">
+              <span class="text-[11px] text-gray-400 flex items-center gap-1 font-medium">
+                <Coins class="w-3.5 h-3.5 text-amber-400" /> 随身携带现金
+              </span>
+              <div class="text-xl font-bold font-mono text-amber-300">
+                {{ world.player?.gold || 0 }} <span class="text-xs font-normal text-amber-400/80">G</span>
+              </div>
+              <span class="text-[10px] text-amber-500/80 block">随时可消费，但野外有被劫掠风险</span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-blue-950/30 border border-blue-900/40 space-y-1">
+              <span class="text-[11px] text-blue-300 flex items-center gap-1 font-medium">
+                <Landmark class="w-3.5 h-3.5 text-blue-400" /> 钱庄安全储蓄
+              </span>
+              <div class="text-xl font-bold font-mono text-blue-300">
+                {{ world.player?.bank_gold || 0 }} <span class="text-xs font-normal text-blue-400/80">G</span>
+              </div>
+              <span class="text-[10px] text-blue-400/80 block">金石契约庇护，绝对不可剥夺</span>
+            </div>
+          </div>
+
+          <!-- Mode Toggle -->
+          <div class="p-1 rounded-2xl bg-gray-900/90 border border-gray-800 flex items-center">
+            <button
+              @click="bankMode = 'deposit'"
+              :class="bankMode === 'deposit' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
+              class="flex-1 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+            >
+              <Coins class="w-3.5 h-3.5" />
+              <span>存入资金 (Deposit)</span>
+            </button>
+            <button
+              @click="bankMode = 'withdraw'"
+              :class="bankMode === 'withdraw' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
+              class="flex-1 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+            >
+              <Landmark class="w-3.5 h-3.5" />
+              <span>支取现金 (Withdraw)</span>
+            </button>
+          </div>
+
+          <!-- Amount Input & Quick Presets -->
+          <div class="space-y-2 pt-1">
+            <label class="text-[11px] font-semibold text-gray-400 flex items-center justify-between">
+              <span>{{ bankMode === 'deposit' ? '存入金额 (G):' : '取款金额 (G):' }}</span>
+              <span class="text-[10px] text-gray-500">
+                {{ bankMode === 'deposit' ? `最多可存入 ${world.player?.gold || 0} G` : `最多可支取 ${world.player?.bank_gold || 0} G` }}
+              </span>
+            </label>
+
+            <div class="flex items-center space-x-2">
+              <input
+                v-model.number="bankAmount"
+                type="number"
+                min="1"
+                class="flex-1 bg-[#171b29] border border-gray-800 rounded-xl px-4 py-2 text-white font-mono text-base focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="flex items-center space-x-2 pt-1">
+              <button
+                @click="bankAmount = 10"
+                class="flex-1 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[11px] text-gray-300 font-mono transition-colors"
+              >
+                10 G
+              </button>
+              <button
+                @click="bankAmount = 50"
+                class="flex-1 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[11px] text-gray-300 font-mono transition-colors"
+              >
+                50 G
+              </button>
+              <button
+                @click="bankAmount = 100"
+                class="flex-1 py-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[11px] text-gray-300 font-mono transition-colors"
+              >
+                100 G
+              </button>
+              <button
+                @click="bankAmount = bankMode === 'deposit' ? (world.player?.gold || 0) : (world.player?.bank_gold || 0)"
+                class="flex-1 py-1 rounded-lg bg-blue-950/60 hover:bg-blue-900/80 border border-blue-800/40 text-[11px] text-blue-300 font-semibold transition-colors"
+              >
+                全部金额
+              </button>
+            </div>
+          </div>
+
+          <!-- Submit Button with smart self-explanatory state -->
+          <div class="pt-2">
+            <button
+              @click="handleBankExecute"
+              :disabled="toolLoading || bankAmount <= 0 || (bankMode === 'deposit' && (world.player?.gold || 0) < bankAmount) || (bankMode === 'withdraw' && (world.player?.bank_gold || 0) < bankAmount)"
+              class="w-full py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-xl shadow-blue-950/50 transition-all flex items-center justify-center gap-2"
+            >
+              <ArrowRightLeft class="w-4 h-4" />
+              <span v-if="bankMode === 'deposit' && (world.player?.gold || 0) <= 0">
+                随身现金不足 (当前 0 G)
+              </span>
+              <span v-else-if="bankMode === 'deposit' && (world.player?.gold || 0) < bankAmount">
+                随身现金不足 (缺 {{ bankAmount - (world.player?.gold || 0) }} G)
+              </span>
+              <span v-else-if="bankMode === 'withdraw' && (world.player?.bank_gold || 0) < bankAmount">
+                钱庄储蓄不足 (缺 {{ bankAmount - (world.player?.bank_gold || 0) }} G)
+              </span>
+              <span v-else>
+                {{ bankMode === 'deposit' ? `确认存入 ${bankAmount || 0} 金币至保险库` : `确认支取 ${bankAmount || 0} 金币现金` }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= NPC Psychological Dossier Modal: 🎭 角色心境与量化档案 ================= -->
+    <div
+      v-if="inspectingCharacter"
+      class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
+      @click.self="closeCharacterDossier"
+    >
+      <div
+        class="bg-[#121522] border border-gray-800 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"
+      >
+        <!-- Modal Top Banner & Portrait -->
+        <div class="relative bg-gradient-to-b from-purple-950/60 to-[#121522] p-6 pb-4 border-b border-gray-800 flex items-start justify-between">
+          <div class="flex items-center space-x-4">
+            <div class="relative">
+              <img
+                :src="inspectingCharacter.avatar"
+                :alt="inspectingCharacter.name"
+                class="w-16 h-16 rounded-2xl object-cover ring-2 ring-purple-500/50 shadow-xl"
+              />
+              <span class="absolute -bottom-1 -right-1 text-[9px] px-1.5 py-0.5 rounded-full bg-purple-900 text-purple-200 border border-purple-600 font-bold">
+                {{ inspectingCharacter.metrics?.mood || '平静' }}
+              </span>
+            </div>
+            <div>
+              <div class="flex items-center space-x-2">
+                <h3 class="text-base font-extrabold text-white">
+                  {{ inspectingCharacter.name }}
+                </h3>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40 font-medium">
+                  {{ inspectingCharacter.scenario_title || '入驻角色' }}
+                </span>
+                <span class="text-[10px] text-gray-400">
+                  驻留于【{{ inspectingCharacter.location || world.current_location }}】
+                </span>
+              </div>
+              <p class="text-xs text-gray-400 mt-1 line-clamp-2 max-w-lg">
+                {{ inspectingCharacter.personality || inspectingCharacter.description }}
+              </p>
+            </div>
+          </div>
+          <button
+            @click="closeCharacterDossier"
+            class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+
+        <!-- Scrollable Modal Body -->
+        <div class="p-6 overflow-y-auto space-y-5">
+          <!-- 1. Quantitative Mind Meters Overview -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-gray-300 flex items-center gap-1.5 uppercase tracking-wider">
+                <Activity class="w-4 h-4 text-purple-400" />
+                <span>心理量化与羁绊状态指标</span>
+              </h4>
+              <span class="text-[10px] text-gray-500">
+                数值随剧情交互实时增减 [0 - 100]
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Affection Card -->
+              <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+                    <Heart class="w-4 h-4" /> 好感羁绊 (Affection)
+                  </span>
+                  <span :class="getAffectionInfo(inspectingCharacter.metrics?.affection).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
+                    {{ getAffectionInfo(inspectingCharacter.metrics?.affection).label }}
+                  </span>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="h-2 flex-1 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                    <div
+                      class="h-full transition-all duration-500"
+                      :class="getAffectionInfo(inspectingCharacter.metrics?.affection).barColor"
+                      :style="{ width: `${Math.min(100, Math.max(0, inspectingCharacter.metrics?.affection ?? 35))}%` }"
+                    ></div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-white">{{ inspectingCharacter.metrics?.affection ?? 35 }}/100</span>
+                </div>
+                <p class="text-[10px] text-gray-400 leading-relaxed">
+                  反映角色对你的喜爱与情感认同。高好感将解锁秘密委托、同行邀请与专属誓约剧情。
+                </p>
+              </div>
+
+              <!-- Fear Card -->
+              <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+                    <Eye class="w-4 h-4" /> 恐惧威慑 (Fear)
+                  </span>
+                  <span :class="getFearInfo(inspectingCharacter.metrics?.fear).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
+                    {{ getFearInfo(inspectingCharacter.metrics?.fear).label }}
+                  </span>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="h-2 flex-1 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                    <div
+                      class="h-full transition-all duration-500"
+                      :class="getFearInfo(inspectingCharacter.metrics?.fear).barColor"
+                      :style="{ width: `${Math.min(100, Math.max(0, inspectingCharacter.metrics?.fear ?? 5))}%` }"
+                    ></div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-white">{{ inspectingCharacter.metrics?.fear ?? 5 }}/100</span>
+                </div>
+                <p class="text-[10px] text-gray-400 leading-relaxed">
+                  反映角色对你的畏惧程度。高恐惧可压制反抗心理促成迫使服从，但可能损害好感度。
+                </p>
+              </div>
+
+              <!-- Obedience Card -->
+              <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                    <Lock class="w-4 h-4" /> 服从遵从 (Obedience)
+                  </span>
+                  <span :class="getObedienceInfo(inspectingCharacter.metrics?.obedience).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
+                    {{ getObedienceInfo(inspectingCharacter.metrics?.obedience).label }}
+                  </span>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="h-2 flex-1 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                    <div
+                      class="h-full transition-all duration-500"
+                      :class="getObedienceInfo(inspectingCharacter.metrics?.obedience).barColor"
+                      :style="{ width: `${Math.min(100, Math.max(0, inspectingCharacter.metrics?.obedience ?? 15))}%` }"
+                    ></div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-white">{{ inspectingCharacter.metrics?.obedience ?? 15 }}/100</span>
+                </div>
+                <p class="text-[10px] text-gray-400 leading-relaxed">
+                  反映角色听从调遣与配合指令的程度。高服从可让角色执行高危探索或让渡利益。
+                </p>
+              </div>
+
+              <!-- Trust Card -->
+              <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-teal-400 flex items-center gap-1.5">
+                    <Shield class="w-4 h-4" /> 信任心防 (Trust)
+                  </span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950/80 border border-teal-800 text-teal-300 font-bold">
+                    {{ getTrustInfo(inspectingCharacter.metrics?.trust).label }}
+                  </span>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <div class="h-2 flex-1 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                    <div
+                      class="h-full transition-all duration-500"
+                      :class="getTrustInfo(inspectingCharacter.metrics?.trust).barColor"
+                      :style="{ width: `${Math.min(100, Math.max(0, inspectingCharacter.metrics?.trust ?? 30))}%` }"
+                    ></div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-white">{{ inspectingCharacter.metrics?.trust ?? 30 }}/100</span>
+                </div>
+                <p class="text-[10px] text-gray-400 leading-relaxed">
+                  反映角色的心防开放程度。高信任可触发托付重要机密信物、共享财宝与真心托付。
+                </p>
+              </div>
+            </div>
+
+            <!-- HP Card -->
+            <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-400 flex items-center justify-center">
+                  <Activity class="w-4 h-4" />
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white flex items-center gap-2">
+                    <span>生命值与生理状态 (HP)</span>
+                    <span class="font-mono text-emerald-400">{{ inspectingCharacter.metrics?.hp || 100 }} / {{ inspectingCharacter.metrics?.max_hp || 100 }}</span>
+                  </div>
+                  <div class="text-[10px] text-gray-400 mt-0.5">当角色遭遇战斗或负面状态时将动态扣减</div>
+                </div>
+              </div>
+              <div class="w-40 h-2.5 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                <div
+                  class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                  :style="{ width: `${Math.min(100, Math.max(0, ((inspectingCharacter.metrics?.hp || 100) / (inspectingCharacter.metrics?.max_hp || 100)) * 100))}%` }"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Quick RPG Interaction Chips -->
+          <div class="space-y-2.5 pt-2 border-t border-gray-800/80">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+                <Sparkles class="w-3.5 h-3.5 text-purple-400" /> 交互策略与快捷指令 (点击直接向TA行动)
+              </span>
+              <span class="text-[10px] text-gray-500">将基于其性格产生真实的心理量化反馈</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '恭敬地递上一杯热气腾腾的麦酒，并诚挚表达结交之意')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-rose-950/60 border border-gray-800 hover:border-rose-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-rose-300 text-xs font-bold group-hover:text-rose-200">
+                  <Heart class="w-3.5 h-3.5" /> 赠礼示好
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">敬酒拉近距离，提升好感与信任</div>
+              </button>
+
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '放缓语调，温和地向其致以问候，由衷称赞其卓越才识与风度')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-amber-950/60 border border-gray-800 hover:border-amber-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-amber-300 text-xs font-bold group-hover:text-amber-200">
+                  <Smile class="w-3.5 h-3.5" /> 赞美关怀
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">言辞温和，改善心境并消除戒备</div>
+              </button>
+
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '压低声音靠近，试探性地询问关于地窖与矿道深处异象的真实线索')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-teal-300 text-xs font-bold group-hover:text-teal-200">
+                  <Shield class="w-3.5 h-3.5" /> 试探秘辛
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">考验信任，挖掘情报或探知虚实</div>
+              </button>
+
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '面色骤然一沉，按紧腰间兵刃，以冷酷锋利的姿态施加威慑')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-purple-300 text-xs font-bold group-hover:text-purple-200">
+                  <Eye class="w-3.5 h-3.5" /> 拔刃威慑
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">提升恐惧与服从，可能恶化好感</div>
+              </button>
+
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '郑重提出结成探险同盟，提出战利品与悬赏平分的合作契约')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-blue-950/60 border border-gray-800 hover:border-blue-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-blue-300 text-xs font-bold group-hover:text-blue-200">
+                  <HeartHandshake class="w-3.5 h-3.5" /> 提议结盟
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">以利益契约建立牢固协作</div>
+              </button>
+
+              <button
+                @click="handleQuickRoleplayAction(inspectingCharacter.name, '取出行囊中的治愈伤药与绷带，小心为其包扎伤口')"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-emerald-950/60 border border-gray-800 hover:border-emerald-700/50 text-left transition-all group"
+              >
+                <div class="flex items-center gap-1.5 text-emerald-300 text-xs font-bold group-hover:text-emerald-200">
+                  <Activity class="w-3.5 h-3.5" /> 施术疗伤
+                </div>
+                <div class="text-[9px] text-gray-400 mt-1">恢复其生命，大幅增进情感信任</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-3.5 border-t border-gray-800 bg-[#161a29] flex items-center justify-between">
+          <button
+            @click="emit('chat-with-character', inspectingCharacter); closeCharacterDossier()"
+            class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/60 text-xs font-bold text-rose-300 flex items-center gap-1.5 transition-all"
+          >
+            <MessageSquare class="w-3.5 h-3.5" />
+            <span>切换为1对1专属深度剧情</span>
+          </button>
+
+          <button
+            @click="closeCharacterDossier"
+            class="px-5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold transition-colors"
+          >
+            关闭档案
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= NPC Psychological Metric Change Toast Notification (z-[99]) ================= -->
+    <div
+      v-if="metricToast"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[99] px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-950/95 via-gray-950/95 to-rose-950/95 border border-purple-500/80 shadow-2xl shadow-purple-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white animate-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
+    >
+      <div class="w-8 h-8 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center text-purple-300 flex-shrink-0 animate-pulse">
+        <Sparkles class="w-4 h-4 text-purple-300" />
+      </div>
+      <div>
+        <div class="flex items-center space-x-1.5 font-bold">
+          <span class="text-purple-300">【{{ metricToast.npc_name }}】</span>
+          <span class="text-gray-200">心理状态发生演变</span>
+        </div>
+        <div class="text-[11px] text-purple-200/90 font-medium mt-0.5">
+          {{ metricToast.text }}
+        </div>
+      </div>
+      <button @click="metricToast = null" class="ml-3 p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
+        <X class="w-3.5 h-3.5" />
+      </button>
+    </div>
+
+    <!-- ================= Global Deterministic Tool Floating Toast (Top-most z-[100]) ================= -->
+    <div
+      v-if="toolFeedback"
+      class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border animate-in slide-in-from-top-3 duration-200 pointer-events-auto"
+      :class="toolFeedback.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50'"
+    >
+      <Check v-if="toolFeedback.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
+      <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />
+      <span class="max-w-md leading-relaxed">{{ toolFeedback.message }}</span>
+      <button @click="toolFeedback = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
+        <X class="w-3.5 h-3.5" />
+      </button>
+    </div>
+  </div>
+</template>

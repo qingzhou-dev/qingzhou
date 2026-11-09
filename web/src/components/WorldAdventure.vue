@@ -125,7 +125,7 @@ watch(() => props.lastNpcDelta, (delta) => {
       metricToast.value = null
     }, 6000)
   }
-}, { immediate: true })
+})
 
 function openCharacterDossier(c: any) {
   inspectingCharacter.value = c
@@ -2000,40 +2000,61 @@ function handleExportWorld() {
       </div>
     </div>
 
-    <!-- ================= NPC Psychological Metric Change Toast Notification (z-[99]) ================= -->
-    <div
-      v-if="metricToast"
-      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[99] px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-950/95 via-gray-950/95 to-rose-950/95 border border-purple-500/80 shadow-2xl shadow-purple-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white animate-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
-    >
-      <div class="w-8 h-8 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center text-purple-300 flex-shrink-0 animate-pulse">
-        <Sparkles class="w-4 h-4 text-purple-300" />
-      </div>
-      <div>
-        <div class="flex items-center space-x-1.5 font-bold">
-          <span class="text-purple-300">【{{ metricToast.npc_name }}】</span>
-          <span class="text-gray-200">心理状态发生演变</span>
+    <!-- ================= Top Floating Toast Stack (Top-center z-[100]) ================= -->
+    <div class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center space-y-2 pointer-events-none max-w-xl w-full px-4">
+      <!-- 1. NPC Psychological Metric Change Toast Notification -->
+      <transition
+        enter-active-class="transition duration-300 ease-out"
+        enter-from-class="transform -translate-y-4 opacity-0 scale-95"
+        enter-to-class="transform translate-y-0 opacity-100 scale-100"
+        leave-active-class="transition duration-200 ease-in"
+        leave-from-class="transform translate-y-0 opacity-100 scale-100"
+        leave-to-class="transform -translate-y-4 opacity-0 scale-95"
+      >
+        <div
+          v-if="metricToast"
+          class="pointer-events-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-950/95 via-gray-950/95 to-rose-950/95 border border-purple-500/80 shadow-2xl shadow-purple-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white"
+        >
+          <div class="w-8 h-8 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center text-purple-300 flex-shrink-0 animate-pulse">
+            <Sparkles class="w-4 h-4 text-purple-300" />
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center space-x-1.5 font-bold">
+              <span class="text-purple-300 truncate">【{{ metricToast.npc_name }}】</span>
+              <span class="text-gray-200">心理状态发生演变</span>
+            </div>
+            <div class="text-[11px] text-purple-200/90 font-medium mt-0.5">
+              {{ metricToast.text }}
+            </div>
+          </div>
+          <button @click="metricToast = null" class="ml-3 p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
+            <X class="w-3.5 h-3.5" />
+          </button>
         </div>
-        <div class="text-[11px] text-purple-200/90 font-medium mt-0.5">
-          {{ metricToast.text }}
-        </div>
-      </div>
-      <button @click="metricToast = null" class="ml-3 p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
-        <X class="w-3.5 h-3.5" />
-      </button>
-    </div>
+      </transition>
 
-    <!-- ================= Global Deterministic Tool Floating Toast (Top-most z-[100]) ================= -->
-    <div
-      v-if="toolFeedback"
-      class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border animate-in slide-in-from-top-3 duration-200 pointer-events-auto"
-      :class="toolFeedback.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50'"
-    >
-      <Check v-if="toolFeedback.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-      <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />
-      <span class="max-w-md leading-relaxed">{{ toolFeedback.message }}</span>
-      <button @click="toolFeedback = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
-        <X class="w-3.5 h-3.5" />
-      </button>
+      <!-- 2. Global Deterministic Tool / System Floating Toast -->
+      <transition
+        enter-active-class="transition duration-300 ease-out"
+        enter-from-class="transform -translate-y-4 opacity-0 scale-95"
+        enter-to-class="transform translate-y-0 opacity-100 scale-100"
+        leave-active-class="transition duration-200 ease-in"
+        leave-from-class="transform translate-y-0 opacity-100 scale-100"
+        leave-to-class="transform -translate-y-4 opacity-0 scale-95"
+      >
+        <div
+          v-if="toolFeedback"
+          class="pointer-events-auto px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border"
+          :class="toolFeedback.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50'"
+        >
+          <Check v-if="toolFeedback.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <span class="max-w-md leading-relaxed">{{ toolFeedback.message }}</span>
+          <button @click="toolFeedback = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
+            <X class="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </transition>
     </div>
   </div>
 </template>

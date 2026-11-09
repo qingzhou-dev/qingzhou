@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import type { Character } from '../types'
 import {
   X,
@@ -7,7 +7,8 @@ import {
   Sparkles,
   UserCheck,
   Bot,
-  MessageSquare
+  MessageSquare,
+  AlertCircle
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -18,6 +19,19 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'save', character: Character): void
 }>()
+
+const modalToast = ref<string | null>(null)
+let modalToastTimer: any = null
+
+function showModalToast(msg: string) {
+  modalToast.value = msg
+  if (modalToastTimer) clearTimeout(modalToastTimer)
+  modalToastTimer = setTimeout(() => {
+    if (modalToast.value === msg) {
+      modalToast.value = null
+    }
+  }, 3500)
+}
 
 const form = reactive<{
   id: string
@@ -79,7 +93,7 @@ watch(
 
 function handleSave() {
   if (!form.name.trim()) {
-    alert('请输入角色姓名！')
+    showModalToast('请输入角色姓名！')
     return
   }
 
@@ -113,6 +127,27 @@ function handleSave() {
 
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 md:p-6 select-none">
+    <!-- Modal Top Toast Notification (Top-center z-[80]) -->
+    <transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="transform -translate-y-4 opacity-0 scale-95"
+      enter-to-class="transform translate-y-0 opacity-100 scale-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="transform translate-y-0 opacity-100 scale-100"
+      leave-to-class="transform -translate-y-4 opacity-0 scale-95"
+    >
+      <div
+        v-if="modalToast"
+        class="fixed top-6 left-1/2 -translate-x-1/2 z-[80] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50 pointer-events-auto"
+      >
+        <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <span>{{ modalToast }}</span>
+        <button @click="modalToast = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
+          <X class="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </transition>
+
     <div class="bg-[#121520] border border-gray-800 rounded-3xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
       <!-- Modal Header -->
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-[#151928]">

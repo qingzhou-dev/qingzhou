@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { World, Character, Settings, NPCDelta } from './types'
+import { Check, AlertCircle, X } from 'lucide-vue-next'
+import type { World, Character, Settings, WorldMessage, NPCDelta } from './types'
 import * as api from './api'
 import ScenarioHall from './components/ScenarioHall.vue'
 import WorldAdventure from './components/WorldAdventure.vue'
@@ -32,6 +33,20 @@ const editingCharacter = ref<Character | null>(null)
 
 const isWorldGenerating = ref(false)
 const worldAbortController = ref<AbortController | null>(null)
+
+// Global Top Toast Notification State
+const appToast = ref<{ message: string; type: 'success' | 'error' | 'info' } | null>(null)
+let toastTimer: any = null
+
+function showAppToast(message: string, type: 'success' | 'error' | 'info' = 'info') {
+  appToast.value = { message, type }
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    if (appToast.value?.message === message) {
+      appToast.value = null
+    }
+  }, 4000)
+}
 
 onMounted(async () => {
   await loadInitialData()
@@ -249,8 +264,9 @@ async function handleUploadCard(file: File) {
     const newWorld = await api.uploadWorldCard(file)
     await refreshAll()
     await handleSelectWorld(newWorld)
+    showAppToast(`成功导入并开启【${newWorld.title}】！`, 'success')
   } catch (e: any) {
-    alert(e.message || '卡片导入失败')
+    showAppToast(e.message || '卡片导入失败', 'error')
   }
 }
 
@@ -273,8 +289,9 @@ async function handleSaveWorld(world: World) {
       activeWorld.value = saved
     }
     showWorldEditor.value = false
+    showAppToast(`大世界【${saved.title}】保存成功`, 'success')
   } catch (e: any) {
-    alert(e.message || '保存大世界失败')
+    showAppToast(e.message || '保存大世界失败', 'error')
   }
 }
 
@@ -296,8 +313,9 @@ async function handleSaveCharacter(char: Character) {
       activeCharacter.value = saved
     }
     showCharacterEditor.value = false
+    showAppToast(`角色卡【${saved.name}】保存成功`, 'success')
   } catch (e: any) {
-    alert(e.message || '保存角色失败')
+    showAppToast(e.message || '保存角色失败', 'error')
   }
 }
 
@@ -387,5 +405,28 @@ async function handleSaveSettings(newSettings: Settings) {
       @close="showSettingsModal = false"
       @save="handleSaveSettings"
     />
+
+    <!-- Global Top Toast Notification (Top-center z-[110]) -->
+    <transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="transform -translate-y-4 opacity-0 scale-95"
+      enter-to-class="transform translate-y-0 opacity-100 scale-100"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="transform translate-y-0 opacity-100 scale-100"
+      leave-to-class="transform -translate-y-4 opacity-0 scale-95"
+    >
+      <div
+        v-if="appToast"
+        class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border pointer-events-auto"
+        :class="appToast.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : (appToast.type === 'error' ? 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50' : 'bg-purple-950/95 border-purple-500/80 text-purple-200 shadow-purple-950/50')"
+      >
+        <Check v-if="appToast.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
+        <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <span class="max-w-md leading-relaxed">{{ appToast.message }}</span>
+        <button @click="appToast = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
+          <X class="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </transition>
   </div>
 </template>

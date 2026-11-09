@@ -401,8 +401,12 @@ function getItemTypeBadgeClass(type: string): string {
 const latestChoices = computed(() => {
   for (let i = props.messages.length - 1; i >= 0; i--) {
     const m = props.messages[i]
-    if (m.role === 'dm' && m.choices && m.choices.length > 0) {
-      return m.choices
+    if (m.role === 'dm') {
+      // Ignore system tool receipts so that using/buying items doesn't wipe out the narrative choices
+      if (m.content && (m.content.startsWith('【系统') || m.content.startsWith('【钱庄'))) {
+        continue
+      }
+      return Array.isArray(m.choices) ? m.choices : []
     }
   }
   return []

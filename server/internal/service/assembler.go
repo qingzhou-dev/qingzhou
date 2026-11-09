@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"qingzhou/server/internal/model"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -375,15 +376,62 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 }
 
 func ParseChoicesFromText(text string) []string {
+	cleanRawJSON := func(s string) string {
+		s = strings.TrimSpace(s)
+		s = strings.TrimPrefix(s, "```json")
+		s = strings.TrimPrefix(s, "```")
+		s = strings.TrimSuffix(s, "```")
+		return strings.TrimSpace(s)
+	}
+
 	start := strings.Index(text, "<choices>")
-	end := strings.Index(text, "</choices>")
-	if start != -1 && end != -1 && end > start {
-		raw := text[start+len("<choices>") : end]
+	if start != -1 {
+		var raw string
+		end := strings.Index(text, "</choices>")
+		if end != -1 && end > start {
+			raw = text[start+len("<choices>") : end]
+		} else {
+			raw = text[start+len("<choices>"):]
+		}
+		raw = cleanRawJSON(raw)
+		if bStart := strings.Index(raw, "["); bStart != -1 {
+			if bEnd := strings.LastIndex(raw, "]"); bEnd > bStart {
+				raw = raw[bStart : bEnd+1]
+			}
+		}
+
 		var choices []string
 		if err := json.Unmarshal([]byte(raw), &choices); err == nil && len(choices) > 0 {
-			return choices
+			var cleaned []string
+			for _, c := range choices {
+				c = strings.TrimSpace(c)
+				if c != "" {
+					cleaned = append(cleaned, c)
+				}
+			}
+			if len(cleaned) > 0 {
+				return cleaned
+			}
 		}
 	}
+
+	// Fallback: parse markdown numbered choices
+	lines := strings.Split(text, "\n")
+	var mdChoices []string
+	reNumbered := regexp.MustCompile(`^[0-9]+[.\-、]\s*(.+)`)
+	for _, l := range lines {
+		l = strings.TrimSpace(l)
+		if m := reNumbered.FindStringSubmatch(l); len(m) > 1 {
+			c := strings.TrimSpace(m[1])
+			if c != "" && len(c) < 60 && !strings.HasPrefix(c, "<") {
+				mdChoices = append(mdChoices, c)
+			}
+		}
+	}
+	if len(mdChoices) >= 2 && len(mdChoices) <= 6 {
+		return mdChoices
+	}
+
 	return nil
 }
 
@@ -409,10 +457,30 @@ type StateUpdate struct {
 }
 
 func ParseStateUpdate(text string) *StateUpdate {
+	cleanRawJSON := func(s string) string {
+		s = strings.TrimSpace(s)
+		s = strings.TrimPrefix(s, "```json")
+		s = strings.TrimPrefix(s, "```")
+		s = strings.TrimSuffix(s, "```")
+		return strings.TrimSpace(s)
+	}
+
 	start := strings.Index(text, "<state_update>")
-	end := strings.Index(text, "</state_update>")
-	if start != -1 && end != -1 && end > start {
-		raw := text[start+len("<state_update>") : end]
+	if start != -1 {
+		var raw string
+		end := strings.Index(text, "</state_update>")
+		if end != -1 && end > start {
+			raw = text[start+len("<state_update>") : end]
+		} else {
+			raw = text[start+len("<state_update>"):]
+		}
+		raw = cleanRawJSON(raw)
+		if bStart := strings.Index(raw, "{"); bStart != -1 {
+			if bEnd := strings.LastIndex(raw, "}"); bEnd > bStart {
+				raw = raw[bStart : bEnd+1]
+			}
+		}
+
 		var update StateUpdate
 		if err := json.Unmarshal([]byte(raw), &update); err == nil {
 			return &update
@@ -423,19 +491,67 @@ func ParseStateUpdate(text string) *StateUpdate {
 
 func CleanDisplayNarrative(text string) string {
 	t := text
-	if start := strings.Index(t, "<choices>"); start != -1 {
-		if end := strings.Index(t, "</choices>"); end != -1 && end > start {
+
+	for {
+		start := strings.Index(t, "<choices>")
+		if start == -1 {
+			break
+		}
+		end := strings.Index(t, "</choices>")
+		if end != -1 && end > start {
 			t = t[:start] + t[end+len("</choices>"):]
 		} else {
 			t = t[:start]
 		}
 	}
-	if start := strings.Index(t, "<state_update>"); start != -1 {
-		if end := strings.Index(t, "</state_update>"); end != -1 && end > start {
+
+	for {
+		start := strings.Index(t, "<state_update>")
+		if start == -1 {
+			break
+		}
+		end := strings.Index(t, "</state_update>")
+		if end != -1 && end > start {
 			t = t[:start] + t[end+len("</state_update>"):]
 		} else {
 			t = t[:start]
 		}
 	}
+
+	t = strings.TrimSpace(t)
+
+	// Clean trailing choice titles or dividers like --- **当前可行动选项：**
+	trailingBadges := []string{
+		"**当前可行动选项：**",
+		"**当前可行动选项**",
+		"**行动选项：**",
+		"**行动选项**",
+		"**行动建议：**",
+		"**行动建议**",
+		"当前可行动选项：",
+		"当前可行动选项",
+		"行动选项：",
+		"行动建议：",
+		"可行动选项：",
+		"---",
+		"***",
+		"___",
+	}
+
+	for {
+		changed := false
+		t = strings.TrimSpace(t)
+		for _, b := range trailingBadges {
+			if strings.HasSuffix(t, b) {
+				t = strings.TrimSuffix(t, b)
+				changed = true
+				break
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+
 	return strings.TrimSpace(t)
 }

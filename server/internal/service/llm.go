@@ -359,6 +359,8 @@ func (s *LLMService) streamOpenAIWorld(
 
 	reader := bufio.NewReader(resp.Body)
 	var fullText strings.Builder
+	streamedLen := 0
+	stopStreaming := false
 
 	for {
 		select {
@@ -397,8 +399,29 @@ func (s *LLMService) streamOpenAIWorld(
 			content := chunk.Choices[0].Delta.Content
 			if content != "" {
 				fullText.WriteString(content)
-				if !strings.Contains(content, "<choices>") && !strings.Contains(content, "<state_update>") {
-					eventChan <- WorldStreamEvent{Type: "delta", Content: content}
+				if !stopStreaming {
+					cur := fullText.String()
+					tagPos := -1
+					if idx := strings.Index(cur, "<choices>"); idx != -1 {
+						tagPos = idx
+					}
+					if idx := strings.Index(cur, "<state_update>"); idx != -1 {
+						if tagPos == -1 || idx < tagPos {
+							tagPos = idx
+						}
+					}
+
+					if tagPos != -1 {
+						stopStreaming = true
+						if tagPos > streamedLen {
+							deltaPart := cur[streamedLen:tagPos]
+							eventChan <- WorldStreamEvent{Type: "delta", Content: deltaPart}
+							streamedLen = tagPos
+						}
+					} else {
+						eventChan <- WorldStreamEvent{Type: "delta", Content: content}
+						streamedLen += len(content)
+					}
 				}
 			}
 		}

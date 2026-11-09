@@ -409,10 +409,17 @@ async function readSSE(
 
     for (const block of lines) {
       if (!block.trim()) continue
-      const eventMatch = block.match(/^event:\s*(\w+)/m)
-      const dataMatch = block.match(/^data:\s*(.+)$/m)
-      const eventName = eventMatch ? eventMatch[1] : 'message'
-      const dataStr = dataMatch ? dataMatch[1] : ''
+      let eventName = 'message'
+      let dataStr = ''
+      for (const line of block.split('\n')) {
+        const trimmed = line.trim()
+        if (trimmed.startsWith('event:')) {
+          eventName = trimmed.slice(6).trim()
+        } else if (trimmed.startsWith('data:')) {
+          const d = trimmed.slice(5).trim()
+          dataStr = dataStr ? dataStr + '\n' + d : d
+        }
+      }
 
       if (!dataStr) continue
       try {
@@ -456,10 +463,17 @@ async function readWorldSSE(
 
     for (const block of lines) {
       if (!block.trim()) continue
-      const eventMatch = block.match(/^event:\s*(\w+)/m)
-      const dataMatch = block.match(/^data:\s*(.+)$/m)
-      const eventName = eventMatch ? eventMatch[1] : 'message'
-      const dataStr = dataMatch ? dataMatch[1] : ''
+      let eventName = 'message'
+      let dataStr = ''
+      for (const line of block.split('\n')) {
+        const trimmed = line.trim()
+        if (trimmed.startsWith('event:')) {
+          eventName = trimmed.slice(6).trim()
+        } else if (trimmed.startsWith('data:')) {
+          const d = trimmed.slice(5).trim()
+          dataStr = dataStr ? dataStr + '\n' + d : d
+        }
+      }
 
       if (!dataStr) continue
       try {

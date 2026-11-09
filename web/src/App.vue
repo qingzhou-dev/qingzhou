@@ -330,7 +330,7 @@ async function handleSaveSettings(newSettings: Settings) {
 </script>
 
 <template>
-  <div class="h-screen w-screen flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
+  <div class="h-screen h-[100dvh] w-screen flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
     <!-- View 1: 大世界与独立角色大厅 (Hall) -->
     <ScenarioHall
       v-if="currentView === 'hall'"

@@ -100,25 +100,52 @@ function handleExportCharacter(char: Character, e: Event) {
 <template>
   <div class="flex-1 overflow-y-auto bg-[#0a0c12] text-gray-100 flex flex-col select-none">
     <!-- Top Header in Hall -->
-    <header class="h-16 border-b border-gray-800/80 px-6 flex items-center justify-between bg-[#0e111a]/85 backdrop-blur-md sticky top-0 z-20">
-      <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-900/30">
-          <Compass class="w-5 h-5 text-white" />
+    <header class="border-b border-gray-800/80 px-4 md:px-6 py-2.5 md:py-0 h-auto md:h-16 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0e111a]/85 backdrop-blur-md sticky top-0 z-20">
+      <div class="flex items-center justify-between w-full md:w-auto">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-900/30">
+            <Compass class="w-4 h-4 md:w-5 md:h-5 text-white" />
+          </div>
+          <div>
+            <h1 class="font-bold text-sm md:text-base bg-gradient-to-r from-rose-400 via-purple-300 to-indigo-300 bg-clip-text text-transparent">
+              卿舟 Qingzhou · 世界引擎
+            </h1>
+            <p class="text-[10px] text-gray-400 hidden xs:block">开放大世界探索 & 独立角色剧本双模驱动</p>
+          </div>
         </div>
-        <div>
-          <h1 class="font-bold text-base bg-gradient-to-r from-rose-400 via-purple-300 to-indigo-300 bg-clip-text text-transparent">
-            卿舟 Qingzhou · 角色扮演世界引擎
-          </h1>
-          <p class="text-[11px] text-gray-400">开放大世界探索 & 独立角色剧本双模驱动</p>
+
+        <!-- Mobile Actions on top-right -->
+        <div class="flex items-center space-x-1.5 md:hidden">
+          <button
+            @click="fileInput?.click()"
+            class="p-2 rounded-xl bg-purple-950/60 border border-purple-800/60 text-purple-200 text-xs"
+            title="导入"
+          >
+            <Upload class="w-3.5 h-3.5" />
+          </button>
+          <button
+            @click="activeTab === 'worlds' ? emit('create-world') : emit('create-character')"
+            class="p-2 rounded-xl bg-purple-600 text-white text-xs font-semibold"
+            title="新建"
+          >
+            <Plus class="w-3.5 h-3.5" />
+          </button>
+          <button
+            @click="emit('open-settings')"
+            class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800"
+            title="设置"
+          >
+            <SettingsIcon class="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
       <!-- Center Tab Switcher: 开放大世界 vs 独立角色 -->
-      <div class="flex items-center bg-gray-950/80 p-1 rounded-2xl border border-gray-800 shadow-inner">
+      <div class="flex items-center justify-center bg-gray-950/80 p-1 rounded-2xl border border-gray-800 shadow-inner w-full md:w-auto">
         <button
           @click="activeTab = 'worlds'; selectedTag = '全部'"
           :class="activeTab === 'worlds' ? 'bg-gradient-to-r from-purple-700 to-indigo-700 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
-          class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
+          class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
           <Compass class="w-3.5 h-3.5" />
           <span>开放大世界 ({{ worlds.length }})</span>
@@ -127,14 +154,15 @@ function handleExportCharacter(char: Character, e: Event) {
         <button
           @click="activeTab = 'characters'; selectedTag = '全部'"
           :class="activeTab === 'characters' ? 'bg-gradient-to-r from-rose-600 to-purple-700 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
-          class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
+          class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
           <UserCheck class="w-3.5 h-3.5" />
           <span>独立角色卡 ({{ characters.length }})</span>
         </button>
       </div>
 
-      <div class="flex items-center space-x-2.5">
+      <!-- Desktop Right Actions -->
+      <div class="hidden md:flex items-center space-x-2.5">
         <!-- Create Button depending on activeTab -->
         <button
           v-if="activeTab === 'worlds'"

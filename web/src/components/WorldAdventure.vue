@@ -43,7 +43,8 @@ import {
   UserCheck,
   HeartHandshake,
   Download,
-  Cpu
+  Cpu,
+  MoreVertical
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -92,6 +93,10 @@ function showFeedback(type: 'success' | 'error', message: string) {
 // Psychological Dossier & Metric State
 const inspectingCharacter = ref<any | null>(null)
 const metricToast = ref<{ npc_name: string; text: string; details: string[] } | null>(null)
+
+// Mobile responsiveness states
+const showMobileHUD = ref(false)
+const showMobileMoreMenu = ref(false)
 
 watch(() => props.lastNpcDelta, (delta) => {
   if (!delta) return
@@ -504,6 +509,7 @@ function handleChooseChoice(choice: string) {
 }
 
 function handleMoveTo(locName: string) {
+  showMobileHUD.value = false
   if (props.isGenerating) return
   emit('take-action', {
     action: `动身前往【${locName}】`,
@@ -512,6 +518,7 @@ function handleMoveTo(locName: string) {
 }
 
 function handleSelectNPCTarget(npcName: string) {
+  showMobileHUD.value = false
   selectedNPC.value = npcName
   if (!inputAction.value.includes(`@${npcName}`)) {
     inputAction.value = `@${npcName} ` + inputAction.value
@@ -877,43 +884,47 @@ function handleExportWorld() {
 <template>
   <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
     <!-- Top Adventure Header -->
-    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
-      <!-- Left -->
-      <div class="flex items-center space-x-3">
+    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20">
+      <!-- Left: Back Button & Location / Mobile HUD Trigger -->
+      <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
         <button
           @click="emit('back-to-hall')"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
+          class="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group shrink-0"
           title="离开大世界返回剧本大厅"
         >
           <ArrowLeft class="w-4 h-4 text-purple-400 group-hover:-translate-x-0.5 transition-transform" />
-          <span>大世界大厅</span>
+          <span class="hidden sm:inline">大厅</span>
         </button>
 
-        <div class="h-4 w-[1px] bg-gray-800 mx-1 hidden sm:block"></div>
+        <div class="h-4 w-[1px] bg-gray-800 mx-0.5 hidden sm:block"></div>
 
-        <div class="flex items-center space-x-2">
-          <h2 class="text-xs md:text-sm font-bold text-white truncate max-w-[140px] md:max-w-xs">
-            {{ world.title }}
-          </h2>
-          <!-- Current Location Tag -->
-          <span class="px-2 py-0.5 rounded-lg bg-rose-950/70 border border-rose-800/40 text-[11px] text-rose-300 font-semibold flex items-center gap-1 shadow-sm">
-            <MapPin class="w-3 h-3 text-rose-400" />
-            <span>{{ world.current_location }}</span>
-          </span>
-        </div>
+        <h2 class="text-xs md:text-sm font-bold text-white truncate max-w-[120px] md:max-w-xs hidden sm:block">
+          {{ world.title }}
+        </h2>
+
+        <!-- Current Location Button (Click to open HUD on mobile or inspect on desktop) -->
+        <button
+          @click="showMobileHUD = true"
+          class="px-2.5 py-1 rounded-xl bg-rose-950/70 hover:bg-rose-900/90 border border-rose-800/50 text-xs text-rose-200 font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all truncate"
+          title="点击查看当前驻足区域详情、探索移动与在场角色"
+        >
+          <MapPin class="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          <span class="truncate max-w-[90px] xs:max-w-[120px] md:max-w-xs">{{ world.current_location }}</span>
+          <span class="text-[9px] px-1 py-0.2 rounded bg-rose-900/80 text-rose-300 font-mono lg:hidden shrink-0">状态</span>
+        </button>
       </div>
 
       <!-- Center: Deterministic Tools Quick Access Bar -->
-      <div class="flex items-center space-x-1.5">
+      <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
         <!-- 🎒 Backpack Tool Button -->
         <button
           @click="activeToolModal = 'backpack'"
-          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+          class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
           title="打开行囊背包（消耗品、武器与物品管理）"
         >
           <Backpack class="w-3.5 h-3.5 text-purple-400" />
-          <span class="hidden sm:inline">行囊</span>
-          <span class="px-1.5 py-0.2 rounded-full bg-purple-800/80 text-[10px] text-white">
+          <span class="hidden md:inline">行囊</span>
+          <span class="px-1.5 py-0.2 rounded-full bg-purple-800/80 text-[10px] text-white font-mono">
             {{ structuredInventory.length }}
           </span>
         </button>
@@ -921,12 +932,12 @@ function handleExportWorld() {
         <!-- 🛒 Shop Tool Button -->
         <button
           @click="activeToolModal = 'shop'"
-          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 border border-amber-800/60 text-amber-200 text-xs font-semibold transition-all shadow-sm"
+          class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 border border-amber-800/60 text-amber-200 text-xs font-semibold transition-all shadow-sm"
           title="访问当前区域货铺与商人货架"
         >
           <ShoppingCart class="w-3.5 h-3.5 text-amber-400" />
-          <span class="hidden sm:inline">货铺</span>
-          <span v-if="currentLocationShopItems.length > 0" class="px-1.5 py-0.2 rounded-full bg-amber-700/80 text-[10px] text-white">
+          <span class="hidden md:inline">货铺</span>
+          <span v-if="currentLocationShopItems.length > 0" class="px-1.5 py-0.2 rounded-full bg-amber-700/80 text-[10px] text-white font-mono">
             {{ currentLocationShopItems.length }}
           </span>
         </button>
@@ -934,19 +945,19 @@ function handleExportWorld() {
         <!-- 🏦 Bank Tool Button -->
         <button
           @click="activeToolModal = 'bank'"
-          class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/80 border border-blue-800/60 text-blue-200 text-xs font-semibold transition-all shadow-sm"
+          class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/80 border border-blue-800/60 text-blue-200 text-xs font-semibold transition-all shadow-sm"
           title="访问钱庄保险库（资金避险安全储蓄）"
         >
           <Landmark class="w-3.5 h-3.5 text-blue-400" />
-          <span class="hidden sm:inline">钱庄</span>
+          <span class="hidden md:inline">钱庄</span>
           <span class="text-[10px] text-blue-300 font-mono font-bold">
             {{ world.player?.bank_gold || 0 }}G
           </span>
         </button>
       </div>
 
-      <!-- Right -->
-      <div class="flex items-center space-x-2">
+      <!-- Right: Desktop Controls -->
+      <div class="hidden lg:flex items-center space-x-2 shrink-0">
         <!-- Mock Mode Alert if active -->
         <button
           v-if="settings?.mock_mode"
@@ -1017,6 +1028,17 @@ function handleExportWorld() {
           title="配置 API Key"
         >
           <SettingsIcon class="w-4 h-4" />
+        </button>
+      </div>
+
+      <!-- Right: Mobile More Menu Button -->
+      <div class="flex lg:hidden items-center space-x-1 shrink-0">
+        <button
+          @click="showMobileMoreMenu = true"
+          class="p-2 rounded-xl text-gray-300 hover:text-white bg-gray-900/90 border border-gray-800 hover:border-gray-700 transition-colors shadow-sm"
+          title="更多操作菜单"
+        >
+          <MoreVertical class="w-4 h-4 text-purple-400" />
         </button>
       </div>
     </header>
@@ -1598,6 +1620,420 @@ function handleExportWorld() {
           </div>
         </div>
       </main>
+    </div>
+
+    <!-- ================= Mobile HUD Sheet (Drawer) ================= -->
+    <div
+      v-if="showMobileHUD"
+      class="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-200"
+      @click="showMobileHUD = false"
+    >
+      <div
+        class="bg-[#0e111a] border-t border-purple-500/40 rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        @click.stop
+      >
+        <!-- Header -->
+        <div class="px-5 py-3.5 border-b border-gray-800/90 flex items-center justify-between bg-[#131624]">
+          <div class="flex items-center space-x-2">
+            <Compass class="w-4 h-4 text-purple-400" />
+            <span class="text-sm font-bold text-white">大世界全景 HUD 面板</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-950/90 text-rose-300 border border-rose-800/50">
+              {{ world.current_location }}
+            </span>
+          </div>
+          <button
+            @click="showMobileHUD = false"
+            class="p-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Scrollable HUD content -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+          <!-- 1. Location & Movement Card -->
+          <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+                <MapPin class="w-4 h-4 text-rose-400" /> 当前驻足地点
+              </span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">区域</span>
+            </div>
+            <div class="text-sm font-bold text-white">
+              {{ currentLocationInfo?.name }}
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              {{ currentLocationInfo?.description }}
+            </p>
+
+            <!-- Memory Notes -->
+            <div v-if="currentLocationInfo?.memory_notes && currentLocationInfo.memory_notes.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
+              <span class="text-[10px] font-semibold text-amber-400/90 uppercase tracking-wider flex items-center gap-1">
+                <BookOpen class="w-3 h-3 text-amber-400" /> 场景过往痕迹 (长期印记):
+              </span>
+              <div class="space-y-1">
+                <div
+                  v-for="(note, nIdx) in currentLocationInfo.memory_notes"
+                  :key="nIdx"
+                  class="text-[11px] text-amber-200/80 bg-amber-950/30 px-2 py-1 rounded border border-amber-900/40 flex items-start gap-1.5"
+                >
+                  <span class="text-amber-400 text-xs leading-none mt-0.5">•</span>
+                  <span class="leading-tight">{{ note }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Connected Locations -->
+            <div v-if="connectedLocations.length > 0" class="pt-2 border-t border-gray-800/80 space-y-2">
+              <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                <Footprints class="w-3 h-3" /> 可动身前往的区域:
+              </span>
+              <div class="flex flex-col gap-1.5">
+                <button
+                  v-for="loc in connectedLocations"
+                  :key="loc"
+                  @click="handleMoveTo(loc)"
+                  :disabled="isGenerating"
+                  class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-600/50 text-left text-xs text-purple-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40 active:scale-[0.99]"
+                >
+                  <span>前往【{{ loc }}】</span>
+                  <span class="text-[10px] text-gray-500 group-hover:text-purple-300">移动 →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Present Characters Card -->
+          <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+                <Users class="w-4 h-4 text-purple-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+              </span>
+              <button
+                @click="emit('edit-world', world); showMobileHUD = false"
+                class="text-[10px] text-purple-400 hover:text-purple-300"
+              >
+                + 管理角色
+              </button>
+            </div>
+
+            <div v-if="presentCharacters.length > 0" class="space-y-2">
+              <div
+                v-for="c in presentCharacters"
+                :key="c.id || c.name"
+                class="p-3 rounded-2xl bg-[#191d2c] border border-gray-800/90 transition-all flex flex-col space-y-2.5 shadow-sm"
+              >
+                <!-- Character Header -->
+                <div class="flex items-start space-x-2.5">
+                  <div class="relative cursor-pointer" @click="openCharacterDossier(c); showMobileHUD = false">
+                    <img
+                      :src="c.avatar"
+                      :alt="c.name"
+                      class="w-11 h-11 rounded-xl object-cover ring-2 ring-purple-500/40 shadow-md flex-shrink-0"
+                    />
+                    <span
+                      class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-purple-300 ring-1 ring-purple-500/50 font-medium scale-90"
+                    >
+                      {{ c.metrics?.mood || '平静' }}
+                    </span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between">
+                      <span
+                        @click="openCharacterDossier(c); showMobileHUD = false"
+                        class="text-xs font-bold text-white truncate cursor-pointer hover:underline"
+                      >
+                        {{ c.name }}
+                      </span>
+                      <span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/40 truncate max-w-[90px]">
+                        {{ c.scenario_title || '入驻角色' }}
+                      </span>
+                    </div>
+                    <p class="text-[10px] text-gray-400 line-clamp-1 mt-0.5">
+                      {{ c.personality || c.description }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Meters -->
+                <div class="space-y-1.5 bg-gray-950/60 p-2 rounded-xl border border-gray-800/80 text-[10px]">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-0.5">
+                      <div class="flex items-center justify-between text-[9px] text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-400">
+                          <Activity class="w-2.5 h-2.5" /> 体魄
+                        </span>
+                        <span class="font-mono text-gray-300">{{ c.metrics?.hp || 100 }}/{{ c.metrics?.max_hp || 100 }}</span>
+                      </div>
+                      <div class="h-1.5 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                        <div
+                          class="h-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                          :style="{ width: `${Math.min(100, Math.max(0, ((c.metrics?.hp || 100) / (c.metrics?.max_hp || 100)) * 100))}%` }"
+                        ></div>
+                      </div>
+                    </div>
+                    <div class="space-y-0.5">
+                      <div class="flex items-center justify-between text-[9px]">
+                        <span class="flex items-center gap-1 text-rose-400">
+                          <Heart class="w-2.5 h-2.5" /> 好感
+                        </span>
+                        <span :class="getAffectionInfo(c.metrics?.affection).color" class="font-medium text-[8px]">
+                          {{ getAffectionInfo(c.metrics?.affection).label }} ({{ c.metrics?.affection ?? 35 }})
+                        </span>
+                      </div>
+                      <div class="h-1.5 w-full bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                        <div
+                          class="h-full"
+                          :class="getAffectionInfo(c.metrics?.affection).barColor"
+                          :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.affection ?? 35))}%` }"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5 pt-0.5 border-t border-gray-900">
+                    <div class="space-y-0.5">
+                      <div class="flex items-center justify-between text-[8px]">
+                        <span class="text-purple-400">恐惧</span>
+                        <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono">{{ c.metrics?.fear ?? 5 }}</span>
+                      </div>
+                      <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                        <div class="h-full" :class="getFearInfo(c.metrics?.fear).barColor" :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.fear ?? 5))}%` }"></div>
+                      </div>
+                    </div>
+                    <div class="space-y-0.5">
+                      <div class="flex items-center justify-between text-[8px]">
+                        <span class="text-amber-400">服从</span>
+                        <span :class="getObedienceInfo(c.metrics?.obedience).color" class="font-mono">{{ c.metrics?.obedience ?? 15 }}</span>
+                      </div>
+                      <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                        <div class="h-full" :class="getObedienceInfo(c.metrics?.obedience).barColor" :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.obedience ?? 15))}%` }"></div>
+                      </div>
+                    </div>
+                    <div class="space-y-0.5">
+                      <div class="flex items-center justify-between text-[8px]">
+                        <span class="text-teal-400">信任</span>
+                        <span :class="getTrustInfo(c.metrics?.trust).color" class="font-mono">{{ c.metrics?.trust ?? 30 }}</span>
+                      </div>
+                      <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
+                        <div class="h-full" :class="getTrustInfo(c.metrics?.trust).barColor" :style="{ width: `${Math.min(100, Math.max(0, c.metrics?.trust ?? 30))}%` }"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action buttons -->
+                <div class="flex items-center space-x-1.5 pt-1 border-t border-gray-800/60">
+                  <button
+                    @click="openCharacterDossier(c); showMobileHUD = false"
+                    class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1"
+                  >
+                    <Activity class="w-3 h-3 text-purple-400" />
+                    <span>心境档案</span>
+                  </button>
+                  <button
+                    @click="handleSelectNPCTarget(c.name)"
+                    class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-purple-950/60 border border-gray-800 text-[10px] text-purple-300 font-medium flex items-center justify-center space-x-1"
+                  >
+                    <Users class="w-3 h-3 text-purple-400" />
+                    <span>场景交谈</span>
+                  </button>
+                  <button
+                    @click="emit('chat-with-character', c); showMobileHUD = false"
+                    class="flex-1 py-1 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1"
+                  >
+                    <MessageSquare class="w-3 h-3 text-rose-400" />
+                    <span>专属对话</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else class="text-xs text-gray-500 italic py-2">
+              当前区域暂无入驻角色
+            </div>
+
+            <!-- Other Characters -->
+            <div v-if="otherCharacters.length > 0" class="pt-3 border-t border-gray-800/80 space-y-2">
+              <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider block">
+                本世界其他区域角色 ({{ otherCharacters.length }}):
+              </span>
+              <div class="space-y-1.5">
+                <div
+                  v-for="c in otherCharacters"
+                  :key="c.id || c.name"
+                  class="p-2 rounded-xl bg-gray-950/60 border border-gray-800 flex items-center justify-between text-xs"
+                >
+                  <div class="flex items-center space-x-2 min-w-0">
+                    <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
+                    <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
+                    <span class="text-[10px] text-purple-400">在【{{ c.location }}】</span>
+                  </div>
+                  <button
+                    @click="handleMoveTo(c.location!)"
+                    class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
+                  >
+                    <span>前往 →</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Player Stats & Inventory Card -->
+          <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+                <Heart class="w-4 h-4 text-rose-500" /> 冒险者状态
+              </span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40">
+                {{ world.player?.status || '正常' }}
+              </span>
+            </div>
+
+            <div class="space-y-2 pt-1 text-xs">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1 font-semibold text-gray-300">
+                  <span>生命值 (HP)</span>
+                  <span class="font-mono">{{ world.player?.hp }} / {{ world.player?.max_hp }}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-gray-900 overflow-hidden">
+                  <div
+                    class="h-full bg-gradient-to-r from-rose-600 to-rose-400"
+                    :style="{ width: `${Math.min(100, Math.max(0, ((world.player?.hp || 0) / (world.player?.max_hp || 100)) * 100))}%` }"
+                  ></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="p-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90 flex flex-col justify-between">
+                  <div class="text-[10px] text-gray-400 flex items-center gap-1 font-medium">
+                    <Coins class="w-3 h-3 text-amber-400" /> 随身现金
+                  </div>
+                  <div class="font-bold text-amber-300 font-mono text-sm mt-1">
+                    {{ world.player?.gold || 0 }} <span class="text-[10px] font-normal text-amber-400/80">G</span>
+                  </div>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-900/40 flex flex-col justify-between">
+                  <div class="text-[10px] text-blue-300 flex items-center gap-1 font-medium">
+                    <Landmark class="w-3 h-3 text-blue-400" /> 钱庄储蓄
+                  </div>
+                  <div class="font-bold text-blue-300 font-mono text-sm mt-1">
+                    {{ world.player?.bank_gold || 0 }} <span class="text-[10px] font-normal text-blue-400/80">G</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quests -->
+            <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
+              <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                <Scroll class="w-3 h-3 text-purple-400" /> 当前调查目标 / 线索:
+              </span>
+              <ul class="space-y-1 text-[11px] text-purple-200 list-disc list-inside">
+                <li v-for="q in world.player.quests" :key="q" class="leading-tight">
+                  {{ q }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 4. World Lore Card -->
+          <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
+                <BookOpen class="w-4 h-4 text-purple-400" /> 世界背景与法则
+              </span>
+              <button
+                @click="emit('edit-world', world); showMobileHUD = false"
+                class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5"
+              >
+                <Pencil class="w-2.5 h-2.5" /> 编辑
+              </button>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap select-text">
+              {{ world.worldview || world.description }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Mobile More Menu Sheet ================= -->
+    <div
+      v-if="showMobileMoreMenu"
+      class="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-200"
+      @click="showMobileMoreMenu = false"
+    >
+      <div
+        class="bg-[#121522] border-t border-purple-500/40 rounded-t-3xl p-5 space-y-4 shadow-2xl"
+        @click.stop
+      >
+        <div class="flex items-center justify-between pb-3 border-b border-gray-800">
+          <span class="text-sm font-bold text-white flex items-center gap-2">
+            <SettingsIcon class="w-4 h-4 text-purple-400" /> 世界与系统菜单
+          </span>
+          <button
+            @click="showMobileMoreMenu = false"
+            class="p-1 rounded-lg text-gray-400 hover:text-white"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Model Switcher in Mobile Sheet -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
+            <Cpu class="w-3.5 h-3.5 text-purple-400" /> 本故事 AI 模型:
+          </label>
+          <select
+            :value="props.world.model || ''"
+            @change="handleQuickModelChange"
+            class="w-full bg-[#181d2e] border border-gray-700 rounded-xl px-3 py-2 text-xs text-purple-200 font-semibold focus:outline-none"
+          >
+            <option value="" class="bg-[#121520] text-gray-300">
+              全局默认: {{ props.settings?.model || 'deepseek-chat' }}
+            </option>
+            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#121520] text-gray-100">
+              {{ m }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Mobile Action Buttons Grid -->
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button
+            @click="emit('edit-world', world); showMobileMoreMenu = false"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-purple-950/60 hover:bg-purple-900 border border-purple-800/60 text-purple-200 text-xs font-semibold"
+          >
+            <BookOpen class="w-4 h-4" />
+            <span>编辑世界</span>
+          </button>
+
+          <button
+            @click="handleExportWorld(); showMobileMoreMenu = false"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-200 text-xs font-semibold"
+          >
+            <Download class="w-4 h-4" />
+            <span>导出世界</span>
+          </button>
+
+          <button
+            @click="emit('reset-world'); showMobileMoreMenu = false"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-amber-950/40 border border-gray-800 hover:border-amber-700/50 text-amber-300 text-xs font-semibold"
+          >
+            <RotateCcw class="w-4 h-4" />
+            <span>重置进度</span>
+          </button>
+
+          <button
+            @click="emit('open-settings'); showMobileMoreMenu = false"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-200 text-xs font-semibold"
+          >
+            <SettingsIcon class="w-4 h-4 text-purple-400" />
+            <span>系统设置</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ================= Deterministic Tool Modal 1: 🎒 行囊背包 ================= -->

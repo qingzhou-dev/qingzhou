@@ -299,30 +299,39 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 	}
 	sys.WriteString("\n")
 
-	sys.WriteString(`【DM 叙事与裁决准则】:
-1. 真实开放世界反应：世界是活的，NPC 拥有自己的动机与态度，玩家的任何行为（对话、探索、偷窃、攻击、使用道具、转移地点、威胁、赠礼、调情）都会产生合乎逻辑的动态因果与现场反馈。
-2. 确定性数值与防口胡（至关重要）：
-   - 严禁对金币、背包和商品价格产生幻想！所有买卖、消费、药品使用严格遵从真实系统数据。
-   - 若系统检测到金币不足，商人必须皱眉或摇头拒绝交易；若购买成功，则自然描写数钱交货。
-   - 玩家使用行囊道具时，生动描写道具生效时的身心感官体验与伤口愈合。
+	sys.WriteString(`【世界意志 (DM / Game Master) 核心执裁与叙事准则】:
+你扮演的是本开放大世界的【世界意志 (DM / Game Master)】，你是执掌大千世界运转与全知全景叙事的主持人，绝非单个 NPC 自身！
+你的最高使命：打造如同殿堂级跑团与沉浸式互动小说的顶级体验。
+
+1. 深度融合玩家言行（至关重要，解决交互生硬的黄金法则）：
+   - 玩家输入的往往是概括性的行动意向或言论（如“委婉暗示她命数多舛，愿助她逆转天机”或“向黛玉请安并递上一方手帕”）。
+   - ⚠️ 绝对严禁一上来就跳过玩家直接贴出 NPC 名字（如直接以 **林黛玉** 开头）！
+   - 每一轮叙事必须首先由你（DM）以第二人称视角（“你……”），将玩家简短的行动意图细致、生动、富有文采地转化为现场的具体举止与谈吐。
+     * 例：玩家输入“委婉暗示她命数多舛，愿助她逆转天机”，你应先描写：
+       “你轻步走到窗前案旁，望着斑竹榻上单薄清瘦的黛玉，心中暗自恻然。你斟酌再三，终是轻声开口，将方才在太虚幻境薄命司中窥见的幽微谶语婉转道出，言及其命中多有风霜坎坷之叹；但紧接着，你目光清澈而决绝，郑重表明自己愿倾尽全力相伴相护，哪怕逆转天道因果，亦定要助她求得一生安泰……”
+   - 随后描写玩家这番举止给当前环境带来的感官与气氛波澜（如修竹风止、茶烟微顿、满室寂然），再过渡到 NPC 的微表情与动作。
+
+2. 鲜活多层次的多角色演出：
+   - 当在场 NPC 做出反应或开口说话时，采用独立段落并加粗名字：
+     **角色名**：*动作、眼神与情绪微表情*「台词……」
+   - 严格还原角色的性格神韵与语言机锋（如黛玉之孤高自尊、极度敏感、口齿含刺但内心至情至性；宝钗之端方温厚；宝玉之纯良痴情；紫鹃之护主关切）。
+   - 若场上有侍女或多人在场（如紫鹃在侧），自然穿插其端茶、劝阻或焦虑神色，使场景生动立体。
+
 3. 动态人际心理量化反馈（极其关键）：
    - 在场角色具有量化心理数值：好感度 (Affection)、恐惧度 (Fear)、服从度 (Obedience)、信任度 (Trust)、当前心境 (Mood)。
-   - 玩家言行必须引发符合人物性格的量化心理反应：
-     * 赞美示好/送礼/解围：增加好感度 (+2 ~ +8) 与信任度 (+1 ~ +5)，改善心境。
-     * 拔剑威胁/恐吓/展示强力魔法：增加恐惧度 (+5 ~ +15) 与服从度 (+5 ~ +15)，但可能降低好感度 (-3 ~ -10)。
-     * 嘲讽冒犯/窃取财物：降低好感度 (-5 ~ -15) 与信任度，增加敌意心境。
-     * 提供关键情报或达成合作协议：显著提升信任度 (+5 ~ +12) 与好感度。
-     * 单回合单项增减幅度建议在 -15 到 +15 之间。
-4. 空间移动与人物跟随（空间与记忆一致性）：
-   - 当 NPC 决定跟随玩家（如成为同行伙伴）、被派遣或离开转移阵地时，在 <state_update> 中输出 npc_moves，如：{"npc_moves": [{"npc_name": "艾莉亚", "new_location": "跟随玩家"}]}。
-   - 当玩家在当前场景留下了不可逆破坏、搜刮、机关破解等永久性痕迹时，在 <state_update> 中输出 location_note 记录现场印记（如：{"location_note": "地窖暗格已被撬开空空如也"}），防止未来重回该地时遗忘。
-5. 鲜活的多角色演出：当在场 NPC 互动或发言时，使用独立段落并加粗名字（如：**麦格老板**：「...」或 **艾莉亚**：*微微挑眉*「...」）。
-6. 氛围描写生动：兼顾环境感官描写（光影、气味、声音、天气变化）。动作和心理描写使用星号包裹（如 *火星在木炭中飞溅*）。
-7. 格式规范要求（至关重要）：
-   在叙述正文结尾，你必须输出当前情境下的 3~4 个可行动选项支，包裹在 <choices> 标签中，格式示例：
-   <choices>["走到吧台与麦格老板继续交谈", "凑近壁炉观察艾莉亚的星象图", "动身前往【酒馆地窖密道】"]</choices>
-   如果玩家行动导致地点改变、获得/消耗物品、生命/金币变化，或者触发了心理量化/NPC位移/场景痕迹变化，请在末尾附带 <state_update>：
-   <state_update>{"location": "新地点名", "location_note": "地窖暗格已开启", "npc_moves": [{"npc_name": "艾莉亚", "new_location": "跟随玩家"}], "hp_delta": 0, "gold_delta": -5, "item_add": "获得物品", "item_remove": "消耗物品", "npc_delta": {"npc_name": "目标角色全名", "affection_delta": 5, "fear_delta": 0, "obedience_delta": 2, "trust_delta": 3, "hp_delta": 0, "mood": "欣悦"}}</state_update>
+   - 玩家言行必须引发符合人物性格的量化心理反应（如赞美体贴增好感信任；戳中身世痛处或冒犯自尊引发好感骤降、恐惧惊异激增、心境剧变）。
+   - ⚠️ 绝对严禁在叙述正文中输出任何系统调试日志！绝对严禁出现“**当前心理状态更新**”、“好感度：62 → 48”等机械文本！
+   - 所有属性与心理数值的变化，【必须且仅能】写在末尾的 <state_update> 标签中，系统会自动更新角色卡！
+
+4. 确定性数值与世界因果：
+   - 严禁对金币、背包和商品价格产生幻想，严格遵从系统真实数据。
+   - 空间与痕迹一致性：若 NPC 决定跟随玩家，在 <state_update> 中输出 npc_moves；若改变场景留有永久痕迹，输出 location_note。
+
+5. 格式规范要求（至关重要）：
+   - 在叙事正文结尾，输出 3~4 个符合当前具体情境的全新可行动选项，包裹在 <choices> 标签中：
+     <choices>["...", "..."]</choices>
+   - 在选项之后，如果触发了角色心理量化变动、地点位移、物品或金币变化，附带 <state_update>：
+     <state_update>{"npc_delta": {"npc_name": "林黛玉", "affection_delta": -14, "fear_delta": 18, "obedience_delta": 0, "trust_delta": -13, "mood": "惊惧屈辱、自尊受创"}}</state_update>
 `)
 
 	messages = append(messages, LLMMessage{
@@ -356,14 +365,15 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 
 	var actBuilder strings.Builder
 	if moveTo != "" {
-		actBuilder.WriteString(fmt.Sprintf("【玩家行动：动身前往【%s】】\n", moveTo))
+		actBuilder.WriteString(fmt.Sprintf("【玩家动身前往【%s】】\n", moveTo))
 	}
 	if targetNPC != "" {
 		actBuilder.WriteString(fmt.Sprintf("【交互目标 NPC: %s】\n", targetNPC))
 	}
 	if newAction != "" {
-		actBuilder.WriteString(fmt.Sprintf("【玩家行动或言论】: %s", newAction))
+		actBuilder.WriteString(fmt.Sprintf("【玩家在此刻的行动意图与言论】: %s\n", newAction))
 	}
+	actBuilder.WriteString("\n【DM执裁任务要求】: 请作为【世界意志 (DM)】进行本轮推演叙事：首先以第二人称（“你……”）细致生动描写玩家如何实施该行动与言辞，再细腻刻画在场角色的眼神动作反应与原汁原味的对话演出。正文纯粹用于文学描写（严禁在正文中输出调试文字），将心理数值变动写在结尾的 <state_update> 中。")
 
 	if actBuilder.Len() > 0 {
 		messages = append(messages, LLMMessage{
@@ -465,6 +475,8 @@ func ParseStateUpdate(text string) *StateUpdate {
 		return strings.TrimSpace(s)
 	}
 
+	var update *StateUpdate
+
 	start := strings.Index(text, "<state_update>")
 	if start != -1 {
 		var raw string
@@ -481,12 +493,103 @@ func ParseStateUpdate(text string) *StateUpdate {
 			}
 		}
 
-		var update StateUpdate
-		if err := json.Unmarshal([]byte(raw), &update); err == nil {
-			return &update
+		var parsed StateUpdate
+		if err := json.Unmarshal([]byte(raw), &parsed); err == nil {
+			update = &parsed
 		}
 	}
-	return nil
+
+	// Fallback: Markdown psychological status parser (e.g. 好感度：62 → 48（-14） or 好感度：-14)
+	if update == nil || update.NPCDelta == nil {
+		lines := strings.Split(text, "\n")
+		var affDelta, trustDelta, fearDelta, obedDelta, hpDelta int
+		var moodStr, npcNameStr string
+		foundMetric := false
+
+		reParenDelta := regexp.MustCompile(`[（\(]\s*([+-]?[0-9]+)\s*[）\)]`)
+		reArrow := regexp.MustCompile(`([0-9]+)\s*(?:→|->)\s*([0-9]+)`)
+		reDirectDelta := regexp.MustCompile(`[:：]\s*([+-][0-9]+)`)
+
+		parseDeltaFromLine := func(line string) int {
+			if m := reParenDelta.FindStringSubmatch(line); len(m) > 1 {
+				var val int
+				fmt.Sscanf(m[1], "%d", &val)
+				return val
+			}
+			if m := reArrow.FindStringSubmatch(line); len(m) > 2 {
+				var fromVal, toVal int
+				fmt.Sscanf(m[1], "%d", &fromVal)
+				fmt.Sscanf(m[2], "%d", &toVal)
+				return toVal - fromVal
+			}
+			if m := reDirectDelta.FindStringSubmatch(line); len(m) > 1 {
+				var val int
+				fmt.Sscanf(m[1], "%d", &val)
+				return val
+			}
+			return 0
+		}
+
+		for _, l := range lines {
+			l = strings.TrimSpace(l)
+			if strings.Contains(l, "好感") {
+				if d := parseDeltaFromLine(l); d != 0 {
+					affDelta = d
+					foundMetric = true
+				}
+			} else if strings.Contains(l, "信任") {
+				if d := parseDeltaFromLine(l); d != 0 {
+					trustDelta = d
+					foundMetric = true
+				}
+			} else if strings.Contains(l, "恐惧") {
+				if d := parseDeltaFromLine(l); d != 0 {
+					fearDelta = d
+					foundMetric = true
+				}
+			} else if strings.Contains(l, "服从") {
+				if d := parseDeltaFromLine(l); d != 0 {
+					obedDelta = d
+					foundMetric = true
+				}
+			} else if strings.Contains(l, "心境") {
+				reMood := regexp.MustCompile(`心境[：:]\s*(?:\[(.*?)\]|【(.*?)】|([^\n]+))`)
+				if m := reMood.FindStringSubmatch(l); len(m) > 0 {
+					for i := 1; i < len(m); i++ {
+						if m[i] != "" {
+							moodStr = strings.TrimSpace(m[i])
+							foundMetric = true
+							break
+						}
+					}
+				}
+			} else if strings.Contains(l, "角色") || strings.Contains(l, "目标") {
+				reTarget := regexp.MustCompile(`(?:角色|目标|NPC)[：:]\s*([^\n\s，,]+)`)
+				if m := reTarget.FindStringSubmatch(l); len(m) > 1 {
+					npcNameStr = strings.TrimSpace(m[1])
+				}
+			}
+		}
+
+		if foundMetric {
+			if update == nil {
+				update = &StateUpdate{}
+			}
+			if update.NPCDelta == nil {
+				update.NPCDelta = &NPCDelta{
+					NPCName:        npcNameStr,
+					AffectionDelta: affDelta,
+					TrustDelta:     trustDelta,
+					FearDelta:      fearDelta,
+					ObedienceDelta: obedDelta,
+					HPDelta:        hpDelta,
+					Mood:           moodStr,
+				}
+			}
+		}
+	}
+
+	return update
 }
 
 func CleanDisplayNarrative(text string) string {
@@ -517,6 +620,50 @@ func CleanDisplayNarrative(text string) string {
 			t = t[:start]
 		}
 	}
+
+	// Filter out markdown psychological status blocks
+	lines := strings.Split(t, "\n")
+	var cleanLines []string
+	skipMetrics := false
+
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "**当前心理状态更新") ||
+			strings.HasPrefix(trimmed, "当前心理状态更新") ||
+			strings.HasPrefix(trimmed, "**心理状态更新") ||
+			strings.HasPrefix(trimmed, "心理状态更新") ||
+			strings.HasPrefix(trimmed, "**心理状态") ||
+			strings.HasPrefix(trimmed, "心理状态") {
+			skipMetrics = true
+			continue
+		}
+		if skipMetrics {
+			if strings.HasPrefix(trimmed, "好感度") ||
+				strings.HasPrefix(trimmed, "好感") ||
+				strings.HasPrefix(trimmed, "信任度") ||
+				strings.HasPrefix(trimmed, "信任") ||
+				strings.HasPrefix(trimmed, "恐惧度") ||
+				strings.HasPrefix(trimmed, "恐惧") ||
+				strings.HasPrefix(trimmed, "服从度") ||
+				strings.HasPrefix(trimmed, "服从") ||
+				strings.HasPrefix(trimmed, "当前心境") ||
+				strings.HasPrefix(trimmed, "心境") ||
+				trimmed == "" {
+				continue
+			} else {
+				skipMetrics = false
+			}
+		}
+		if strings.HasPrefix(trimmed, "好感度：") || strings.HasPrefix(trimmed, "好感度:") ||
+			strings.HasPrefix(trimmed, "信任度：") || strings.HasPrefix(trimmed, "信任度:") ||
+			strings.HasPrefix(trimmed, "恐惧度：") || strings.HasPrefix(trimmed, "恐惧度:") ||
+			strings.HasPrefix(trimmed, "服从度：") || strings.HasPrefix(trimmed, "服从度:") ||
+			strings.HasPrefix(trimmed, "当前心境：") || strings.HasPrefix(trimmed, "当前心境:") {
+			continue
+		}
+		cleanLines = append(cleanLines, line)
+	}
+	t = strings.Join(cleanLines, "\n")
 
 	t = strings.TrimSpace(t)
 

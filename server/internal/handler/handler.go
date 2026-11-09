@@ -1436,11 +1436,29 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 			world.Player.Inventory = newInv
 		}
 
-		if finalStateUp.NPCDelta != nil && (finalStateUp.NPCDelta.NPCName != "" || req.TargetNPC != "") {
+		if finalStateUp.NPCDelta != nil {
 			targetName := strings.TrimSpace(finalStateUp.NPCDelta.NPCName)
 			if targetName == "" {
 				targetName = strings.TrimSpace(req.TargetNPC)
 			}
+			if targetName == "" {
+				// Fall back to characters present in current location
+				for _, ch := range world.Characters {
+					if ch.Location == world.CurrentLocation || ch.Location == "" {
+						targetName = ch.Name
+						break
+					}
+				}
+				if targetName == "" {
+					for _, npc := range world.NPCs {
+						if npc.Location == world.CurrentLocation || npc.Location == "" {
+							targetName = npc.Name
+							break
+						}
+					}
+				}
+			}
+			finalStateUp.NPCDelta.NPCName = targetName
 			clamp := func(val, min, max int) int {
 				if val < min {
 					return min

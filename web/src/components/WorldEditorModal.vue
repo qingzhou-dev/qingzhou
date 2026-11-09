@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from 'vue'
+import { ref, reactive, watch, computed, onMounted } from 'vue'
 import type { World, WorldLocation, WorldNPC, PlayerState, Character, ShopItem, CharacterMetrics } from '../types'
 import {
   X,

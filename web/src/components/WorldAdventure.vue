@@ -580,11 +580,22 @@ function handleExportWorld() {
 
       <!-- Right -->
       <div class="flex items-center space-x-2">
+        <!-- Mock Mode Alert if active -->
+        <button
+          v-if="settings?.mock_mode"
+          @click="emit('open-settings')"
+          class="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-amber-950/70 border border-amber-600/50 text-xs text-amber-300 hover:bg-amber-900 transition-colors"
+          title="当前处于离线演播模式，点击打开设置开启真实大模型"
+        >
+          <Sparkles class="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+          <span class="font-semibold">离线演播中</span>
+        </button>
+
         <!-- Story Model Switcher / Indicator -->
         <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-purple-950/40 border border-purple-800/50 text-xs">
           <span
             class="w-1.5 h-1.5 rounded-full"
-            :class="isGenerating ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'"
+            :class="isGenerating ? 'bg-amber-400 animate-ping' : (settings?.mock_mode ? 'bg-amber-400' : 'bg-emerald-400')"
           ></span>
           <Cpu class="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
           <span class="text-[11px] text-gray-400 hidden lg:inline">模型:</span>

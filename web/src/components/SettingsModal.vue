@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import type { Settings } from '../types'
 import * as api from '../api'
 import {
@@ -35,13 +35,22 @@ const form = ref<Settings>({
   top_p: props.settings?.top_p ?? 0.95,
   max_tokens: props.settings?.max_tokens || 1024,
   context_limit: props.settings?.context_limit || 4096,
-  mock_mode: props.settings?.mock_mode ?? true,
+  mock_mode: props.settings?.mock_mode ?? false,
 })
 
 const fetchingModels = ref(false)
 const availableModels = ref<string[]>([])
 const fetchError = ref('')
 const customModelMode = ref(false)
+
+watch(
+  () => form.value.api_key,
+  (newKey) => {
+    if (newKey && newKey.trim().length > 3) {
+      form.value.mock_mode = false
+    }
+  }
+)
 
 onMounted(() => {
   const cached = localStorage.getItem('qingzhou_available_models')
@@ -74,6 +83,8 @@ async function fetchModels() {
     if (list.length > 0 && (!form.value.model || !list.includes(form.value.model))) {
       form.value.model = list[0]
     }
+    // Fetching models indicates intention to use real AI
+    form.value.mock_mode = false
   } catch (err: any) {
     fetchError.value = err.message || '获取模型列表失败'
   } finally {
@@ -116,26 +127,52 @@ function handleSave() {
 
       <!-- Form Body -->
       <div class="flex-1 overflow-y-auto p-6 space-y-6">
-        <!-- Mock Mode Toggle Banner -->
-        <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 to-indigo-950/40 border border-purple-800/40 flex items-center justify-between">
+        <!-- Mode Status Banner -->
+        <div
+          class="p-4 rounded-2xl border flex items-center justify-between transition-all"
+          :class="form.mock_mode
+            ? 'bg-gradient-to-r from-amber-950/40 to-orange-950/30 border-amber-800/50'
+            : 'bg-gradient-to-r from-emerald-950/40 to-teal-950/30 border-emerald-800/50'"
+        >
           <div class="flex items-center space-x-3">
-            <div class="p-2 rounded-xl bg-purple-900/50 text-purple-300">
-              <Sparkles class="w-5 h-5" />
+            <div
+              class="p-2.5 rounded-xl flex-shrink-0"
+              :class="form.mock_mode ? 'bg-amber-900/60 text-amber-300' : 'bg-emerald-900/60 text-emerald-300'"
+            >
+              <Sparkles v-if="form.mock_mode" class="w-5 h-5" />
+              <Cpu v-else class="w-5 h-5" />
             </div>
             <div>
-              <h4 class="text-sm font-semibold text-gray-100">内置拟真演播模式 (Mock Mode)</h4>
-              <p class="text-xs text-gray-400 mt-0.5">
-                无需配置任何 API Key，立即体验完整沉浸式角色对话与立绘情绪切换
+              <div class="flex items-center gap-2">
+                <h4 class="text-sm font-semibold text-gray-100">
+                  {{ form.mock_mode ? '内置拟真演播模式 (Mock Mode)' : '真实大模型在线驱动模式 (Real AI)' }}
+                </h4>
+                <span
+                  class="px-2 py-0.5 rounded text-[10px] font-bold"
+                  :class="form.mock_mode
+                    ? 'bg-amber-950 text-amber-200 border border-amber-700/60'
+                    : 'bg-emerald-950 text-emerald-200 border border-emerald-700/60'"
+                >
+                  {{ form.mock_mode ? '离线剧情模式' : '调用真实大模型' }}
+                </span>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">
+                <template v-if="form.mock_mode">
+                  当前处于离线演播模式，由本地预设剧情驱动。<strong>若已配置 API Key 并想调用真实 AI，请关闭右侧开关。</strong>
+                </template>
+                <template v-else>
+                  已连接远程模型平台，所有对话与世界推演将实时请求你指定的 AI 模型。
+                </template>
               </p>
             </div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
+          <label class="relative inline-flex items-center cursor-pointer ml-3 flex-shrink-0" title="切换离线拟真演播或真实AI生成">
             <input
               type="checkbox"
               v-model="form.mock_mode"
               class="sr-only peer"
             />
-            <div class="w-11 h-6 bg-gray-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+            <div class="w-11 h-6 bg-gray-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
           </label>
         </div>
 

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"qingzhou/server/internal/model"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -290,12 +291,13 @@ func (s *LLMService) StreamWorldResponse(
 		return
 	}
 
-	s.streamOpenAIWorld(ctx, settings, messages, eventChan)
+	s.streamOpenAIWorld(ctx, settings, world, messages, eventChan)
 }
 
 func (s *LLMService) streamOpenAIWorld(
 	ctx context.Context,
 	settings *model.Settings,
+	world *model.World,
 	messages []LLMMessage,
 	eventChan chan<- WorldStreamEvent,
 ) {
@@ -306,6 +308,9 @@ func (s *LLMService) streamOpenAIWorld(
 	url := baseURL + "/chat/completions"
 
 	modelName := settings.Model
+	if world != nil && strings.TrimSpace(world.Model) != "" {
+		modelName = strings.TrimSpace(world.Model)
+	}
 	if modelName == "" {
 		modelName = "deepseek-chat"
 	}
@@ -884,4 +889,126 @@ func (s *LLMService) streamMockWorldSimulation(
 		Choices:     choices,
 		StateUpdate: stateUp,
 	}
+}
+
+// ================= Models Query API =================
+
+// FetchAvailableModels queries OpenAI-compatible /v1/models (or /models or Ollama /api/tags)
+func (s *LLMService) FetchAvailableModels(ctx context.Context, baseURL, apiKey string) ([]string, error) {
+	baseURL = strings.TrimSpace(baseURL)
+	baseURL = strings.TrimRight(baseURL, "/")
+
+	var urls []string
+	if strings.HasSuffix(baseURL, "/v1") || strings.Contains(baseURL, "/v1/") {
+		urls = append(urls, baseURL+"/models")
+		urls = append(urls, strings.TrimSuffix(baseURL, "/v1")+"/api/tags")
+	} else {
+		urls = append(urls, baseURL+"/v1/models")
+		urls = append(urls, baseURL+"/models")
+		urls = append(urls, baseURL+"/api/tags") // Ollama native
+	}
+
+	var lastErr error
+	for _, targetURL := range urls {
+		req, err := http.NewRequestWithContext(ctx, "GET", targetURL, nil)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if apiKey != "" {
+			req.Header.Set("Authorization", "Bearer "+apiKey)
+		}
+
+		resp, err := s.client.Do(req)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		if resp.StatusCode == http.StatusUnauthorized {
+			resp.Body.Close()
+			return nil, fmt.Errorf("认证失败 (HTTP 401): 请检查 API Key 是否正确")
+		}
+		if resp.StatusCode == http.StatusForbidden {
+			resp.Body.Close()
+			return nil, fmt.Errorf("访问被拒绝 (HTTP 403): 请检查 API Key 权限")
+		}
+		if resp.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			lastErr = fmt.Errorf("接口返回 HTTP %d: %s", resp.StatusCode, string(body))
+			continue
+		}
+
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		models := parseModelsJSON(body)
+		if len(models) > 0 {
+			sort.Strings(models)
+			return models, nil
+		}
+	}
+
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return nil, fmt.Errorf("未能从指定服务接口解析出可用模型列表")
+}
+
+func parseModelsJSON(data []byte) []string {
+	var generic struct {
+		Data   []json.RawMessage `json:"data"`
+		Models []json.RawMessage `json:"models"`
+	}
+	_ = json.Unmarshal(data, &generic)
+
+	items := append(generic.Data, generic.Models...)
+	if len(items) == 0 {
+		var arr []json.RawMessage
+		if err := json.Unmarshal(data, &arr); err == nil {
+			items = arr
+		}
+	}
+
+	seen := make(map[string]bool)
+	var result []string
+
+	extractID := func(raw json.RawMessage) string {
+		var str string
+		if err := json.Unmarshal(raw, &str); err == nil && str != "" {
+			return str
+		}
+		var obj struct {
+			ID    string `json:"id"`
+			Name  string `json:"name"`
+			Model string `json:"model"`
+		}
+		if err := json.Unmarshal(raw, &obj); err == nil {
+			if obj.ID != "" {
+				return obj.ID
+			}
+			if obj.Name != "" {
+				return obj.Name
+			}
+			if obj.Model != "" {
+				return obj.Model
+			}
+		}
+		return ""
+	}
+
+	for _, it := range items {
+		id := strings.TrimSpace(extractID(it))
+		if id != "" && !seen[id] {
+			seen[id] = true
+			result = append(result, id)
+		}
+	}
+
+	return result
 }

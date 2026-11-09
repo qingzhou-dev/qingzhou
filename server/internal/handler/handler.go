@@ -85,9 +85,11 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 		api.POST("/worlds/:id/action", h.ExecuteWorldAction)
 		api.POST("/worlds/:id/reset", h.ResetWorld)
 
-		// ================= Global Settings =================
+		// ================= Global Settings & Models =================
 		api.GET("/settings", h.GetSettings)
 		api.PUT("/settings", h.UpdateSettings)
+		api.POST("/models/fetch", h.FetchModels)
+		api.GET("/models", h.FetchModels)
 	}
 }
 
@@ -684,6 +686,7 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 		newWorld := &model.World{
 			ID:              worldID,
 			Title:           pkg.Data.Title,
+			Model:           pkg.Data.Model,
 			CoverImage:      coverURL,
 			Description:     pkg.Data.Description,
 			Worldview:       pkg.Data.Worldview,
@@ -1627,4 +1630,38 @@ func (h *Handler) UpdateSettings(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, st)
+}
+
+// FetchModelsRequest specifies optional overrides for testing/fetching models
+type FetchModelsRequest struct {
+	BaseURL string `json:"base_url"`
+	APIKey  string `json:"api_key"`
+}
+
+func (h *Handler) FetchModels(c *gin.Context) {
+	var req FetchModelsRequest
+	_ = c.ShouldBindJSON(&req)
+
+	settings, _ := h.store.GetSettings()
+	baseURL := strings.TrimSpace(req.BaseURL)
+	if baseURL == "" && settings != nil {
+		baseURL = strings.TrimSpace(settings.BaseURL)
+	}
+	apiKey := strings.TrimSpace(req.APIKey)
+	if apiKey == "" && settings != nil {
+		apiKey = strings.TrimSpace(settings.APIKey)
+	}
+
+	if baseURL == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请先配置 API Base URL"})
+		return
+	}
+
+	models, err := h.llm.FetchAvailableModels(c.Request.Context(), baseURL, apiKey)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("获取模型失败: %v", err)})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"models": models})
 }

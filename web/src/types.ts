@@ -123,6 +123,7 @@ export interface PlayerState {
 export interface World {
   id: string
   title: string
+  model?: string // Selected model override for this story
   cover_image: string
   description: string
   worldview: string

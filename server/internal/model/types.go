@@ -152,6 +152,7 @@ type PlayerState struct {
 type World struct {
 	ID              string          `json:"id"`
 	Title           string          `json:"title"`
+	Model           string          `json:"model,omitempty"` // Per-story execution model override
 	CoverImage      string          `json:"cover_image"`
 	Description     string          `json:"description"`
 	Worldview       string          `json:"worldview"`
@@ -237,6 +238,7 @@ type WorldExportMeta struct {
 // WorldPackageData contains the full payload of an open world scenario
 type WorldPackageData struct {
 	Title           string          `json:"title"`
+	Model           string          `json:"model,omitempty"`
 	Description     string          `json:"description"`
 	Worldview       string          `json:"worldview"`
 	Tags            []string        `json:"tags"`

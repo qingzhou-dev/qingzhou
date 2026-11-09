@@ -18,7 +18,8 @@ import {
   Bot,
   Pencil,
   Plus,
-  Download
+  Download,
+  Cpu
 } from 'lucide-vue-next'
 import * as api from '../api'
 
@@ -262,6 +263,14 @@ function handleExportCharacter(char: Character, e: Event) {
             <div class="absolute inset-0 bg-gradient-to-t from-[#121520] via-black/40 to-transparent"></div>
 
             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              <span
+                v-if="world.model"
+                class="px-2 py-0.5 rounded-lg bg-indigo-950/80 backdrop-blur-md border border-indigo-500/40 text-[10px] text-indigo-300 font-medium flex items-center gap-1 shadow-sm"
+                title="该故事独立绑定的执行模型"
+              >
+                <Cpu class="w-3 h-3 text-indigo-400" />
+                {{ world.model }}
+              </span>
               <span
                 v-for="t in (world.tags || []).slice(0, 3)"
                 :key="t"

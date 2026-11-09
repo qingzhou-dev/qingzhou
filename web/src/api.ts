@@ -370,6 +370,19 @@ export async function updateSettings(settings: Settings): Promise<Settings> {
   return res.json()
 }
 
+export async function fetchAvailableModels(params?: { base_url?: string; api_key?: string }): Promise<string[]> {
+  const res = await fetch(`${API_BASE}/models/fetch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params || {}),
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data.error || '获取模型列表失败')
+  }
+  return data.models || []
+}
+
 // ================= SSE Parser Helpers =================
 
 async function readSSE(

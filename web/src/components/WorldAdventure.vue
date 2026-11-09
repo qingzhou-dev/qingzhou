@@ -42,7 +42,8 @@ import {
   Lock,
   UserCheck,
   HeartHandshake,
-  Download
+  Download,
+  Cpu
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -420,9 +421,32 @@ watch(
   () => scrollToBottom()
 )
 
+const availableModels = ref<string[]>([])
+
 onMounted(() => {
   scrollToBottom()
+  const cached = localStorage.getItem('qingzhou_available_models')
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        availableModels.value = parsed
+      }
+    } catch (e) {}
+  }
 })
+
+async function handleQuickModelChange(e: Event) {
+  const target = e.target as HTMLSelectElement
+  const newModel = target.value
+  props.world.model = newModel
+  try {
+    await api.saveWorld(props.world)
+    showFeedback('success', `本故事模型已切换为：${newModel || '全局默认 (' + (props.settings?.model || 'deepseek-chat') + ')'}`)
+  } catch (err: any) {
+    showFeedback('error', '切换模型失败: ' + err.message)
+  }
+}
 
 // Action handling
 function handleSend() {
@@ -556,13 +580,27 @@ function handleExportWorld() {
 
       <!-- Right -->
       <div class="flex items-center space-x-2">
-        <!-- Status indicator -->
-        <div class="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-gray-900 border border-gray-800 text-[11px] text-gray-400">
+        <!-- Story Model Switcher / Indicator -->
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-purple-950/40 border border-purple-800/50 text-xs">
           <span
             class="w-1.5 h-1.5 rounded-full"
             :class="isGenerating ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'"
           ></span>
-          <span>{{ isGenerating ? 'DM 推演中...' : (settings?.mock_mode || !settings?.api_key ? '大世界拟真' : settings?.model) }}</span>
+          <Cpu class="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+          <span class="text-[11px] text-gray-400 hidden lg:inline">模型:</span>
+          <select
+            :value="props.world.model || ''"
+            @change="handleQuickModelChange"
+            class="bg-transparent text-purple-200 text-xs font-semibold focus:outline-none cursor-pointer max-w-[130px] truncate"
+            title="点击为当前故事切换 AI 模型"
+          >
+            <option value="" class="bg-[#121520] text-gray-300">
+              全局: {{ props.settings?.model || 'deepseek-chat' }}
+            </option>
+            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#121520] text-gray-100">
+              {{ m }}
+            </option>
+          </select>
         </div>
 
         <!-- Export World Package -->

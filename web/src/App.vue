@@ -350,6 +350,7 @@ async function handleSaveSettings(newSettings: Settings) {
       v-if="showWorldEditor"
       :world="editingWorld"
       :available-characters="characters"
+      :settings="settings"
       @close="showWorldEditor = false"
       @save="handleSaveWorld"
       @create-character="handleOpenCreateCharacter"

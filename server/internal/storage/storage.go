@@ -96,6 +96,7 @@ func (s *Storage) initTables() error {
 	CREATE TABLE IF NOT EXISTS worlds (
 		id TEXT PRIMARY KEY,
 		title TEXT NOT NULL,
+		model TEXT,
 		cover_image TEXT,
 		description TEXT,
 		worldview TEXT,
@@ -137,6 +138,7 @@ func (s *Storage) initTables() error {
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN location TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN metrics_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN character_ids_json TEXT;")
+	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN model TEXT DEFAULT '';")
 
 	return nil
 }
@@ -876,7 +878,7 @@ func (s *Storage) ListWorlds() ([]*model.World, error) {
 	query := `
 		SELECT w.id, w.title, w.cover_image, w.description, w.worldview, w.tags_json,
 		       w.current_location, w.locations_json, w.npcs_json, w.player_json,
-		       COALESCE(w.character_ids_json, '[]'),
+		       COALESCE(w.character_ids_json, '[]'), COALESCE(w.model, ''),
 		       w.created_at, w.updated_at,
 		       (SELECT COUNT(*) FROM world_messages wm WHERE wm.world_id = w.id) as msg_count
 		FROM worlds w ORDER BY w.updated_at DESC
@@ -893,7 +895,7 @@ func (s *Storage) ListWorlds() ([]*model.World, error) {
 		var tagsJSON, locsJSON, npcsJSON, playerJSON, charIDsJSON sql.NullString
 		if err := rows.Scan(
 			&w.ID, &w.Title, &w.CoverImage, &w.Description, &w.Worldview, &tagsJSON,
-			&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON,
+			&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON, &w.Model,
 			&w.CreatedAt, &w.UpdatedAt, &w.MessageCount,
 		); err != nil {
 			return nil, err
@@ -924,7 +926,7 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	query := `
 		SELECT w.id, w.title, w.cover_image, w.description, w.worldview, w.tags_json,
 		       w.current_location, w.locations_json, w.npcs_json, w.player_json,
-		       COALESCE(w.character_ids_json, '[]'),
+		       COALESCE(w.character_ids_json, '[]'), COALESCE(w.model, ''),
 		       w.created_at, w.updated_at,
 		       (SELECT COUNT(*) FROM world_messages wm WHERE wm.world_id = w.id) as msg_count
 		FROM worlds w WHERE w.id = ?
@@ -935,7 +937,7 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	var tagsJSON, locsJSON, npcsJSON, playerJSON, charIDsJSON sql.NullString
 	if err := row.Scan(
 		&w.ID, &w.Title, &w.CoverImage, &w.Description, &w.Worldview, &tagsJSON,
-		&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON,
+		&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON, &w.Model,
 		&w.CreatedAt, &w.UpdatedAt, &w.MessageCount,
 	); err != nil {
 		return nil, err
@@ -1044,8 +1046,8 @@ func (s *Storage) SaveWorld(w *model.World) error {
 	query := `
 		INSERT INTO worlds (
 			id, title, cover_image, description, worldview, tags_json,
-			current_location, locations_json, npcs_json, player_json, character_ids_json, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			current_location, locations_json, npcs_json, player_json, character_ids_json, model, created_at, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title=excluded.title,
 			cover_image=excluded.cover_image,
@@ -1057,12 +1059,13 @@ func (s *Storage) SaveWorld(w *model.World) error {
 			npcs_json=excluded.npcs_json,
 			player_json=excluded.player_json,
 			character_ids_json=excluded.character_ids_json,
+			model=excluded.model,
 			updated_at=excluded.updated_at
 	`
 	_, err := s.db.Exec(query,
 		w.ID, w.Title, w.CoverImage, w.Description, w.Worldview, string(tagsJSON),
 		w.CurrentLocation, string(locsJSON), string(npcsJSON), string(playerJSON), string(charIDsJSON),
-		w.CreatedAt, w.UpdatedAt,
+		w.Model, w.CreatedAt, w.UpdatedAt,
 	)
 	return err
 }

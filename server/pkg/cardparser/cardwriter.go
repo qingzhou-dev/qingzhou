@@ -23,6 +23,7 @@ func ExportWorldPackageJSON(world *model.World) ([]byte, error) {
 		SpecVersion: "1.0",
 		Data: model.WorldPackageData{
 			Title:           world.Title,
+			Model:           world.Model,
 			Description:     world.Description,
 			Worldview:       world.Worldview,
 			Tags:            world.Tags,

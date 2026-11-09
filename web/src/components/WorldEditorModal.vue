@@ -26,12 +26,18 @@ import {
   Eye,
   Lock,
   Activity,
-  Smile
+  Smile,
+  Cpu,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-vue-next'
+import * as api from '../api'
+import type { Settings } from '../types'
 
 const props = defineProps<{
   world: World | null
   availableCharacters: Character[]
+  settings?: Settings | null
 }>()
 
 const emit = defineEmits<{
@@ -44,10 +50,49 @@ const activeTab = ref<'lore' | 'locations' | 'shops' | 'characters' | 'player'>(
 const showCharacterPicker = ref(false)
 const selectedShopLocationId = ref<string>('')
 
+// Model selection state
+const fetchingModels = ref(false)
+const availableModels = ref<string[]>([])
+const fetchError = ref('')
+const customModelMode = ref(false)
+const defaultGlobalModel = computed(() => props.settings?.model || 'deepseek-chat')
+
+onMounted(() => {
+  const cached = localStorage.getItem('qingzhou_available_models')
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        availableModels.value = parsed
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+})
+
+async function fetchModels() {
+  fetchingModels.value = true
+  fetchError.value = ''
+  try {
+    const list = await api.fetchAvailableModels({
+      base_url: props.settings?.base_url,
+      api_key: props.settings?.api_key,
+    })
+    availableModels.value = list
+    localStorage.setItem('qingzhou_available_models', JSON.stringify(list))
+  } catch (err: any) {
+    fetchError.value = err.message || '获取模型列表失败'
+  } finally {
+    fetchingModels.value = false
+  }
+}
+
 // Clone or init form state
 const form = reactive<{
   id: string
   title: string
+  model: string
   cover_image: string
   description: string
   worldview: string
@@ -62,6 +107,7 @@ const form = reactive<{
 }>({
   id: '',
   title: '',
+  model: '',
   cover_image: '',
   description: '',
   worldview: '',
@@ -94,6 +140,7 @@ watch(
     if (val) {
       form.id = val.id || ''
       form.title = val.title || ''
+      form.model = val.model || ''
       form.cover_image = val.cover_image || ''
       form.description = val.description || ''
       form.worldview = val.worldview || ''
@@ -606,6 +653,7 @@ function handleSave() {
   const result: World = {
     id: form.id,
     title: form.title.trim(),
+    model: form.model ? form.model.trim() : '',
     cover_image: form.cover_image.trim(),
     description: form.description.trim(),
     worldview: form.worldview.trim(),
@@ -1045,6 +1093,68 @@ function handleSave() {
               class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
               placeholder="极北寒冬，一场百年不遇的暴风雪封锁了大地..."
             ></textarea>
+          </div>
+
+          <!-- Story AI Model Selection -->
+          <div class="p-4 rounded-2xl bg-[#161a29] border border-purple-900/50 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <label class="block text-xs font-semibold text-purple-200 flex items-center gap-1.5">
+                  <Cpu class="w-3.5 h-3.5 text-purple-400" />
+                  本故事独立执行模型 (Story AI Model)
+                </label>
+                <p class="text-[11px] text-gray-400 mt-0.5">
+                  为本故事单独指定 AI 模型，不同故事可选择不同的底层模型（如 deepseek-chat、gpt-4o 等）
+                </p>
+              </div>
+              <button
+                type="button"
+                @click="fetchModels"
+                :disabled="fetchingModels"
+                class="px-2.5 py-1 rounded-lg bg-purple-950 hover:bg-purple-900 border border-purple-700/60 text-xs text-purple-300 flex items-center gap-1 transition-all disabled:opacity-50"
+                title="向当前配置的 AI 平台获取模型列表"
+              >
+                <RefreshCw class="w-3 h-3" :class="{ 'animate-spin': fetchingModels }" />
+                <span>{{ fetchingModels ? '拉取中...' : '拉取平台模型' }}</span>
+              </button>
+            </div>
+
+            <div v-if="availableModels.length > 0 && !customModelMode" class="flex gap-2">
+              <select
+                v-model="form.model"
+                class="flex-1 bg-gray-900 border border-gray-700 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none"
+              >
+                <option value="">跟随全局默认 (当前设置: {{ defaultGlobalModel }})</option>
+                <option v-for="m in availableModels" :key="m" :value="m">{{ m }}</option>
+              </select>
+              <button
+                type="button"
+                @click="customModelMode = true"
+                class="px-3 py-2 rounded-xl text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 whitespace-nowrap"
+              >
+                手动指定
+              </button>
+            </div>
+            <div v-else class="flex gap-2">
+              <input
+                v-model="form.model"
+                type="text"
+                class="flex-1 bg-gray-900 border border-gray-700 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                placeholder="留空则跟随全局默认；或输入特定模型名称如 gpt-4o、deepseek-reasoner"
+              />
+              <button
+                v-if="availableModels.length > 0"
+                type="button"
+                @click="customModelMode = false"
+                class="px-3 py-2 rounded-xl text-xs bg-purple-950 hover:bg-purple-900 border border-purple-700 text-purple-300 whitespace-nowrap"
+              >
+                下拉选择
+              </button>
+            </div>
+            <p v-if="fetchError" class="text-xs text-rose-400 flex items-center gap-1">
+              <AlertCircle class="w-3.5 h-3.5 flex-shrink-0" />
+              <span>{{ fetchError }}</span>
+            </p>
           </div>
 
           <div>

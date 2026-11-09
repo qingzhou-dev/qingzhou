@@ -1604,10 +1604,7 @@ func (h *Handler) ResetWorld(c *gin.Context) {
 		_ = h.store.SaveWorld(world)
 
 		openingText := fmt.Sprintf("*时间回溯，宿命重置。你重新回到了【%s】。*\n\n世界等待着你崭新的抉择。", world.CurrentLocation)
-		initChoices := []string{"仔细观察四周的环境", "尝试与在场的角色交谈", "检查身上的装备与物品"}
-		if len(world.NPCs) > 0 {
-			initChoices[1] = fmt.Sprintf("主动与【%s】交谈", world.NPCs[0].Name)
-		}
+		initChoices := service.GenerateDynamicFallbackChoices(world, "")
 
 		initMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),

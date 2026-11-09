@@ -377,7 +377,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 	if newAction != "" {
 		actBuilder.WriteString(fmt.Sprintf("【玩家在此刻的行动意图与言论】: %s\n", newAction))
 	}
-	actBuilder.WriteString("\n【DM执裁任务要求】: 请作为【世界意志 (DM)】进行本轮推演叙事：首先以第二人称（“你……”）细致生动描写玩家如何实施该行动与言辞，再细腻刻画在场角色的眼神动作反应与原汁原味的对话演出。正文纯粹用于文学描写（严禁在正文中输出调试文字），将心理数值变动写在结尾的 <state_update> 中。")
+	actBuilder.WriteString("\n【DM执裁与行动推进要求】:\n" +
+		"1. 叙事正文：首先以第二人称（“你……”）生动推演玩家言行举止，再细腻刻画在场角色的神态动作与原汁原味的对话演出。\n" +
+		"2. 紧扣局势的全新行动建议（⚠️ 必须输出！严禁遗漏！）：在叙事正文完全结束后，必须紧扣当前刚刚发生的话题分歧、人物情感与环境演变，提供 3~4 个具体的后续行动建议，包裹在 <choices> 标签中，例如：\n" +
+		"<choices>[\"选项一\", \"选项二\", \"选项三\"]</choices>\n" +
+		"3. 状态变更：若触发角色心理量化变动、地点移动或物品金币变动，在末尾附带 <state_update>{...}</state_update>。")
 
 	if actBuilder.Len() > 0 {
 		messages = append(messages, LLMMessage{
@@ -414,8 +418,15 @@ func ParseChoicesFromText(text string) []string {
 			}
 		}
 
+		// 1. Normalize Chinese quotation marks and commas for JSON unmarshal
+		normalizedRaw := strings.ReplaceAll(raw, "“", "\"")
+		normalizedRaw = strings.ReplaceAll(normalizedRaw, "”", "\"")
+		normalizedRaw = strings.ReplaceAll(normalizedRaw, "‘", "\"")
+		normalizedRaw = strings.ReplaceAll(normalizedRaw, "’", "\"")
+		normalizedRaw = strings.ReplaceAll(normalizedRaw, "，", ",")
+
 		var choices []string
-		if err := json.Unmarshal([]byte(raw), &choices); err == nil && len(choices) > 0 {
+		if err := json.Unmarshal([]byte(normalizedRaw), &choices); err == nil && len(choices) > 0 {
 			var cleaned []string
 			for _, c := range choices {
 				c = strings.TrimSpace(c)
@@ -427,17 +438,55 @@ func ParseChoicesFromText(text string) []string {
 				return cleaned
 			}
 		}
+
+		// 2. Sub-fallback: extract quoted strings within <choices>...</choices>
+		reQuoted := regexp.MustCompile(`["“'「]([^"”'」\n\r]{2,80})["'」”]`)
+		quotedMatches := reQuoted.FindAllStringSubmatch(raw, -1)
+		if len(quotedMatches) >= 2 {
+			var extracted []string
+			for _, qm := range quotedMatches {
+				val := strings.TrimSpace(qm[1])
+				if val != "" && !strings.Contains(val, "<choices>") {
+					extracted = append(extracted, val)
+				}
+			}
+			if len(extracted) >= 2 {
+				return extracted
+			}
+		}
+
+		// 3. Sub-fallback: parse line-by-line list within <choices>
+		linesInTag := strings.Split(raw, "\n")
+		var tagChoices []string
+		reTagLine := regexp.MustCompile(`^(?:[0-9]+[.\-、]|[*\-•]|(?:一|二|三|四|五|六)[、.]|[A-Za-z][.、])\s*(.+)`)
+		for _, tl := range linesInTag {
+			tl = strings.TrimSpace(tl)
+			if m := reTagLine.FindStringSubmatch(tl); len(m) > 1 {
+				val := strings.TrimSpace(m[1])
+				val = strings.Trim(val, `"'“”,，`)
+				if val != "" && len(val) < 80 {
+					tagChoices = append(tagChoices, val)
+				}
+			}
+		}
+		if len(tagChoices) >= 2 {
+			return tagChoices
+		}
 	}
 
-	// Fallback: parse markdown numbered choices
+	// 4. Fallback across the entire text: markdown lists
 	lines := strings.Split(text, "\n")
 	var mdChoices []string
-	reNumbered := regexp.MustCompile(`^[0-9]+[.\-、]\s*(.+)`)
+	reGeneral := regexp.MustCompile(`^(?:[0-9]+[.\-、]|[*\-•]|(?:一|二|三|四|五|六)[、.]|[A-Za-z][.、])\s*(.+)`)
 	for _, l := range lines {
 		l = strings.TrimSpace(l)
-		if m := reNumbered.FindStringSubmatch(l); len(m) > 1 {
+		if strings.Contains(l, "行动选项") || strings.Contains(l, "行动建议") || strings.Contains(l, "可选行动") || strings.Contains(l, "你的抉择") {
+			continue
+		}
+		if m := reGeneral.FindStringSubmatch(l); len(m) > 1 {
 			c := strings.TrimSpace(m[1])
-			if c != "" && len(c) < 60 && !strings.HasPrefix(c, "<") {
+			c = strings.Trim(c, `"'“”,，`)
+			if c != "" && len(c) < 80 && !strings.HasPrefix(c, "<") {
 				mdChoices = append(mdChoices, c)
 			}
 		}
@@ -447,6 +496,70 @@ func ParseChoicesFromText(text string) []string {
 	}
 
 	return nil
+}
+
+// GenerateDynamicFallbackChoices builds rich, location- and NPC-aware choices when the LLM completely omits choices
+func GenerateDynamicFallbackChoices(world *model.World, targetNPC string) []string {
+	var choices []string
+	if world == nil {
+		return []string{"仔细观察四周的环境", "尝试与在场的角色交谈", "检查身上的装备与物品"}
+	}
+
+	curLoc := world.CurrentLocation
+
+	// 1. In-scene NPCs / characters
+	var presentNames []string
+	for _, ch := range world.Characters {
+		if ch.Location == curLoc || ch.Location == "" {
+			presentNames = append(presentNames, ch.Name)
+		}
+	}
+	for _, npc := range world.NPCs {
+		if npc.Location == curLoc || npc.Location == "" {
+			already := false
+			for _, p := range presentNames {
+				if p == npc.Name {
+					already = true
+					break
+				}
+			}
+			if !already {
+				presentNames = append(presentNames, npc.Name)
+			}
+		}
+	}
+
+	if targetNPC != "" {
+		choices = append(choices, fmt.Sprintf("继续向【%s】温言剖白，探明其心底顾虑", targetNPC))
+	} else if len(presentNames) > 0 {
+		choices = append(choices, fmt.Sprintf("主动向在场的【%s】温言交谈，探询其心意", presentNames[0]))
+		if len(presentNames) > 1 {
+			choices = append(choices, fmt.Sprintf("转而关注一旁的【%s】，观察其神色举止", presentNames[1]))
+		}
+	}
+
+	// 2. Connected locations from current scene
+	for _, loc := range world.Locations {
+		if loc.Name == curLoc && len(loc.Connected) > 0 {
+			choices = append(choices, fmt.Sprintf("动身前往【%s】", loc.Connected[0]))
+			if len(loc.Connected) > 1 && len(choices) < 3 {
+				choices = append(choices, fmt.Sprintf("沿小径漫步前往【%s】", loc.Connected[1]))
+			}
+			break
+		}
+	}
+
+	// 3. Player inventory
+	if len(world.Player.Inventory) > 0 && len(choices) < 4 {
+		choices = append(choices, fmt.Sprintf("取出随身行囊中的【%s】查看使用", world.Player.Inventory[0]))
+	}
+
+	// 4. Default observation if still under 3
+	if len(choices) < 3 {
+		choices = append(choices, fmt.Sprintf("放轻脚步，仔细端详【%s】四周的陈设与环境动静", curLoc))
+	}
+
+	return choices
 }
 
 type NPCDelta struct {

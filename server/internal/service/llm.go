@@ -291,7 +291,7 @@ func (s *LLMService) StreamWorldResponse(
 		return
 	}
 
-	s.streamOpenAIWorld(ctx, settings, world, messages, eventChan)
+	s.streamOpenAIWorld(ctx, settings, world, messages, targetNPC, eventChan)
 }
 
 func (s *LLMService) streamOpenAIWorld(
@@ -299,6 +299,7 @@ func (s *LLMService) streamOpenAIWorld(
 	settings *model.Settings,
 	world *model.World,
 	messages []LLMMessage,
+	targetNPC string,
 	eventChan chan<- WorldStreamEvent,
 ) {
 	baseURL := strings.TrimRight(settings.BaseURL, "/")
@@ -433,7 +434,7 @@ func (s *LLMService) streamOpenAIWorld(
 	stateUp := ParseStateUpdate(rawText)
 
 	if len(choices) == 0 {
-		choices = []string{"仔细观察四周的环境", "尝试与在场的角色交谈", "检查身上的装备与物品"}
+		choices = GenerateDynamicFallbackChoices(world, targetNPC)
 	}
 
 	eventChan <- WorldStreamEvent{

@@ -41,3 +41,46 @@ func TestParseStateUpdateMarkdownFallback(t *testing.T) {
 		t.Errorf("expected 2 choices, got %d", len(choices))
 	}
 }
+
+func TestParseChoicesFormats(t *testing.T) {
+	// 1. Chinese quotation marks and commas
+	rawChinese := `<choices>[“向紫鹃说明实情”， “拿出松子糖安抚紫鹃”， “转身进屋探望黛玉”]</choices>`
+	c1 := ParseChoicesFromText(rawChinese)
+	if len(c1) != 3 {
+		t.Errorf("expected 3 choices for Chinese quotes, got %d: %v", len(c1), c1)
+	}
+
+	// 2. Line by line inside <choices>
+	rawLines := `<choices>
+1. 追问黛玉病情
+2. 请王太医开方子
+3. 告辞离去
+</choices>`
+	c2 := ParseChoicesFromText(rawLines)
+	if len(c2) != 3 {
+		t.Errorf("expected 3 choices for line-by-line, got %d: %v", len(c2), c2)
+	}
+
+	// 3. Bullet points inside <choices>
+	rawBullets := `<choices>
+- 选项一
+- 选项二
+- 选项三
+</choices>`
+	c3 := ParseChoicesFromText(rawBullets)
+	if len(c3) != 3 {
+		t.Errorf("expected 3 choices for bullets, got %d: %v", len(c3), c3)
+	}
+
+	// 4. Markdown numbered choices at end of narrative
+	rawMD := `正文内容已完结。
+
+当前可行动选项：
+1. 观察四周
+2. 与紫鹃对话
+3. 离开潇湘馆`
+	c4 := ParseChoicesFromText(rawMD)
+	if len(c4) != 3 {
+		t.Errorf("expected 3 choices for markdown numbered, got %d: %v", len(c4), c4)
+	}
+}

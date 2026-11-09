@@ -397,19 +397,34 @@ function getItemTypeBadgeClass(type: string): string {
   }
 }
 
-// Get latest DM choices
+// Get latest DM choices with intelligent fallbacks
 const latestChoices = computed(() => {
   for (let i = props.messages.length - 1; i >= 0; i--) {
     const m = props.messages[i]
     if (m.role === 'dm') {
-      // Ignore system tool receipts so that using/buying items doesn't wipe out the narrative choices
+      // Ignore system tool receipts so that using/buying items doesn't wipe out narrative choices
       if (m.content && (m.content.startsWith('【系统') || m.content.startsWith('【钱庄'))) {
         continue
       }
-      return Array.isArray(m.choices) ? m.choices : []
+      if (Array.isArray(m.choices) && m.choices.length > 0) {
+        return m.choices
+      }
     }
   }
-  return []
+
+  // Safety fallback if no DM message has explicit choices
+  const fallbacks: string[] = []
+  if (presentCharacters.value.length > 0) {
+    fallbacks.push(`主动与【${presentCharacters.value[0].name}】交谈`)
+  }
+  if (connectedLocations.value.length > 0) {
+    fallbacks.push(`动身前往【${connectedLocations.value[0]}】`)
+  }
+  if (props.world?.player?.inventory?.length) {
+    fallbacks.push(`查看随身行囊中的【${props.world.player.inventory[0]}】`)
+  }
+  fallbacks.push(`仔细端详【${props.world?.current_location || '当前区域'}】四周的陈设与环境`)
+  return fallbacks
 })
 
 function scrollToBottom(smooth = false) {

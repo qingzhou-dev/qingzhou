@@ -4,6 +4,7 @@ Thumbs.db
 
 # Binaries & Build Artifacts
 server/qingzhou-server
+server/qingzhou-linux-*
 *.exe
 *.dll
 *.so

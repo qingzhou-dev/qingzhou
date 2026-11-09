@@ -1,12 +1,14 @@
 package main
 
 import (
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"qingzhou/server/internal/handler"
 	"qingzhou/server/internal/storage"
+	"qingzhou/server/internal/webdist"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -50,7 +52,7 @@ func main() {
 	// API Routes
 	h.RegisterRoutes(r)
 
-	// Serve Frontend Static Distribution if available
+	// Serve Frontend Static Distribution: Disk first (for local live dev), embedded fallback (for standalone single binary)
 	webDistPaths := []string{"./web/dist", "../web/dist"}
 	var webDist string
 	for _, p := range webDistPaths {
@@ -70,7 +72,36 @@ func main() {
 			}
 			c.File(filepath.Join(webDist, "index.html"))
 		})
-		log.Printf("📦 Serving Web UI from %s", webDist)
+		log.Printf("📦 Serving Web UI from local disk: %s", webDist)
+	} else if httpFS, rawFS, ok := webdist.GetFS(); ok {
+		fileServer := http.FileServer(httpFS)
+		r.NoRoute(func(c *gin.Context) {
+			path := c.Request.URL.Path
+			if strings.HasPrefix(path, "/api") || strings.HasPrefix(path, "/uploads") {
+				c.JSON(http.StatusNotFound, gin.H{"error": "Not Found"})
+				return
+			}
+
+			cleanPath := strings.TrimPrefix(path, "/")
+			if cleanPath != "" {
+				if f, err := rawFS.Open(cleanPath); err == nil {
+					_ = f.Close()
+					fileServer.ServeHTTP(c.Writer, c.Request)
+					return
+				}
+			}
+
+			indexFile, err := rawFS.Open("index.html")
+			if err != nil {
+				c.String(http.StatusNotFound, "index.html not found in embedded frontend")
+				return
+			}
+			defer indexFile.Close()
+
+			stat, _ := indexFile.Stat()
+			http.ServeContent(c.Writer, c.Request, "index.html", stat.ModTime(), indexFile.(io.ReadSeeker))
+		})
+		log.Printf("📦 Serving Web UI from embedded single binary distribution")
 	}
 
 	port := os.Getenv("PORT")

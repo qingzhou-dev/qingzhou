@@ -83,6 +83,7 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 
 		api.GET("/worlds/:id/messages", h.ListWorldMessages)
 		api.POST("/worlds/:id/action", h.ExecuteWorldAction)
+		api.POST("/worlds/:id/regenerate", h.RegenerateWorldAction)
 		api.POST("/worlds/:id/reset", h.ResetWorld)
 
 		// ================= Global Settings & Models =================
@@ -1336,25 +1337,68 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 		return
 	}
 
+	h.streamAction(c, world, req.Action, req.TargetNPC, req.MoveTo, false)
+}
+
+func (h *Handler) RegenerateWorldAction(c *gin.Context) {
+	worldID := c.Param("id")
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "World not found"})
+		return
+	}
+
+	history, err := h.store.ListWorldMessages(worldID)
+	if err != nil || len(history) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "暂无可重新推演的历史记录"})
+		return
+	}
+
+	// 1. If the last message is from DM (even if empty or failed), delete it from DB
+	lastIdx := len(history) - 1
+	if history[lastIdx].Role == "dm" {
+		_ = h.store.DeleteWorldMessage(history[lastIdx].ID)
+		history = history[:lastIdx]
+	}
+
+	// 2. Find the last user message to re-execute
+	var lastUserMsg *model.WorldMessage
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Role == "user" {
+			lastUserMsg = history[i]
+			break
+		}
+	}
+
+	if lastUserMsg == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "未找到需要重新推演的玩家行动"})
+		return
+	}
+
+	h.streamAction(c, world, lastUserMsg.Content, "", "", true)
+}
+
+func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, targetNPC, moveTo string, isRegenerate bool) {
+	worldID := world.ID
 	settings, _ := h.store.GetSettings()
 
-	actionText := strings.TrimSpace(req.Action)
-	if actionText == "" && req.MoveTo != "" {
-		actionText = fmt.Sprintf("动身前往【%s】", req.MoveTo)
+	actionText := strings.TrimSpace(rawAction)
+	if actionText == "" && moveTo != "" {
+		actionText = fmt.Sprintf("动身前往【%s】", moveTo)
 	}
 
 	// 1. Resolve Target NPC from @Name if present in user action
-	if req.TargetNPC == "" {
+	if targetNPC == "" {
 		reAt := regexp.MustCompile(`@([^\s，,：:!！?？]+)`)
 		if m := reAt.FindStringSubmatch(actionText); len(m) > 1 {
-			req.TargetNPC = strings.TrimSpace(m[1])
+			targetNPC = strings.TrimSpace(m[1])
 		}
 	}
 
 	// 2. Resolve Movement Intent deterministically from natural action text or explicit moveTo
-	destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, req.MoveTo)
+	destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, moveTo)
 	if isMove && destLoc != "" {
-		req.MoveTo = destLoc
+		moveTo = destLoc
 		world.CurrentLocation = destLoc
 		_ = h.store.SaveWorld(world)
 	}
@@ -1366,18 +1410,21 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 		_ = h.store.SaveWorld(world)
 	}
 
-	userMsg := &model.WorldMessage{
-		ID:            uuid.New().String(),
-		WorldID:       worldID,
-		Role:          "user",
-		SpeakerName:   world.Player.Name,
-		SpeakerAvatar: "",
-		Content:       actionText,
-		Location:      world.CurrentLocation,
-		Choices:       nil,
-		CreatedAt:     time.Now(),
+	// Save user message only if this is a fresh new action (not regenerate)
+	if !isRegenerate {
+		userMsg := &model.WorldMessage{
+			ID:            uuid.New().String(),
+			WorldID:       worldID,
+			Role:          "user",
+			SpeakerName:   world.Player.Name,
+			SpeakerAvatar: "",
+			Content:       actionText,
+			Location:      world.CurrentLocation,
+			Choices:       nil,
+			CreatedAt:     time.Now(),
+		}
+		_ = h.store.SaveWorldMessage(userMsg)
 	}
-	_ = h.store.SaveWorldMessage(userMsg)
 
 	// Inject deterministic execution receipt into prompt if a tool was executed
 	promptAction := actionText
@@ -1386,7 +1433,7 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 	}
 
 	history, _ := h.store.ListWorldMessages(worldID)
-	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, req.TargetNPC, req.MoveTo)
+	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, targetNPC, moveTo)
 
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
@@ -1397,11 +1444,12 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 	eventChan := make(chan service.WorldStreamEvent, 100)
 	ctx := c.Request.Context()
 
-	go h.llm.StreamWorldResponse(ctx, settings, world, assembled, promptAction, req.TargetNPC, req.MoveTo, eventChan)
+	go h.llm.StreamWorldResponse(ctx, settings, world, assembled, promptAction, targetNPC, moveTo, eventChan)
 
 	var fullContent strings.Builder
 	var finalChoices []string
 	var finalStateUp *service.StateUpdate
+	var streamError string
 
 	for ev := range eventChan {
 		switch ev.Type {
@@ -1411,6 +1459,7 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 			fmt.Fprintf(c.Writer, "event: delta\ndata: %s\n\n", data)
 			c.Writer.Flush()
 		case "error":
+			streamError = ev.Error
 			data, _ := json.Marshal(gin.H{"error": ev.Error})
 			fmt.Fprintf(c.Writer, "event: error\ndata: %s\n\n", data)
 			c.Writer.Flush()
@@ -1420,6 +1469,18 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 			finalChoices = ev.Choices
 			finalStateUp = ev.StateUpdate
 		}
+	}
+
+	cleanContent := strings.TrimSpace(fullContent.String())
+	if streamError != "" || cleanContent == "" {
+		if streamError == "" {
+			streamError = "大模型推演未能生成有效内容，请点击重新生成重试"
+			data, _ := json.Marshal(gin.H{"error": streamError})
+			fmt.Fprintf(c.Writer, "event: error\ndata: %s\n\n", data)
+			c.Writer.Flush()
+		}
+		// DO NOT save empty message to DB, and DO NOT send event: done!
+		return
 	}
 
 	if finalStateUp != nil {
@@ -1460,7 +1521,7 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 		if finalStateUp.NPCDelta != nil {
 			targetName := strings.TrimSpace(finalStateUp.NPCDelta.NPCName)
 			if targetName == "" {
-				targetName = strings.TrimSpace(req.TargetNPC)
+				targetName = strings.TrimSpace(targetNPC)
 			}
 			if targetName == "" {
 				// Fall back to characters present in current location

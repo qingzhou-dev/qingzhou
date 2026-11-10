@@ -93,11 +93,13 @@ async function handleBackToHall() {
 }
 
 // ================= Open World Action Handlers =================
+const generationError = ref<string | null>(null)
 
 async function handleWorldAction(payload: { action: string; target_npc?: string; move_to?: string }) {
   if (isWorldGenerating.value || !activeWorld.value) return
 
   isWorldGenerating.value = true
+  generationError.value = null
   lastNpcDelta.value = null
   worldAbortController.value = new AbortController()
 
@@ -160,14 +162,20 @@ async function handleWorldAction(payload: { action: string; target_npc?: string;
           if (data.npc_delta) {
             lastNpcDelta.value = data.npc_delta
           }
+          generationError.value = null
           isWorldGenerating.value = false
           worldAbortController.value = null
         },
         onError: (err: string) => {
           console.error('World action stream error:', err)
+          generationError.value = err
           const idx = worldMessages.value.findIndex((m) => m.id === tempDMMsgId)
           if (idx !== -1) {
-            worldMessages.value[idx].content += `\n[系统提示: 世界推演中断 - ${err}]`
+            if (!worldMessages.value[idx].content.trim()) {
+              worldMessages.value.splice(idx, 1)
+            } else {
+              worldMessages.value[idx].content += `\n[系统提示: 世界推演中断 - ${err}]`
+            }
           }
           isWorldGenerating.value = false
           worldAbortController.value = null
@@ -176,7 +184,102 @@ async function handleWorldAction(payload: { action: string; target_npc?: string;
       worldAbortController.value.signal
     )
   } catch (err: any) {
-    if (err.name !== 'AbortError') console.error('Action error:', err)
+    if (err.name !== 'AbortError') {
+      console.error('Action error:', err)
+      generationError.value = err.message || '网络连接异常'
+    }
+    const idx = worldMessages.value.findIndex((m) => m.id === tempDMMsgId)
+    if (idx !== -1 && !worldMessages.value[idx].content.trim()) {
+      worldMessages.value.splice(idx, 1)
+    }
+    isWorldGenerating.value = false
+    worldAbortController.value = null
+  }
+}
+
+async function handleRegenerateWorldAction() {
+  if (isWorldGenerating.value || !activeWorld.value) return
+
+  isWorldGenerating.value = true
+  generationError.value = null
+  lastNpcDelta.value = null
+  worldAbortController.value = new AbortController()
+
+  // If last message in worldMessages is a dm message, remove it for clean in-place regeneration
+  if (worldMessages.value.length > 0 && worldMessages.value[worldMessages.value.length - 1].role === 'dm') {
+    worldMessages.value.pop()
+  }
+
+  const tempDMMsgId = 'temp_dm_' + Date.now()
+  const tempDMMsg: WorldMessage = {
+    id: tempDMMsgId,
+    world_id: activeWorld.value.id,
+    role: 'dm',
+    speaker_name: '世界意志 (DM)',
+    speaker_avatar: activeWorld.value.cover_image,
+    content: '',
+    location: activeWorld.value.current_location,
+    choices: [],
+    created_at: new Date().toISOString(),
+  }
+  worldMessages.value.push(tempDMMsg)
+
+  try {
+    await api.regenerateWorldAction(
+      activeWorld.value.id,
+      {
+        onDelta: (delta: string) => {
+          const idx = worldMessages.value.findIndex((m) => m.id === tempDMMsgId)
+          if (idx !== -1) {
+            worldMessages.value[idx].content += delta
+          }
+        },
+        onDone: (data) => {
+          const idx = worldMessages.value.findIndex(
+            (m) => m.id === tempDMMsgId || m.id === data.message.id
+          )
+          const finalChoices = Array.isArray(data.message.choices) ? [...data.message.choices] : []
+          const finalizedMessage: WorldMessage = {
+            ...data.message,
+            choices: finalChoices,
+          }
+          if (idx !== -1) {
+            worldMessages.value.splice(idx, 1, finalizedMessage)
+          } else {
+            worldMessages.value.push(finalizedMessage)
+          }
+          if (data.world) {
+            activeWorld.value = data.world
+          }
+          if (data.npc_delta) {
+            lastNpcDelta.value = data.npc_delta
+          }
+          generationError.value = null
+          isWorldGenerating.value = false
+          worldAbortController.value = null
+        },
+        onError: (err: string) => {
+          console.error('World action regenerate error:', err)
+          generationError.value = err
+          const idx = worldMessages.value.findIndex((m) => m.id === tempDMMsgId)
+          if (idx !== -1) {
+            worldMessages.value.splice(idx, 1)
+          }
+          isWorldGenerating.value = false
+          worldAbortController.value = null
+        },
+      },
+      worldAbortController.value.signal
+    )
+  } catch (err: any) {
+    if (err.name !== 'AbortError') {
+      console.error('Regenerate error:', err)
+      generationError.value = err.message || '重新生成异常'
+    }
+    const idx = worldMessages.value.findIndex((m) => m.id === tempDMMsgId)
+    if (idx !== -1) {
+      worldMessages.value.splice(idx, 1)
+    }
     isWorldGenerating.value = false
     worldAbortController.value = null
   }
@@ -359,8 +462,10 @@ async function handleSaveSettings(newSettings: Settings) {
       :settings="settings"
       :is-generating="isWorldGenerating"
       :last-npc-delta="lastNpcDelta"
+      :generation-error="generationError"
       @back-to-hall="handleBackToHall"
       @take-action="handleWorldAction"
+      @regenerate="handleRegenerateWorldAction"
       @reset-world="() => handleResetWorld()"
       @open-settings="showSettingsModal = true"
       @stop-generation="handleStopWorldGeneration"

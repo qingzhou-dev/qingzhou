@@ -15,7 +15,7 @@ sync-dist:
 	@cp -r web/dist server/internal/webdist/dist
 
 # 编译后端 (当前系统架构)
-build-server: sync-dist
+build-server: build-web
 	@echo "🔨 编译 Go 后端服务 (嵌入式前端)..."
 	@cd server && go build -ldflags="-s -w" -o qingzhou-server cmd/server/main.go
 

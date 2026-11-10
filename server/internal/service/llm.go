@@ -341,10 +341,12 @@ func (s *LLMService) streamOpenAIWorld(
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+settings.APIKey)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+	req.Header.Set("Accept", "text/event-stream")
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		eventChan <- WorldStreamEvent{Type: "error", Error: fmt.Sprintf("HTTP request error: %v", err)}
+		eventChan <- WorldStreamEvent{Type: "error", Error: fmt.Sprintf("网络连接或请求异常: %v", err)}
 		return
 	}
 	defer resp.Body.Close()
@@ -353,7 +355,7 @@ func (s *LLMService) streamOpenAIWorld(
 		body, _ := io.ReadAll(resp.Body)
 		eventChan <- WorldStreamEvent{
 			Type:  "error",
-			Error: fmt.Sprintf("LLM API returned status %d: %s", resp.StatusCode, string(body)),
+			Error: fmt.Sprintf("大模型服务接口返回异常 (HTTP %d): %s", resp.StatusCode, string(body)),
 		}
 		return
 	}
@@ -430,6 +432,14 @@ func (s *LLMService) streamOpenAIWorld(
 
 	rawText := fullText.String()
 	cleanContent := CleanDisplayNarrative(rawText)
+	if strings.TrimSpace(cleanContent) == "" {
+		eventChan <- WorldStreamEvent{
+			Type:  "error",
+			Error: "大模型推演未能生成有效内容（可能受模型限流或网络中断影响），请点击重新生成重试",
+		}
+		return
+	}
+
 	choices := ParseChoicesFromText(rawText)
 	stateUp := ParseStateUpdate(rawText)
 

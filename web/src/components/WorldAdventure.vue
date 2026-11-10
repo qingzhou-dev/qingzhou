@@ -53,11 +53,13 @@ const props = defineProps<{
   settings: Settings | null
   isGenerating: boolean
   lastNpcDelta?: NPCDelta | null
+  generationError?: string | null
 }>()
 
 const emit = defineEmits<{
   (e: 'back-to-hall'): void
   (e: 'take-action', payload: { action: string; target_npc?: string; move_to?: string }): void
+  (e: 'regenerate'): void
   (e: 'reset-world'): void
   (e: 'open-settings'): void
   (e: 'stop-generation'): void
@@ -97,6 +99,12 @@ const metricToast = ref<{ npc_name: string; text: string; details: string[] } | 
 // Mobile responsiveness states
 const showMobileHUD = ref(false)
 const showMobileMoreMenu = ref(false)
+
+watch(() => props.generationError, (err) => {
+  if (err) {
+    showFeedback('error', `推演异常: ${err}`)
+  }
+})
 
 watch(() => props.lastNpcDelta, (delta) => {
   if (!delta) return
@@ -1556,13 +1564,44 @@ function handleExportWorld() {
                     {{ msg.location || world.current_location }}
                   </span>
                 </div>
-                <span class="text-[10px] text-gray-500 font-mono">
-                  {{ new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
-                </span>
+                <div class="flex items-center space-x-2.5">
+                  <span class="text-[10px] text-gray-500 font-mono">
+                    {{ new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
+                  </span>
+                  <button
+                    v-if="idx === messages.length - 1 && !isGenerating"
+                    @click="emit('regenerate')"
+                    class="px-2 py-1 rounded-lg bg-purple-950/80 hover:bg-purple-900/80 border border-purple-700/50 hover:border-purple-500/80 text-purple-200 hover:text-white text-[11px] flex items-center gap-1 transition-all shadow-sm group"
+                    title="重新生成本轮推演"
+                  >
+                    <RotateCcw class="w-3 h-3 text-purple-400 group-hover:-rotate-90 transition-transform" />
+                    <span>重新生成</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Empty DM Warning/Recovery Card -->
+              <div
+                v-if="!msg.content || !msg.content.trim()"
+                class="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+              >
+                <div class="flex items-center space-x-2">
+                  <AlertCircle class="w-4 h-4 text-rose-400 shrink-0" />
+                  <span class="text-xs leading-relaxed">本轮推演未生成有效叙事内容，或由于上游中断。您可以点击重新推演。</span>
+                </div>
+                <button
+                  v-if="!isGenerating"
+                  @click="emit('regenerate')"
+                  class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-rose-900/40 transition-all"
+                >
+                  <RotateCcw class="w-3.5 h-3.5" />
+                  <span>立即重新生成</span>
+                </button>
               </div>
 
               <!-- Main narrative content with rich formatting -->
               <div
+                v-else
                 class="rp-content text-[15px] md:text-base leading-relaxed text-gray-200 tracking-wide font-normal"
                 v-html="formatNarrative(msg.content)"
               ></div>
@@ -1583,6 +1622,27 @@ function handleExportWorld() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Error Alert & Recovery prompt if inference failed -->
+          <div
+            v-if="generationError && !isGenerating"
+            class="max-w-3xl mx-auto rounded-2xl p-4 bg-rose-950/70 border border-rose-500/50 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xl backdrop-blur-md"
+          >
+            <div class="flex items-center space-x-3">
+              <AlertCircle class="w-5 h-5 text-rose-400 shrink-0" />
+              <div>
+                <p class="text-xs font-bold text-rose-200">推演未正常完成</p>
+                <p class="text-[11px] text-rose-300/80 mt-0.5">{{ generationError }}</p>
+              </div>
+            </div>
+            <button
+              @click="emit('regenerate')"
+              class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-rose-950/50 transition-all"
+            >
+              <RotateCcw class="w-3.5 h-3.5" />
+              <span>重新生成</span>
+            </button>
           </div>
 
           <!-- Typing indicator while streaming -->
@@ -1640,9 +1700,20 @@ function handleExportWorld() {
                 <span class="hidden sm:inline">终止</span>
               </button>
 
+              <!-- Regenerate Last Turn Button -->
+              <button
+                v-if="!isGenerating && messages.length > 1"
+                @click="emit('regenerate')"
+                class="px-3.5 py-2.5 rounded-2xl bg-[#1d2238] hover:bg-purple-900/60 border border-purple-800/40 hover:border-purple-600/60 text-purple-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+                title="重新生成上一轮推演"
+              >
+                <RotateCcw class="w-3.5 h-3.5 text-purple-400" />
+                <span class="hidden sm:inline">重新生成</span>
+              </button>
+
               <!-- Send Action Button -->
               <button
-                v-else
+                v-if="!isGenerating"
                 @click="handleSend"
                 :disabled="!inputAction.trim()"
                 class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-900/40 transition-all"
@@ -2036,6 +2107,16 @@ function handleExportWorld() {
 
         <!-- Mobile Action Buttons Grid -->
         <div class="grid grid-cols-2 gap-2 pt-2">
+          <button
+            v-if="messages.length > 1"
+            :disabled="isGenerating"
+            @click="emit('regenerate'); showMobileMoreMenu = false"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-purple-900/70 hover:bg-purple-800 border border-purple-600/60 text-purple-100 text-xs font-semibold col-span-2 disabled:opacity-50"
+          >
+            <RotateCcw class="w-4 h-4 text-purple-300" />
+            <span>重新推演上一轮</span>
+          </button>
+
           <button
             @click="emit('edit-world', world); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-purple-950/60 hover:bg-purple-900 border border-purple-800/60 text-purple-200 text-xs font-semibold"

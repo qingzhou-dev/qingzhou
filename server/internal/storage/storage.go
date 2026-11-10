@@ -1215,6 +1215,11 @@ func (s *Storage) SaveWorldMessage(m *model.WorldMessage) error {
 	return err
 }
 
+func (s *Storage) DeleteWorldMessage(msgID string) error {
+	_, err := s.db.Exec("DELETE FROM world_messages WHERE id = ?", msgID)
+	return err
+}
+
 func (s *Storage) ClearWorldMessages(worldID string) error {
 	_, err := s.db.Exec("DELETE FROM world_messages WHERE world_id = ?", worldID)
 	return err

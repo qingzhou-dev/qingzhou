@@ -277,6 +277,28 @@ export async function streamWorldAction(
   await readWorldSSE(res, callbacks)
 }
 
+export async function regenerateWorldAction(
+  worldId: string,
+  callbacks: {
+    onDelta: (delta: string) => void
+    onDone: (data: { message: WorldMessage; world: World; npc_delta?: NPCDelta }) => void
+    onError: (err: string) => void
+  },
+  signal?: AbortSignal
+) {
+  const res = await fetch(`${API_BASE}/worlds/${worldId}/regenerate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+  })
+  if (!res.ok) {
+    const err = await res.text()
+    callbacks.onError(err || '重新生成失败')
+    return
+  }
+  await readWorldSSE(res, callbacks)
+}
+
 // ================= Open World RPG Deterministic Tools API =================
 
 export interface ToolActionResult {

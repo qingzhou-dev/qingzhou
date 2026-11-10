@@ -44,6 +44,7 @@ func NewStorage(dbPath string) (*Storage, error) {
 	}
 
 	s.seedHongloumengWorldIfMissing()
+	s.seedXingfuXiaoquWorldIfMissing()
 
 	return s, nil
 }
@@ -553,6 +554,79 @@ func (s *Storage) seedHongloumengWorldIfMissing() {
 			"沿曲栏回廊漫步，前往花气袭人的【怡红院】寻找宝玉",
 			"前往清幽冷凝如雪洞一般的【蘅芜苑】拜访宝姑娘",
 			"转身前往【荣国府荣禧堂】，拜谒凤姐并查看账目银两",
+		},
+		CreatedAt: time.Now(),
+	}
+	_ = s.SaveWorldMessage(initMsg)
+}
+
+func (s *Storage) seedXingfuXiaoquWorldIfMissing() {
+	var count int
+	_ = s.db.QueryRow("SELECT COUNT(*) FROM worlds WHERE id = 'world_xingfu_xiaoqu'").Scan(&count)
+	if count > 0 {
+		return
+	}
+
+	paths := []string{
+		"./server/data/worlds/xingfuxiaoqu.world.json",
+		"../server/data/worlds/xingfuxiaoqu.world.json",
+		"data/worlds/xingfuxiaoqu.world.json",
+	}
+	var data []byte
+	for _, p := range paths {
+		if b, err := os.ReadFile(p); err == nil && len(b) > 0 {
+			data = b
+			break
+		}
+	}
+	if len(data) == 0 {
+		return
+	}
+
+	pkg, err := cardparser.ParseWorldPackage(data)
+	if err != nil || pkg == nil {
+		return
+	}
+
+	w := &model.World{
+		ID:              "world_xingfu_xiaoqu",
+		Title:           pkg.Data.Title,
+		CoverImage:      pkg.Data.CoverImage,
+		Description:     pkg.Data.Description,
+		Worldview:       pkg.Data.Worldview,
+		Tags:            pkg.Data.Tags,
+		CurrentLocation: pkg.Data.CurrentLocation,
+		Locations:       pkg.Data.Locations,
+		NPCs:            pkg.Data.NPCs,
+		Player:          pkg.Data.Player,
+		CreatedAt:       time.Now(),
+		UpdatedAt:       time.Now(),
+	}
+
+	for _, ch := range pkg.Data.Characters {
+		if ch != nil {
+			ch.WorldID = w.ID
+			_ = s.SaveCharacter(ch)
+			w.CharacterIDs = append(w.CharacterIDs, ch.ID)
+			w.Characters = append(w.Characters, ch)
+		}
+	}
+
+	_ = s.SaveWorld(w)
+
+	initMsg := &model.WorldMessage{
+		ID:            uuid.New().String(),
+		WorldID:       w.ID,
+		Role:          "dm",
+		SpeakerName:   "世界意志 (DM)",
+		SpeakerAvatar: w.CoverImage,
+		Location:      w.CurrentLocation,
+		Content:       "东京，港区六本木的薄暮时分。\n\n连绵的阴雨刚歇，远处标志性的东京铁塔正亮起璀璨夺目的赤橘色光芒，映照在由你全资控股的30层跨国集团亚太总部大厦的深蓝玻璃幕墙上。\n你刚结束了一场耗资百亿日元的跨国商业并购签约仪式，在黑色专属座驾与私人安保的护送下，低调返回了集团旗下的另一处核心重资产——坐落于繁华黄金地段的顶奢住宅【幸福小区】。\n\n这栋融合了现代极简与极致奢华的现代建筑群，目前大部分租客均为周边金融圈的菁英OL、外资高管与体面女性；然而受经济周期波动影响，整座小区尚有一半的奢华房源空置未租。作为执掌整座大厦与幸福小区的最高话事人，你的每一次租赁决议、甚至一份租金宽限审批，都能在这些租客的人生轨迹中掀起惊涛骇浪。\n\n挑空九米的艺术大堂内流淌着舒缓的大提琴爵士乐。\n身着一袭合体修身黑色套裙、踩着细高跟鞋的高级物业统筹总监**西园寺冴子**早已带着专属管家躬身迎候在大理石廊前。见你迈步走入，冴子美眸微凝，优雅地双手交叠于小腹，向你躬身行了一个毫无瑕疵的九十度深礼，嗓音轻柔温婉却带着极具职业操守的恭顺：\n*「陆总，欢迎回家。顶层的恒温酒窖与雪茄室已按您的习惯准备妥当。另外……本月幸福小区的租约复核清单与几处特殊住户的租金延期申请，我已经为您整理在平板上了，请问您今晚如何安排？」*",
+		Choices: []string{
+			"接过冴子递来的住户名册，先听取关于701室长谷川母女与1202室南云家延期申请的汇报",
+			"前往1楼管家会客区，亲自召见刚递交完花道班租金减免申请的长谷川美纪",
+			"乘坐私属高管专属电梯，直接前往顶层33F天际复式私邸俯瞰六本木夜景并小酌一杯",
+			"前往天际业主会所与恒温无边泳池散步放松，顺便视察住户们的休闲社交动态",
 		},
 		CreatedAt: time.Now(),
 	}

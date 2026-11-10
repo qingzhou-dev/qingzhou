@@ -427,6 +427,11 @@ const latestChoices = computed(() => {
 
   // Safety fallback if no DM message has explicit choices
   const fallbacks: string[] = []
+  if (presentCharacters.value.length > 1) {
+    fallbacks.push(`退至帘栊后静默旁观，细听【${presentCharacters.value[0].name}】与【${presentCharacters.value[1].name}】私下商议`)
+  } else if (presentCharacters.value.length === 1) {
+    fallbacks.push(`暂不作声，退立一旁静观【${presentCharacters.value[0].name}】的微表情与暗中动向`)
+  }
   if (presentCharacters.value.length > 0) {
     fallbacks.push(`主动与【${presentCharacters.value[0].name}】交谈`)
   }
@@ -549,6 +554,26 @@ function handleChooseChoice(choice: string) {
     action: choice,
     move_to: moveTo,
   })
+}
+
+function handleBystanderObserve() {
+  if (props.isGenerating) return
+  if (presentCharacters.value.length > 1) {
+    const c1 = presentCharacters.value[0].name
+    const c2 = presentCharacters.value[1].name
+    emit('take-action', {
+      action: `退后数步隐入屏风帘栊之后，静默收声，暗中观察【${c1}】与【${c2}】私下如何商议对话与神色互动`,
+    })
+  } else if (presentCharacters.value.length === 1) {
+    const c1 = presentCharacters.value[0].name
+    emit('take-action', {
+      action: `暂不言语，退立一旁静观【${c1}】此刻的微表情、自语与暗中动向`,
+    })
+  } else {
+    emit('take-action', {
+      action: `静立暗处收敛声息，细心探查四周的私下动向与各方动静`,
+    })
+  }
 }
 
 function handleMoveTo(locName: string) {
@@ -901,6 +926,35 @@ function formatNarrative(text: string): string {
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/70 border border-purple-500/40 text-purple-200 text-xs font-semibold my-2.5 shadow-sm">
           <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
           <span>${escapeHtml(sec)}</span>
+        </div>
+      `)
+      continue
+    }
+
+    // Cutscene & off-screen bystander banner e.g. 【幕后暗涌 · 离场推演】 / 【隔帘私语】 / 【配角对谈】
+    if (
+      sec.startsWith('【幕后') ||
+      sec.startsWith('【隔帘') ||
+      sec.startsWith('【离场') ||
+      sec.startsWith('【场外') ||
+      sec.startsWith('【配角') ||
+      sec.startsWith('【不在场') ||
+      sec.startsWith('【暗中')
+    ) {
+      renderedBlocks.push(`
+        <div class="my-5 p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-violet-950/80 via-purple-950/70 to-slate-950/90 border border-violet-500/40 shadow-xl shadow-violet-950/30 flex items-center justify-between">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-7 h-7 rounded-xl bg-violet-900/60 border border-violet-400/50 flex items-center justify-center text-violet-300 shadow-md">
+              <span class="text-sm">👁️</span>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-violet-200 to-pink-200">
+                ${escapeHtml(sec)}
+              </div>
+              <div class="text-[10px] text-violet-300/80 mt-0.5">主角退避/不在场视角 · 观摩配角深层心声与私下对谈</div>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-violet-900/60 border border-violet-700/50 text-violet-200 font-mono shadow-inner">幕后暗涌</span>
         </div>
       `)
       continue
@@ -1740,9 +1794,20 @@ function handleExportWorld() {
           <div class="max-w-3xl mx-auto space-y-3">
             <!-- Contextual DM Action Suggestions (Choices) -->
             <div v-if="latestChoices.length > 0 && !isGenerating" class="space-y-1.5">
-              <span class="text-[11px] font-semibold text-purple-300 flex items-center gap-1 pl-1">
-                <HelpCircle class="w-3.5 h-3.5 text-purple-400" /> 当前情境行动建议 (点击直接执行):
-              </span>
+              <div class="flex items-center justify-between gap-2 pl-1">
+                <span class="text-[11px] font-semibold text-purple-300 flex items-center gap-1">
+                  <HelpCircle class="w-3.5 h-3.5 text-purple-400" /> 当前情境行动建议 (点击直接执行):
+                </span>
+                <button
+                  @click="handleBystanderObserve"
+                  type="button"
+                  class="text-[11px] px-2.5 py-1 rounded-xl bg-violet-950/80 hover:bg-violet-900 border border-violet-600/50 hover:border-violet-400 text-violet-200 hover:text-white flex items-center gap-1 transition-all shadow-sm shrink-0"
+                  title="退避一旁/帘后，观摩在场配角之间的私下对谈与微表情"
+                >
+                  <Eye class="w-3.5 h-3.5 text-violet-400" />
+                  <span>旁观配角私语</span>
+                </button>
+              </div>
               <div class="flex flex-wrap gap-1.5">
                 <button
                   v-for="(choice, cIdx) in latestChoices"
@@ -1764,7 +1829,7 @@ function handleExportWorld() {
                   @keydown.enter="handleSend"
                   type="text"
                   :disabled="isGenerating"
-                  placeholder="描述你想要执行的任意行动或对话 (支持 @NPC名，例如：走到壁炉前询问艾莉亚)..."
+                  placeholder="描述行动或对话，亦可输入'退至帘后静听二人商议'、'转身离去听背后私语'等 (支持 @NPC)..."
                   class="flex-1 bg-transparent text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 />
               </div>

@@ -579,6 +579,14 @@ function escapeHtml(text: string): string {
 }
 
 function getCharacterTheme(name: string) {
+  if (name === '你' || name.startsWith('你') || name === props.world.player?.name) {
+    return {
+      badgeBg: 'bg-gradient-to-r from-amber-950/90 to-purple-950/90 border-amber-500/70 text-amber-200',
+      ringColor: 'ring-amber-400/80',
+      quoteBg: 'bg-amber-950/30 border-amber-500/50 text-amber-100 font-medium',
+      borderAccent: 'border-amber-400',
+    }
+  }
   if (name.includes('黛玉')) {
     return {
       badgeBg: 'bg-rose-950/80 border-rose-500/50 text-rose-200',
@@ -679,6 +687,23 @@ function getCharacterTheme(name: string) {
 
 function getCharacterInfo(name: string) {
   const cleanName = name.replace(/[*#_~`【】「」]/g, '').trim()
+  const playerName = props.world.player?.name || '你'
+
+  if (
+    cleanName === '你' ||
+    cleanName === '我' ||
+    cleanName.startsWith('你') ||
+    cleanName.includes('主角') ||
+    cleanName === playerName
+  ) {
+    return {
+      name: playerName.includes('你') ? playerName : `你 (${playerName})`,
+      avatar: props.world.player?.avatar || '',
+      colorTheme: getCharacterTheme('你'),
+      isPlayer: true,
+    }
+  }
+
   if (allBoundCharacters.value && allBoundCharacters.value.length > 0) {
     const found = allBoundCharacters.value.find(
       (c) => c.name === cleanName || c.name.includes(cleanName) || cleanName.includes(c.name)
@@ -688,6 +713,7 @@ function getCharacterInfo(name: string) {
         name: found.name,
         avatar: found.avatar || '',
         colorTheme: getCharacterTheme(found.name),
+        isPlayer: false,
       }
     }
   }
@@ -700,6 +726,7 @@ function getCharacterInfo(name: string) {
         name: found.name,
         avatar: found.avatar || '',
         colorTheme: getCharacterTheme(found.name),
+        isPlayer: false,
       }
     }
   }
@@ -708,212 +735,232 @@ function getCharacterInfo(name: string) {
     name: cleanName,
     avatar: '',
     colorTheme: getCharacterTheme(cleanName),
+    isPlayer: false,
   }
 }
 
-function splitIntoParagraphBlocks(rawText: string): string[] {
-  const text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
-  const rawSections = text.split(/\n{2,}/)
-  const blocks: string[] = []
-
-  for (const section of rawSections) {
-    const trimmed = section.trim()
-    if (!trimmed) continue
-
-    const lines = trimmed.split(/\n+/).map((l) => l.trim()).filter(Boolean)
-    if (lines.length <= 1) {
-      blocks.push(trimmed)
-      continue
+function getUserActionForDM(idx: number): string | null {
+  for (let i = idx - 1; i >= 0; i--) {
+    if (props.messages[i].role === 'user') {
+      return props.messages[i].content
     }
+  }
+  return null
+}
 
-    let currentBlock: string[] = []
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const isNewSpeaker =
-        /^(?:\*{1,2})?([^\s*：:「“『]{1,10}?)(?:\*{1,2})?(?:[：:]|\s*(?:轻叹|低声|冷笑|含笑|柔声|正色|怒道|忙道|接口|笑道|说道|道)[：:，,]?)/.test(
-          line
-        ) &&
-        !line.startsWith('你') &&
-        !line.startsWith('*你')
-
-      if (isNewSpeaker && currentBlock.length > 0) {
-        blocks.push(currentBlock.join('\n'))
-        currentBlock = [line]
-      } else {
-        currentBlock.push(line)
-      }
+function findBestSpeaker(leadText: string) {
+  const clean = leadText.replace(/^\*+|\*+$/g, '').trim()
+  const candidateNames = ['你', props.world.player?.name || '']
+  if (allBoundCharacters.value) {
+    for (const c of allBoundCharacters.value) {
+      candidateNames.push(c.name)
+      if (c.name.length > 2) candidateNames.push(c.name.slice(1))
     }
-    if (currentBlock.length > 0) {
-      blocks.push(currentBlock.join('\n'))
+  }
+  if (props.world.npcs) {
+    for (const n of props.world.npcs) {
+      candidateNames.push(n.name)
+      if (n.name.length > 2) candidateNames.push(n.name.slice(1))
     }
   }
 
-  return blocks
+  const validNames = Array.from(new Set(candidateNames.filter(Boolean)))
+  validNames.sort((a, b) => b.length - a.length)
+
+  const matches: { name: string; pos: number }[] = []
+  for (const name of validNames) {
+    let pos = clean.indexOf(name)
+    while (pos !== -1) {
+      matches.push({ name, pos })
+      pos = clean.indexOf(name, pos + name.length)
+    }
+  }
+
+  if (matches.length === 0) {
+    const m = clean.match(/^(?:([^\s*：:「“『]{1,8}?)(?:[：:]|\s*(?:轻叹|低声|冷笑|含笑|柔声|正色|怒道|忙道|接口|笑道|说道|道)[：:，,]?))/)
+    if (m) {
+      return {
+        preNarrative: '',
+        speaker: m[1].trim(),
+        stageDirection: clean.substring(m[1].length).replace(/[：:，,\s]+$/, '').trim()
+      }
+    }
+    return { preNarrative: clean, speaker: '', stageDirection: '' }
+  }
+
+  matches.sort((a, b) => a.pos - b.pos)
+  const best = matches[0]
+
+  const preNarrative = clean.substring(0, best.pos).trim()
+  let stageDirection = clean.substring(best.pos + best.name.length).trim()
+  stageDirection = stageDirection.replace(/^[的之]+/, '').replace(/[：:，,\s]+$/, '').trim()
+
+  return {
+    preNarrative,
+    speaker: best.name,
+    stageDirection
+  }
+}
+
+function formatGeneralNarrative(text: string): string {
+  let generalText = text.replace(/^\*+|\*+$/g, '').trim()
+  if (!generalText) return ''
+  let formatted = escapeHtml(generalText)
+  // Bold **Name**
+  formatted = formatted.replace(
+    /\*\*([^*]+)\*\*/g,
+    '<strong class="text-purple-200 font-semibold">$1</strong>'
+  )
+  // Inner asterisks
+  formatted = formatted.replace(
+    /\*([^*]+)\*/g,
+    '<span class="text-indigo-200/90 font-medium">$1</span>'
+  )
+  // Quotes in narrative
+  formatted = formatted.replace(
+    /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
+    '<span class="text-amber-200 font-medium bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-600/30">$1</span>'
+  )
+  return `<div class="text-[15px] md:text-base text-slate-200 leading-[1.85] tracking-wide my-3.5 font-normal select-text">${formatted}</div>`
+}
+
+function renderDialogueCard(charName: string, stageDirection: string, quotes: string[]): string {
+  const charInfo = getCharacterInfo(charName)
+  const theme = charInfo.colorTheme
+
+  let avatarHtml = ''
+  if (charInfo.isPlayer) {
+    avatarHtml = charInfo.avatar
+      ? `<img src="${charInfo.avatar}" alt="${charInfo.name}" class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/80 shadow-md shrink-0" />`
+      : `<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white text-xs font-bold ring-2 ring-amber-400/80 shadow-md shrink-0">你</div>`
+  } else {
+    avatarHtml = charInfo.avatar
+      ? `<img src="${charInfo.avatar}" alt="${charInfo.name}" class="w-8 h-8 rounded-full object-cover ring-2 ${theme.ringColor} shadow-md shrink-0" />`
+      : `<div class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-xs text-gray-200 font-bold ring-2 ${theme.ringColor} shrink-0">${escapeHtml(charInfo.name.slice(0, 1))}</div>`
+  }
+
+  const badgeHtml = charInfo.isPlayer
+    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badgeBg} shadow-sm flex items-center gap-1.5"><span class="text-amber-400">👑</span><span>主角 · ${escapeHtml(charInfo.name)}</span><span class="text-[10px] text-amber-300/70 font-normal">(你的言行表达)</span></span>`
+    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badgeBg} shadow-sm">${escapeHtml(charInfo.name)}</span>`
+
+  let stageHtml = ''
+  if (stageDirection) {
+    const cleanStage = stageDirection.replace(/\*([^*]+)\*/g, '$1')
+    const colorClass = charInfo.isPlayer ? 'text-amber-200/80' : 'text-gray-400'
+    const glyphColor = charInfo.isPlayer ? 'text-amber-400' : 'text-gray-500'
+    stageHtml = `<div class="text-xs ${colorClass} pl-1 mb-2.5 leading-relaxed flex items-start gap-1.5 font-normal"><span class="${glyphColor} shrink-0 font-serif">❖</span><span>${escapeHtml(cleanStage)}</span></div>`
+  }
+
+  let quotesHtml = ''
+  for (const q of quotes) {
+    if (charInfo.isPlayer) {
+      quotesHtml += `<div class="text-[15px] md:text-base font-medium leading-[1.85] pl-4 border-l-2 border-amber-400 bg-gradient-to-r from-amber-950/35 via-purple-950/25 to-transparent py-2.5 px-3.5 rounded-r-2xl my-2 text-amber-100 tracking-wide font-sans shadow-md select-text">${escapeHtml(q)}</div>`
+    } else {
+      quotesHtml += `<div class="text-[15px] md:text-base font-normal leading-[1.85] pl-3.5 border-l-2 ${theme.borderAccent} ${theme.quoteBg} py-2.5 px-3.5 rounded-r-xl my-2 tracking-wide font-sans shadow-sm select-text">${escapeHtml(q)}</div>`
+    }
+  }
+
+  const cardBorderClass = charInfo.isPlayer
+    ? 'bg-gradient-to-br from-[#1a1c2e]/95 via-[#161828]/95 to-[#121422]/95 border-amber-500/40 shadow-amber-950/20 hover:border-amber-400/60'
+    : 'bg-[#141829]/90 border-purple-900/30 shadow-purple-950/20 hover:border-purple-500/40'
+
+  return `<div class="my-4 p-4 md:p-5 rounded-2xl ${cardBorderClass} border shadow-lg transition-all"><div class="flex items-center gap-2.5 mb-2.5">${avatarHtml}${badgeHtml}</div>${stageHtml}${quotesHtml}</div>`
 }
 
 // Convert narrative into stylized, comfortable-reading semantic blocks
 function formatNarrative(text: string): string {
   if (!text) return ''
 
-  const blocks = splitIntoParagraphBlocks(text)
+  const cleanText = text
+    .replace(/<choices>[\s\S]*?<\/choices>/g, '')
+    .replace(/<state_update>[\s\S]*?<\/state_update>/g, '')
+  const rawSections = cleanText
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean)
   const renderedBlocks: string[] = []
 
-  for (const block of blocks) {
-    let p = block.trim()
-    if (!p) continue
+  for (let i = 0; i < rawSections.length; i++) {
+    const sec = rawSections[i]
+    const nextSec = i + 1 < rawSections.length ? rawSections[i + 1] : null
 
-    // Filter out legacy choice titles or dividers
+    // Filter choices or metadata
     if (
-      p.startsWith('**当前可行动选项') ||
-      p.startsWith('当前可行动选项') ||
-      p.startsWith('**行动选项') ||
-      p.startsWith('---') ||
-      p === '***'
+      sec.startsWith('**当前可行动选项') ||
+      sec.startsWith('当前可行动选项') ||
+      sec.startsWith('**行动选项') ||
+      sec.startsWith('---') ||
+      sec === '***'
     ) {
       continue
     }
 
-    // 1. Scene / Location Banner e.g. 【地点：潇湘馆】
-    if (p.startsWith('【地点') || p.startsWith('【场景') || p.startsWith('【时间')) {
+    // Scene & location banner
+    if (sec.startsWith('【地点') || sec.startsWith('【场景') || sec.startsWith('【时间')) {
       renderedBlocks.push(`
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/70 border border-purple-500/40 text-purple-200 text-xs font-semibold my-2.5 shadow-sm">
           <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
-          <span>${escapeHtml(p)}</span>
+          <span>${escapeHtml(sec)}</span>
         </div>
       `)
       continue
     }
 
-    // 2. Character Dialogue Recognition
-    const dialogueRegex =
-      /^(?:\*{1,2})?([^\s*：:「“『]{1,10}?)(?:\*{1,2})?(?:[：:]|\s*(?:轻叹|低声|冷笑|含笑|柔声|正色|怒道|忙道|接口|笑道|说道|道)[：:，,]?)\s*([\s\S]*)$/
-    const diagMatch = p.match(dialogueRegex)
+    // Lead-in followed by quote in next paragraph
+    const cleanSec = sec.replace(/^\*+|\*+$/g, '').trim()
+    const isLeadIn = /(?:说道|道|笑问|喝道|冷笑|颤声|急道|轻叹|柔声|正色|怒道|忙道|接口|笑道|问|：|:)[：:，,]?\s*\*?$/.test(cleanSec)
+    const nextIsQuote = nextSec && /^[「“『"]/.test(nextSec.trim())
 
-    if (diagMatch && !p.startsWith('你') && !p.startsWith('*你')) {
-      const charName = diagMatch[1].trim()
-      const rest = diagMatch[2].trim()
-      const charInfo = getCharacterInfo(charName)
-      const theme = charInfo.colorTheme
-
-      // Find spoken quotes e.g. 「...」 or “...” or 『...』 or "..."
-      const quotesMatch = rest.match(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g)
-      let stageDirection = rest
-      if (quotesMatch) {
-        for (const q of quotesMatch) {
-          stageDirection = stageDirection.replace(q, '')
-        }
+    if (isLeadIn && nextIsQuote) {
+      const speakerInfo = findBestSpeaker(sec)
+      if (speakerInfo.preNarrative) {
+        renderedBlocks.push(formatGeneralNarrative(speakerInfo.preNarrative))
       }
-      stageDirection = stageDirection
+      const quoteMatches = nextSec.match(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g) || [nextSec]
+      const trailingNarrative = nextSec
+        .replace(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g, '')
         .replace(/^\*+|\*+$/g, '')
-        .replace(/[：:，,\s]+$/, '')
         .trim()
 
-      let blockHtml = `<div class="my-4 p-4 md:p-5 rounded-2xl bg-[#141829]/90 border border-purple-900/30 shadow-lg shadow-purple-950/20 transition-all hover:border-purple-500/40">`
-
-      // Header: Avatar + Badge
-      blockHtml += `<div class="flex items-center gap-2.5 mb-2.5">`
-      if (charInfo.avatar) {
-        blockHtml += `<img src="${charInfo.avatar}" alt="${charInfo.name}" class="w-8 h-8 rounded-full object-cover ring-2 ${theme.ringColor} shadow-md shrink-0" />`
-      } else {
-        blockHtml += `<div class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-xs text-gray-200 font-bold ring-2 ${theme.ringColor} shrink-0">
-          ${escapeHtml(charName.slice(0, 1))}
-        </div>`
+      renderedBlocks.push(
+        renderDialogueCard(speakerInfo.speaker || '神秘之人', speakerInfo.stageDirection, quoteMatches)
+      )
+      if (trailingNarrative) {
+        renderedBlocks.push(formatGeneralNarrative(trailingNarrative))
       }
-      blockHtml += `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badgeBg} shadow-sm">${escapeHtml(
-        charName
-      )}</span>`
-      blockHtml += `</div>`
+      i++
+      continue
+    }
 
-      // Stage direction / subtle action / expression
-      if (stageDirection) {
-        stageDirection = stageDirection.replace(/\*([^*]+)\*/g, '$1')
-        blockHtml += `<div class="text-xs text-gray-400 pl-1 mb-2.5 leading-relaxed flex items-start gap-1.5 font-normal">
-          <span class="text-gray-500 shrink-0 font-serif">❖</span>
-          <span>${escapeHtml(stageDirection)}</span>
-        </div>`
-      }
+    // Section containing quote inside itself
+    const quoteMatches = sec.match(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g)
+    if (quoteMatches && quoteMatches.length > 0) {
+      const firstQuote = quoteMatches[0]
+      const qIdx = sec.indexOf(firstQuote)
+      const leadPart = sec.substring(0, qIdx).trim()
+      const afterQuotes = sec.substring(qIdx)
+      const trailingNarrative = afterQuotes
+        .replace(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g, '')
+        .replace(/^\*+|\*+$/g, '')
+        .trim()
 
-      // Spoken quotes (high contrast, comfortable reading typography)
-      if (quotesMatch && quotesMatch.length > 0) {
-        for (const q of quotesMatch) {
-          blockHtml += `<div class="text-[15px] md:text-base font-normal leading-[1.8] pl-3.5 border-l-2 ${theme.borderAccent} ${theme.quoteBg} py-2 px-3 rounded-r-xl my-2 tracking-wide font-sans shadow-sm">
-            ${escapeHtml(q)}
-          </div>`
+      const speakerInfo = findBestSpeaker(leadPart)
+      if (speakerInfo.speaker) {
+        if (speakerInfo.preNarrative) {
+          renderedBlocks.push(formatGeneralNarrative(speakerInfo.preNarrative))
         }
-      } else if (!stageDirection && rest) {
-        blockHtml += `<div class="text-[15px] md:text-base font-normal leading-[1.8] pl-3.5 border-l-2 ${theme.borderAccent} ${theme.quoteBg} py-2 px-3 rounded-r-xl my-2 tracking-wide font-sans shadow-sm">
-          ${escapeHtml(rest)}
-        </div>`
+        renderedBlocks.push(
+          renderDialogueCard(speakerInfo.speaker, speakerInfo.stageDirection, quoteMatches)
+        )
+        if (trailingNarrative) {
+          renderedBlocks.push(formatGeneralNarrative(trailingNarrative))
+        }
+        continue
       }
-
-      blockHtml += `</div>`
-      renderedBlocks.push(blockHtml)
-      continue
     }
 
-    // 3. Player Action Integration Narration
-    const cleanPlayerText = p.replace(/^\*+|\*+$/g, '').trim()
-    if (
-      cleanPlayerText.startsWith('你') ||
-      cleanPlayerText.startsWith('你见') ||
-      cleanPlayerText.startsWith('你将') ||
-      cleanPlayerText.startsWith('你便')
-    ) {
-      let contentFormatted = escapeHtml(cleanPlayerText)
-      // Bold **Name**
-      contentFormatted = contentFormatted.replace(
-        /\*\*([^*]+)\*\*/g,
-        '<strong class="text-purple-200 font-semibold">$1</strong>'
-      )
-      // Dialogue in player action
-      contentFormatted = contentFormatted.replace(
-        /([「“『][^」”』]+[」”』])/g,
-        '<span class="text-amber-200 font-medium bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-600/30">$1</span>'
-      )
-      // Minor actions inside
-      contentFormatted = contentFormatted.replace(
-        /\*([^*]+)\*/g,
-        '<span class="text-indigo-200 font-medium">$1</span>'
-      )
-
-      renderedBlocks.push(`
-        <div class="my-4 p-4 md:p-5 rounded-2xl bg-[#12162a]/90 border-l-4 border-indigo-500/80 border-r border-t border-b border-indigo-900/40 shadow-lg shadow-indigo-950/20">
-          <div class="text-[11px] font-semibold text-indigo-300 flex items-center gap-1.5 mb-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-            <span>你的行动演绎</span>
-          </div>
-          <div class="text-[15px] md:text-base text-indigo-100/95 leading-[1.85] tracking-wide font-normal">
-            ${contentFormatted}
-          </div>
-        </div>
-      `)
-      continue
-    }
-
-    // 4. General Scene & Atmosphere Narration
-    let generalText = p.replace(/^\*+|\*+$/g, '').trim()
-    let formattedGeneral = escapeHtml(generalText)
-    // Bold **Name**
-    formattedGeneral = formattedGeneral.replace(
-      /\*\*([^*]+)\*\*/g,
-      '<strong class="text-purple-200 font-semibold">$1</strong>'
-    )
-    // Quotes in general narrative
-    formattedGeneral = formattedGeneral.replace(
-      /([「“『][^」”』]+[」”』])/g,
-      '<span class="text-amber-200 font-medium bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-600/30">$1</span>'
-    )
-    // Inner asterisks
-    formattedGeneral = formattedGeneral.replace(
-      /\*([^*]+)\*/g,
-      '<span class="text-amber-200/90 font-medium">$1</span>'
-    )
-
-    renderedBlocks.push(`
-      <div class="text-[15px] md:text-base text-slate-200 leading-[1.85] tracking-wide my-3.5 font-normal">
-        ${formattedGeneral}
-      </div>
-    `)
+    // General atmospheric narrative
+    renderedBlocks.push(formatGeneralNarrative(sec))
   }
 
   return renderedBlocks.join('')
@@ -1580,6 +1627,20 @@ function handleExportWorld() {
                 </div>
               </div>
 
+              <!-- Origin Action Callout: 你的行动抉择与表达 -->
+              <div
+                v-if="getUserActionForDM(idx)"
+                class="p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-[#12162a]/70 border border-purple-500/30 shadow-md space-y-1.5"
+              >
+                <div class="flex items-center space-x-2 text-[11px] font-bold text-purple-300">
+                  <Footprints class="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                  <span>本轮推演所承接的你的行动与表达:</span>
+                </div>
+                <div class="text-[13px] md:text-sm font-medium text-purple-100 pl-3 border-l-2 border-purple-400/70 leading-relaxed tracking-wide select-text">
+                  “{{ getUserActionForDM(idx) }}”
+                </div>
+              </div>
+
               <!-- Case 1: Actively streaming or completed narrative content -->
               <div
                 v-if="msg.content && msg.content.trim()"
@@ -1634,7 +1695,7 @@ function handleExportWorld() {
               <div class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-purple-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5">
                 <div class="text-[11px] font-semibold text-purple-200 flex items-center gap-1.5">
                   <Footprints class="w-3 h-3" />
-                  <span>你的行动抉择:</span>
+                  <span>你的行动抉择与表达:</span>
                 </div>
                 <div class="text-sm md:text-[15px] font-medium leading-relaxed tracking-wide">
                   {{ msg.content }}

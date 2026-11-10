@@ -1,7 +1,10 @@
 package service
 
 import (
+	"strings"
 	"testing"
+
+	"qingzhou/server/internal/model"
 )
 
 func TestParseStateUpdateMarkdownFallback(t *testing.T) {
@@ -82,5 +85,72 @@ func TestParseChoicesFormats(t *testing.T) {
 	c4 := ParseChoicesFromText(rawMD)
 	if len(c4) != 3 {
 		t.Errorf("expected 3 choices for markdown numbered, got %d: %v", len(c4), c4)
+	}
+}
+
+func TestResolveMovementIntent(t *testing.T) {
+	te := NewToolEngine()
+	w := &model.World{
+		CurrentLocation: "潇湘馆",
+		Locations: []model.WorldLocation{
+			{Name: "大观园正门与曲径通幽", Connected: []string{"潇湘馆", "怡红院"}},
+			{Name: "潇湘馆", Connected: []string{"大观园正门与曲径通幽", "沁芳亭闸与滴翠亭"}},
+			{Name: "蘅芜苑", Connected: []string{"沁芳亭闸与滴翠亭"}},
+			{Name: "秋爽斋", Connected: []string{"凹晶溪馆与芍药裀"}},
+			{Name: "沁芳亭闸与滴翠亭", Connected: []string{"潇湘馆", "蘅芜苑"}},
+			{Name: "芦雪庵与暖香坞"},
+			{Name: "太虚幻境·薄命司石牌坊"},
+			{Name: "栊翠庵"},
+			{Name: "稻香村与杏帘在望"},
+		},
+	}
+
+	tests := []struct {
+		action   string
+		explicit string
+		expected string
+		isMove   bool
+	}{
+		{action: "", explicit: "秋爽斋", expected: "秋爽斋", isMove: true},
+		{action: "动身前往【蘅芜苑】", explicit: "", expected: "蘅芜苑", isMove: true},
+		{action: "前往【大观园正门与曲径通幽】探望门房", explicit: "", expected: "大观园正门与曲径通幽", isMove: true},
+		{action: "去秋爽斋找探春", explicit: "", expected: "秋爽斋", isMove: true},
+		{action: "前往沁芳闸看落花", explicit: "", expected: "沁芳亭闸与滴翠亭", isMove: true},
+		{action: "移动到芦雪庵", explicit: "", expected: "芦雪庵与暖香坞", isMove: true},
+		{action: "去太虚幻境查判词", explicit: "", expected: "太虚幻境·薄命司石牌坊", isMove: true},
+		{action: "去栊翠庵品茶", explicit: "", expected: "栊翠庵", isMove: true},
+		{action: "去稻香村吃酒", explicit: "", expected: "稻香村与杏帘在望", isMove: true},
+		{action: "回潇湘馆休息", explicit: "", expected: "潇湘馆", isMove: true},
+		{action: "向林妹妹请安问好", explicit: "", expected: "", isMove: false},
+	}
+
+	for _, tt := range tests {
+		loc, ok := te.ResolveMovementIntent(w, tt.action, tt.explicit)
+		if ok != tt.isMove {
+			t.Errorf("for action %q explicit %q: expected isMove=%v, got %v", tt.action, tt.explicit, tt.isMove, ok)
+		}
+		if loc != tt.expected {
+			t.Errorf("for action %q explicit %q: expected loc=%q, got %q", tt.action, tt.explicit, tt.expected, loc)
+		}
+	}
+}
+
+func TestFormatCharacterMetricsWithDirectives(t *testing.T) {
+	// Case 1: Both obedience and fear >= 70 -> Completely subdued
+	m1 := &model.CharacterMetrics{
+		HP: 65, MaxHP: 65, Affection: 60, Fear: 85, Obedience: 85, Trust: 50, Mood: "战栗顺从",
+	}
+	s1 := formatCharacterMetrics(m1)
+	if !strings.Contains(s1, "彻底慑服") || !strings.Contains(s1, "严禁傲慢推诿") {
+		t.Errorf("expected subdued directive in s1, got: %s", s1)
+	}
+
+	// Case 2: Trust >= 80 -> Deep trust and no pretense
+	m2 := &model.CharacterMetrics{
+		HP: 100, MaxHP: 100, Affection: 80, Fear: 5, Obedience: 20, Trust: 85, Mood: "深情信任",
+	}
+	s2 := formatCharacterMetrics(m2)
+	if !strings.Contains(s2, "推心置腹") || !strings.Contains(s2, "绝无虚伪闪烁或推诿之词") {
+		t.Errorf("expected deep trust directive in s2, got: %s", s2)
 	}
 }

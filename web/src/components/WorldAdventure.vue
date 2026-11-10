@@ -494,17 +494,52 @@ function handleSend() {
   const text = inputAction.value.trim()
   if (!text || props.isGenerating) return
 
+  // 1. Target NPC extraction: from @NPC name or selectedNPC
+  let targetNPC = selectedNPC.value
+  const atMatch = text.match(/@([^\s，,：:!！?？]+)/)
+  if (atMatch) {
+    targetNPC = atMatch[1]
+  }
+
+  // 2. Movement Intent extraction
+  let moveTo: string | undefined = undefined
+  const moveMatch = text.match(/(?:前往|动身前往|去往|赶往|移动到|移步至|步入|回|转入|来到|走入|走到|去)【?([^】\s，,。！？!]+)】?/)
+  if (moveMatch) {
+    const candidate = moveMatch[1].trim()
+    const matchedLoc = props.world.locations?.find(
+      (l) => l.name === candidate || l.name.includes(candidate) || candidate.includes(l.name)
+    )
+    if (matchedLoc) {
+      moveTo = matchedLoc.name
+    }
+  }
+
   emit('take-action', {
     action: text,
-    target_npc: selectedNPC.value,
+    target_npc: targetNPC,
+    move_to: moveTo,
   })
   inputAction.value = ''
 }
 
 function handleChooseChoice(choice: string) {
   if (props.isGenerating) return
+
+  let moveTo: string | undefined = undefined
+  const moveMatch = choice.match(/(?:前往|动身前往|去往|赶往|移动到|移步至|步入|回|转入|来到|走入|走到|去)【?([^】\s，,。！？!]+)】?/)
+  if (moveMatch) {
+    const candidate = moveMatch[1].trim()
+    const matchedLoc = props.world.locations?.find(
+      (l) => l.name === candidate || l.name.includes(candidate) || candidate.includes(l.name)
+    )
+    if (matchedLoc) {
+      moveTo = matchedLoc.name
+    }
+  }
+
   emit('take-action', {
     action: choice,
+    move_to: moveTo,
   })
 }
 

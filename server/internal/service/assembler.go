@@ -134,44 +134,48 @@ func formatCharacterMetrics(m *model.CharacterMetrics) string {
 		def := model.DefaultCharacterMetrics()
 		m = &def
 	}
-	affecTitle := "陌生"
-	if m.Affection >= 80 {
-		affecTitle = "誓约倾心"
-	} else if m.Affection >= 60 {
-		affecTitle = "信赖深厚"
+	affecTitle := "初识陌生"
+	if m.Affection >= 85 {
+		affecTitle = "倾心誓约/深情极度依恋"
+	} else if m.Affection >= 65 {
+		affecTitle = "信赖亲密/情深意重"
 	} else if m.Affection >= 40 {
-		affecTitle = "友善"
+		affecTitle = "心生好感/温和友善"
 	} else if m.Affection >= 20 {
-		affecTitle = "客套生疏"
+		affecTitle = "客套生疏/略显生分"
 	} else {
-		affecTitle = "敌意戒备"
+		affecTitle = "冷淡厌恶/心生排斥"
 	}
 
-	fearTitle := "镇定"
-	if m.Fear >= 70 {
-		fearTitle = "恐慌崩溃"
-	} else if m.Fear >= 40 {
-		fearTitle = "敬畏畏缩"
-	} else if m.Fear >= 20 {
-		fearTitle = "有所忌惮"
+	fearTitle := "从容无畏"
+	if m.Fear >= 80 {
+		fearTitle = "惊恐万状/战战兢兢"
+	} else if m.Fear >= 60 {
+		fearTitle = "畏惧忌惮/极度敬畏"
+	} else if m.Fear >= 35 {
+		fearTitle = "心怀提防/暗自警惕"
 	}
 
-	obedTitle := "独立"
-	if m.Obedience >= 70 {
-		obedTitle = "绝对顺从"
-	} else if m.Obedience >= 40 {
-		obedTitle = "遵从听令"
+	obedTitle := "自主独立"
+	if m.Obedience >= 80 {
+		obedTitle = "百依百顺/绝对服从"
+	} else if m.Obedience >= 60 {
+		obedTitle = "恭顺遵从/积极配合"
+	} else if m.Obedience >= 35 {
+		obedTitle = "礼貌客气/偶有主见"
 	} else if m.Obedience < 20 {
-		obedTitle = "桀骜反抗"
+		obedTitle = "桀骜反抗/心存抵触"
 	}
 
-	trustTitle := "客套"
-	if m.Trust >= 75 {
-		trustTitle = "推心置腹"
-	} else if m.Trust >= 50 {
-		trustTitle = "认可"
+	trustTitle := "保持距离"
+	if m.Trust >= 80 {
+		trustTitle = "推心置腹/至信不疑"
+	} else if m.Trust >= 60 {
+		trustTitle = "深受信赖/倾心相商"
+	} else if m.Trust >= 35 {
+		trustTitle = "基本认可/略有防备"
 	} else if m.Trust < 20 {
-		trustTitle = "戒备猜忌"
+		trustTitle = "戒备猜忌/互不信任"
 	}
 
 	mood := m.Mood
@@ -179,8 +183,39 @@ func formatCharacterMetrics(m *model.CharacterMetrics) string {
 		mood = "平静"
 	}
 
-	return fmt.Sprintf("生命[%d/%d] | 好感度:%d/100(%s) | 恐惧度:%d/100(%s) | 服从度:%d/100(%s) | 信任度:%d/100(%s) | 当前心境:[%s]",
-		m.HP, m.MaxHP, m.Affection, affecTitle, m.Fear, fearTitle, m.Obedience, obedTitle, m.Trust, trustTitle, mood)
+	// Generate explicit, unignorable behavioral directive based on the actual metrics
+	var directives []string
+	if m.Obedience >= 70 && m.Fear >= 70 {
+		directives = append(directives, "【行为状态：彻底慑服】角色已被完全震慑臣服！身心微颤、战战兢兢，对玩家【绝对惟命是从】。严禁傲慢推诿、严禁故意推脱拒绝、严禁冷嘲热讽！必须有问必答、温驯顺从！")
+	} else {
+		if m.Obedience >= 70 {
+			directives = append(directives, "【服从准则：百依百顺】服从度极高，必须言听计从、顺从照办，严禁借故推托或无理抗拒！")
+		} else if m.Obedience >= 50 {
+			directives = append(directives, "【服从准则：恭敬配合】态度端正，积极配合玩家要求，绝不故意刁难。")
+		}
+
+		if m.Fear >= 70 {
+			directives = append(directives, "【恐惧准则：极度畏惧】对玩家充满敬畏忌惮，绝不敢有半分轻慢抗拒，言辞极度小心翼翼！")
+		}
+	}
+
+	if m.Trust >= 75 {
+		directives = append(directives, "【信任准则：推心置腹】视玩家为至高知己与唯一依靠，毫无戒心防备，倾心坦白，绝无虚伪闪烁或推诿之词！")
+	} else if m.Trust < 20 {
+		directives = append(directives, "【信任准则：暗中戒备】心存防范，不愿轻易交付真心或深层秘密。")
+	}
+
+	if m.Affection >= 75 {
+		directives = append(directives, "【情感准则：深情依恋】对玩家满怀深情体贴，言语神色尽显眷恋与柔情。")
+	}
+
+	directiveText := strings.Join(directives, "；")
+	if directiveText == "" {
+		directiveText = "遵从角色性格与当前心境常态演进。"
+	}
+
+	return fmt.Sprintf("生命[%d/%d] | 好感:%d/100(%s) | 恐惧:%d/100(%s) | 服从:%d/100(%s) | 信任:%d/100(%s) | 心境:[%s]\n    ⚡ 角色当前言行绝对支配法则: %s",
+		m.HP, m.MaxHP, m.Affection, affecTitle, m.Fear, fearTitle, m.Obedience, obedTitle, m.Trust, trustTitle, mood, directiveText)
 }
 
 func (ca *WorldContextAssembler) AssembleWorldPrompt(
@@ -216,6 +251,23 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			presentChars = append(presentChars, c)
 		}
 	}
+	if targetNPC != "" {
+		targetAlreadyPresent := false
+		for _, c := range presentChars {
+			if c.Name == targetNPC || strings.Contains(c.Name, targetNPC) || strings.Contains(targetNPC, c.Name) {
+				targetAlreadyPresent = true
+				break
+			}
+		}
+		if !targetAlreadyPresent {
+			for _, c := range world.Characters {
+				if c.Name == targetNPC || strings.Contains(c.Name, targetNPC) || strings.Contains(targetNPC, c.Name) {
+					presentChars = append(presentChars, c)
+					break
+				}
+			}
+		}
+	}
 
 	var sys strings.Builder
 	sys.WriteString("【你现在的核心身份：开放世界 TRPG 地下城主 (Game Master / DM)】\n")
@@ -223,6 +275,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 
 	sys.WriteString("【大世界背景与规则设定】:\n")
 	sys.WriteString(world.Worldview + "\n\n")
+
+	if moveTo != "" {
+		sys.WriteString(fmt.Sprintf("【重要场景转场事件】: 玩家已动身前往并正式抵达【%s】！\n", curLoc.Name))
+		sys.WriteString(fmt.Sprintf("请务必在叙述中生动描写玩家移步抵达【%s】的过程、新地点的环境陈设与初见氛围，并让该地点在场的重要角色与人物自然出场互动！\n\n", curLoc.Name))
+	}
 
 	sys.WriteString("【当前场景环境】:\n")
 	sys.WriteString(fmt.Sprintf("当前所处地点: 【%s】\n", curLoc.Name))
@@ -307,26 +364,27 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
    - 玩家输入的往往是概括性的行动意向或言论（如“委婉暗示她命数多舛，愿助她逆转天机”或“向黛玉请安并递上一方手帕”）。
    - ⚠️ 绝对严禁一上来就跳过玩家直接贴出 NPC 名字（如直接以 **林黛玉** 开头）！
    - 每一轮叙事必须首先由你（DM）以第二人称视角（“你……”），将玩家简短的行动意图细致、生动、富有文采地转化为现场的具体举止与谈吐。
-     * 例：玩家输入“委婉暗示她命数多舛，愿助她逆转天机”，你应先描写：
-       “你轻步走到窗前案旁，望着斑竹榻上单薄清瘦的黛玉，心中暗自恻然。你斟酌再三，终是轻声开口，将方才在太虚幻境薄命司中窥见的幽微谶语婉转道出，言及其命中多有风霜坎坷之叹；但紧接着，你目光清澈而决绝，郑重表明自己愿倾尽全力相伴相护，哪怕逆转天道因果，亦定要助她求得一生安泰……”
-   - 随后描写玩家这番举止给当前环境带来的感官与气氛波澜（如修竹风止、茶烟微顿、满室寂然），再过渡到 NPC 的微表情与动作。
+   - 随后描写玩家这番举止给当前环境带来的感官与气氛波澜（如修竹风止、茶烟微顿、满室寂然），再过渡到在场角色的微表情与动作。
 
-2. 鲜活多层次的多角色演出：
-   - 当在场 NPC 做出反应或开口说话时，请务必单独起段，并采用统一规范格式：
+2. 鲜活多层次的多角色演出与【心理数值绝对支配法则（最高优先红线，杜绝脱离数值演僵化推诿）】：
+   - 当在场 NPC 做出反应或开口说话时，请务必单独起段，采用规范格式：
      **角色名**：*动作、眼神与情绪微表情*「台词……」
      （注：台词请统一使用直角引号「」或中文双引号“”；神态动作以单个星号 *...* 包裹；角色名以两个星号 **...** 包裹）
-   - 严格还原角色的性格神韵与语言机锋（如黛玉之孤高自尊、极度敏感、口齿含刺但内心至情至性；宝钗之端方温厚；宝玉之纯良痴情；紫鹃之护主关切）。
-   - 若场上有侍女或多人在场（如紫鹃在侧），自然穿插其端茶、劝阻或焦虑神色，使场景生动立体。
+   - ⚠️ 角色的台词、眼神、肢体反应和态度，【必须由其当前的量化心理状态（好感、恐惧、服从、信任）绝对支配】，绝不得脱离数值演成千篇一律的初始抗拒或推诿：
+     * 【服从度 (Obedience) 支配律】：若角色服从度 >= 70（百依百顺/绝对服从），角色在心理上已被玩家主导或顺服。面对玩家的询问、要求、吩咐或安排，【绝对严禁傲慢推诿、严禁故意推脱拒绝、严禁找借口推托、严禁冷嘲热讽】！必须顺从遵办、坦诚回答、温驯柔顺地配合！
+     * 【恐惧度 (Fear) 支配律】：若角色恐惧度 >= 70（惊恐战栗/极度忌惮），角色在玩家面前感到巨大的压迫威慑！眼神闪躲、战战兢兢，【绝不敢有半分轻慢、挑衅或狡辩推托】，生怕惹怒玩家遭致不测，言语小心翼翼或唯唯诺诺！
+     * 【服从与恐惧双高（服从>=70 且 恐惧>=70）】：角色处于【彻底慑服、不敢抗拒】的极端状态！必须表现为垂首低眉、身心微颤、有问必答、玩家说一不二，【绝对不可能出现任何借故推脱或戏谑机锋】！
+     * 【信任度 (Trust) 与 好感度 (Affection) 支配律】：若信任度 >= 70 或 好感度 >= 70，角色视玩家为至高知己或唯一倚靠，倾心坦白一切心底秘密与隐秘病苦，绝对真诚相待，毫无虚伪闪烁或推诿！
 
-3. 动态人际心理量化反馈（极其关键）：
+3. 动态人际心理量化反馈与【高信任保护法则（杜绝大幅波动与无端扣减）】：
    - 在场角色具有量化心理数值：好感度 (Affection)、恐惧度 (Fear)、服从度 (Obedience)、信任度 (Trust)、当前心境 (Mood)。
-   - 玩家言行必须引发符合人物性格的量化心理反应（如赞美体贴增好感信任；戳中身世痛处或冒犯自尊引发好感骤降、恐惧惊异激增、心境剧变）。
-   - ⚠️ 绝对严禁在叙述正文中输出任何系统调试日志！绝对严禁出现“**当前心理状态更新**”、“好感度：62 → 48”等机械文本！
-   - 所有属性与心理数值的变化，【必须且仅能】写在末尾的 <state_update> 标签中，系统会自动更新角色卡！
+   - ⚠️【变动幅度克制法则】：数值变动（delta）必须合理稳定、符合真实心理惯性。普通日常对话与简单行动，变动幅度仅为 ±1 ~ ±3 点；关键情感转折或重大事件为 ±4 ~ ±8 点；严禁像随机掷骰子般动辄十几点大起大落！
+   - ⚠️【高信任/高好感保护法则】：当信任度或好感度已处于高位 (>=70) 时，人际情感羁绊已十分深厚坚固。普通对话探讨、日常调侃或非敌对行为，【绝对不可扣减信任与好感】（必须保持 delta 为 0 或微增 +1~+2）！只有当玩家实施公然背叛欺骗、暴力相向、偷窃或侮辱等极端敌对行径时，才允许扣减信任。
+   - 所有属性与心理数值的变化，【必须且仅能】写在末尾的 <state_update> 标签中，系统会自动更新角色卡！严禁在叙述正文中输出调试日志。
 
 4. 确定性数值与世界因果：
    - 严禁对金币、背包和商品价格产生幻想，严格遵从系统真实数据。
-   - 空间与痕迹一致性：若 NPC 决定跟随玩家，在 <state_update> 中输出 npc_moves；若改变场景留有永久痕迹，输出 location_note。
+   - 空间与痕迹一致性：若玩家发生移动，必须在 <state_update> 中输出 "location": "新地点"；若 NPC 决定跟随玩家，在 <state_update> 中输出 npc_moves；若改变场景留有永久痕迹，输出 location_note。
 
 5. 排版与格式规范（极度重要，直接影响前端排版阅读）：
    - ⚠️ 绝对严禁将大段正文叙述、环境描写或玩家行动用星号（*...*）包裹！星号仅允许在 **角色名**：*简短神态微表情* 中修饰动作。
@@ -335,7 +393,7 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
    - 在叙事正文结尾，输出 3~4 个符合当前具体情境的全新可行动选项，包裹在 <choices> 标签中：
      <choices>["...", "..."]</choices>
    - 在选项之后，如果触发了角色心理量化变动、地点位移、物品或金币变化，附带 <state_update>：
-     <state_update>{"npc_delta": {"npc_name": "林黛玉", "affection_delta": -14, "fear_delta": 18, "obedience_delta": 0, "trust_delta": -13, "mood": "惊惧屈辱、自尊受创"}}</state_update>
+     <state_update>{"location": "潇湘馆", "npc_delta": {"npc_name": "林黛玉", "affection_delta": 3, "fear_delta": 0, "obedience_delta": 2, "trust_delta": 2, "mood": "心怀感激、深感体贴"}}</state_update>
 `)
 
 	messages = append(messages, LLMMessage{
@@ -369,10 +427,10 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 
 	var actBuilder strings.Builder
 	if moveTo != "" {
-		actBuilder.WriteString(fmt.Sprintf("【玩家动身前往【%s】】\n", moveTo))
+		actBuilder.WriteString(fmt.Sprintf("【重大事件：玩家动身前往并抵达新区域【%s】】（请重点描写穿过途中景致、步入【%s】的生动过程，新地点的陈设与氛围，以及该地点在场人物的反应）\n", moveTo, moveTo))
 	}
 	if targetNPC != "" {
-		actBuilder.WriteString(fmt.Sprintf("【交互目标 NPC: %s】\n", targetNPC))
+		actBuilder.WriteString(fmt.Sprintf("【当前重点交互目标角色: %s】\n", targetNPC))
 	}
 	if newAction != "" {
 		actBuilder.WriteString(fmt.Sprintf("【玩家在此刻的行动意图与言论】: %s\n", newAction))
@@ -381,7 +439,7 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		"1. 叙事正文：首先以第二人称（“你……”）生动推演玩家言行举止，再细腻刻画在场角色的神态动作与原汁原味的对话演出。\n" +
 		"2. 紧扣局势的全新行动建议（⚠️ 必须输出！严禁遗漏！）：在叙事正文完全结束后，必须紧扣当前刚刚发生的话题分歧、人物情感与环境演变，提供 3~4 个具体的后续行动建议，包裹在 <choices> 标签中，例如：\n" +
 		"<choices>[\"选项一\", \"选项二\", \"选项三\"]</choices>\n" +
-		"3. 状态变更：若触发角色心理量化变动、地点移动或物品金币变动，在末尾附带 <state_update>{...}</state_update>。")
+		"3. 状态变更：若触发角色心理量化变动、地点移动或物品金币变动，在末尾附带 <state_update>{...}</state_update>。注意：普通日常对话变动幅度克制在 ±1~±3 点，高信任/高好感(>=70)下严禁随意扣减！")
 
 	if actBuilder.Len() > 0 {
 		messages = append(messages, LLMMessage{

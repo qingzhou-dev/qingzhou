@@ -1343,6 +1343,22 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 		actionText = fmt.Sprintf("动身前往【%s】", req.MoveTo)
 	}
 
+	// 1. Resolve Target NPC from @Name if present in user action
+	if req.TargetNPC == "" {
+		reAt := regexp.MustCompile(`@([^\s，,：:!！?？]+)`)
+		if m := reAt.FindStringSubmatch(actionText); len(m) > 1 {
+			req.TargetNPC = strings.TrimSpace(m[1])
+		}
+	}
+
+	// 2. Resolve Movement Intent deterministically from natural action text or explicit moveTo
+	destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, req.MoveTo)
+	if isMove && destLoc != "" {
+		req.MoveTo = destLoc
+		world.CurrentLocation = destLoc
+		_ = h.store.SaveWorld(world)
+	}
+
 	// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
 	h.toolEngine.EnsureStructuredInventory(world)
 	toolRes, hasTool := h.toolEngine.ParseAndExecuteNaturalIntent(world, actionText)
@@ -1407,8 +1423,13 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 	}
 
 	if finalStateUp != nil {
-		if finalStateUp.Location != "" && finalStateUp.Location != world.CurrentLocation {
-			world.CurrentLocation = finalStateUp.Location
+		if finalStateUp.Location != "" {
+			for _, loc := range world.Locations {
+				if loc.Name == finalStateUp.Location || strings.Contains(loc.Name, finalStateUp.Location) || strings.Contains(finalStateUp.Location, loc.Name) {
+					world.CurrentLocation = loc.Name
+					break
+				}
+			}
 		}
 		// If a deterministic tool was executed, don't let LLM double apply gold delta
 		if !hasTool && finalStateUp.GoldDelta != 0 {
@@ -1468,6 +1489,40 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 				}
 				return val
 			}
+
+			// 1. Delta damping: limit single-turn delta to [-8, +8] to eliminate wild roller-coaster swings
+			dampDelta := func(delta int) int {
+				if delta > 8 {
+					return 8
+				}
+				if delta < -8 {
+					return -8
+				}
+				return delta
+			}
+
+			// 2. Hostile action detector: only legitimate betrayal/violence/insult can drop trust/affection when high
+			isHostileAction := func(act string) bool {
+				lower := strings.ToLower(act)
+				hostileKeywords := []string{
+					"杀", "打", "刺", "砍", "偷", "抢", "骗", "背叛", "毒", "辱", "骂",
+					"撕", "滚", "绑", "威胁", "勒索", "出卖", "诬陷", "嘲讽", "侮辱",
+				}
+				for _, kw := range hostileKeywords {
+					if strings.Contains(lower, kw) {
+						return true
+					}
+				}
+				return false
+			}
+
+			hostile := isHostileAction(actionText)
+
+			trustDelta := dampDelta(finalStateUp.NPCDelta.TrustDelta)
+			affecDelta := dampDelta(finalStateUp.NPCDelta.AffectionDelta)
+			fearDelta := dampDelta(finalStateUp.NPCDelta.FearDelta)
+			obedDelta := dampDelta(finalStateUp.NPCDelta.ObedienceDelta)
+
 			applyMetrics := func(m *model.CharacterMetrics) {
 				if m == nil {
 					return
@@ -1475,10 +1530,29 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 				if m.MaxHP <= 0 {
 					m.MaxHP = 100
 				}
-				m.Affection = clamp(m.Affection+finalStateUp.NPCDelta.AffectionDelta, 0, 100)
-				m.Fear = clamp(m.Fear+finalStateUp.NPCDelta.FearDelta, 0, 100)
-				m.Obedience = clamp(m.Obedience+finalStateUp.NPCDelta.ObedienceDelta, 0, 100)
-				m.Trust = clamp(m.Trust+finalStateUp.NPCDelta.TrustDelta, 0, 100)
+
+				curTrustDelta := trustDelta
+				curAffecDelta := affecDelta
+				curObedDelta := obedDelta
+
+				// 3. High Trust Shield: when Trust >= 70, peaceful interactions NEVER decay trust
+				if m.Trust >= 70 && curTrustDelta < 0 && !hostile {
+					curTrustDelta = 0
+				}
+				// 4. High Affection Shield: when Affection >= 70, peaceful interactions NEVER decay affection
+				if m.Affection >= 70 && curAffecDelta < 0 && !hostile {
+					curAffecDelta = 0
+				}
+				// 5. High Obedience Shield: when Obedience >= 70, peaceful interactions preserve obedience
+				if m.Obedience >= 70 && curObedDelta < 0 && !hostile {
+					curObedDelta = 0
+				}
+
+				m.Affection = clamp(m.Affection+curAffecDelta, 0, 100)
+				m.Fear = clamp(m.Fear+fearDelta, 0, 100)
+				m.Obedience = clamp(m.Obedience+curObedDelta, 0, 100)
+				m.Trust = clamp(m.Trust+curTrustDelta, 0, 100)
+
 				if finalStateUp.NPCDelta.HPDelta != 0 {
 					m.HP = clamp(m.HP+finalStateUp.NPCDelta.HPDelta, 0, m.MaxHP)
 				}

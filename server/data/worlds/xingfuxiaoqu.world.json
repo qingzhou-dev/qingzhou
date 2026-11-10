@@ -46,27 +46,87 @@
             "type": "consumable",
             "description": "由管家团队每日精心萃取的牙买加蓝山冰滴咖啡，提神醒脑，恢复15点精力与生命值。",
             "effect": "heal:15",
-            "merchant": "礼宾管家"
+            "merchant": "西园寺冴子 (私人管家)"
           },
           {
             "id": "item_xfxq_macaron",
             "name": "私人管家订制法式手工马卡龙礼盒",
             "price": 8500,
-            "stock": 5,
+            "stock": 10,
             "type": "misc",
             "description": "巴黎空运原料手工烘焙的精致甜点，甜而不腻，赠与女住客可显著提升好感。",
             "effect": "gift:high_affection",
-            "merchant": "礼宾管家"
+            "merchant": "西园寺冴子 (私人管家)"
           },
           {
             "id": "item_xfxq_band",
             "name": "幸福小区智能尊享感应手环",
             "price": 25000,
-            "stock": 1,
+            "stock": 5,
             "type": "misc",
             "description": "内置钛合金加密芯片的智能腕带，便于随时出入公共设施并呼叫专属管家。",
             "effect": "buff:管家随叫随到",
-            "merchant": "礼宾管家"
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_spy_cam",
+            "name": "幸福小区隐蔽针孔微型摄像头与全息监听器",
+            "price": 180000,
+            "stock": 5,
+            "type": "misc",
+            "description": "伪装成烟雾报警器或插座面板的高清4K夜视微型设备，可远程实时同步女住客房间内的私密动态与真实对话。",
+            "effect": "buff:隐秘窥视",
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_master_chip_shop",
+            "name": "至尊万能房卡升级芯片（含静音开门算法）",
+            "price": 500000,
+            "stock": 2,
+            "type": "misc",
+            "description": "无视住户室内反锁与防盗链，静音解开房门磁锁，让你如入无人之境般进入任意住户套房。",
+            "effect": "buff:静音通行",
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_stockings_shop",
+            "name": "意大利奢华薄透超薄黑丝吊带袜套装",
+            "price": 85000,
+            "stock": 8,
+            "type": "armor",
+            "description": "La Perla定制超薄10D无缝黑丝与蕾丝吊袜带，完美贴合修长美腿，极尽视觉挑逗与优雅魅惑。",
+            "effect": "buff:极致魅惑;gift:visual_seduction",
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_secretary_skirt",
+            "name": "紧身包臀微光泽黑色职业女秘书套裙",
+            "price": 150000,
+            "stock": 5,
+            "type": "armor",
+            "description": "紧绷勾勒腰臀曲线的开衩一步裙配微透白衬衫，专为千夏或冴子打造的职场反差情调。",
+            "effect": "buff:职场支配;gift:office_seduction",
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_maid_costume",
+            "name": "定制半透明女仆女侍装（带蕾丝猫耳与毛绒兔尾）",
+            "price": 160000,
+            "stock": 5,
+            "type": "armor",
+            "description": "超短荷叶边薄纱围裙配镂空后背，附带毛绒兔尾与蕾丝发箍，能让任何高傲名媛瞬间化为羞耻听话的女侍。",
+            "effect": "buff:绝对顺从;gift:maid_submission",
+            "merchant": "西园寺冴子 (私人管家)"
+          },
+          {
+            "id": "item_xfxq_secret_dossier_shop",
+            "name": "极密住户隐私调查卷宗（含高清私房照与财务流水）",
+            "price": 1200000,
+            "stock": 1,
+            "type": "misc",
+            "description": "西园寺冴子秘密收集的绝密档案，记录了长谷川母女的暗债、南云真由美的破产证据与女住客们的私房照片。",
+            "effect": "buff:洞悉把柄",
+            "merchant": "西园寺冴子 (私人管家)"
           }
         ],
         "memory_notes": [
@@ -84,6 +144,108 @@
         ],
         "npcs": [],
         "has_bank": false,
+        "shop_items": [
+          {
+            "id": "item_xfxq_smart_egg_shop",
+            "name": "智能温控静音震动跳蛋（含无线遥控APP）",
+            "price": 68000,
+            "stock": 5,
+            "type": "misc",
+            "description": "医疗级液态亲肤硅胶，内置高频超静音双马达与体温加热，通过手机APP可在百米内隐蔽调节各种律动模式。",
+            "effect": "buff:遥控戏弄;gift:deep_stimulation",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_silk_blindfold_shop",
+            "name": "顶级真丝束缚眼罩与紫罗兰羽毛挑逗棒",
+            "price": 45000,
+            "stock": 5,
+            "type": "misc",
+            "description": "法国双面奢华真丝眼罩，配以柔顺羽毛棒，剥夺视觉感知，极度放大女住客的肌肤敏感度与娇羞惊慌。",
+            "effect": "buff:感官剥夺;gift:sensual_pleasure",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_leather_cuffs_shop",
+            "name": "高定软小牛皮手铐与纤细玫瑰金链条",
+            "price": 88000,
+            "stock": 5,
+            "type": "misc",
+            "description": "爱马仕同工坊鞣制的手工软皮手铐，内衬天鹅绒不留红印，搭配纤细的玫瑰金链条，专用于私密支配拘束。",
+            "effect": "buff:绝对拘束;gift:bondage",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_suction_wand_shop",
+            "name": "温感多频吮吸震动按摩棒（黑金典藏版）",
+            "price": 128000,
+            "stock": 3,
+            "type": "misc",
+            "description": "德国空气脉冲吮吸技术与拟真恒温加热，强劲高频脉冲能瞬间瓦解最坚硬的心防，带来极致潮涌体验。",
+            "effect": "buff:情迷意乱;gift:overwhelming_orgasm",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_bell_collar_shop",
+            "name": "纯银静音铃铛项圈与可拆卸真皮牵引绳",
+            "price": 95000,
+            "stock": 5,
+            "type": "misc",
+            "description": "典雅细窄的小牛皮锁骨项圈，佩戴轻微作响的纯银小铃铛与牵引绳，是女住客彻底沦为私属宠物的标志。",
+            "effect": "buff:宠物烙印;gift:pet_submission",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_leather_paddle_shop",
+            "name": "高级红木柄流苏散鞭与温和拍板",
+            "price": 75000,
+            "stock": 3,
+            "type": "misc",
+            "description": "柔软精纯羊皮流苏皮鞭与宽面皮革拍板，清脆带感而不伤皮肉，用于惩戒与调教不听话的女租客。",
+            "effect": "buff:威慑惩戒;gift:spanking_discipline",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_lace_babydoll_shop",
+            "name": "深V开档纯欲真丝连体透视睡袍",
+            "price": 120000,
+            "stock": 5,
+            "type": "armor",
+            "description": "半透明雾面真丝与蕾丝刺绣，深V大开襟与巧妙开档剪裁，若隐若现地勾勒出成熟诱人的女性胴体。",
+            "effect": "buff:尤物降临;gift:irresistible_temptation",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_sheer_yukata_shop",
+            "name": "改良版轻薄半透明和服浴衣与金丝博多织腰带",
+            "price": 280000,
+            "stock": 3,
+            "type": "armor",
+            "description": "专为长谷川美纪定制的轻薄和服，系带微松即可滑落，完美衬托大和抚子的古典人妻幽香与娇柔胴体。",
+            "effect": "buff:人妻柔顺;gift:traditional_erotic",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_blank_contract_shop",
+            "name": "集团空白无限额租金免除/续约特批契约书",
+            "price": 2000000,
+            "stock": 10,
+            "type": "misc",
+            "description": "一纸签下即可免除数年昂贵租金，但末尾附带了极其严苛的【专属私密服从服务】不可言说的霸王条款。",
+            "effect": "buff:绝对契约;gift:submission",
+            "merchant": "私邸智能密室系统"
+          },
+          {
+            "id": "item_xfxq_romanee_conti_shop",
+            "name": "法国波尔多特级名庄罗曼尼·康帝特调媚情干红（2015）",
+            "price": 3800000,
+            "stock": 6,
+            "type": "consumable",
+            "description": "顶级特级园陈酿，融入了天然植物催情精粹，饮下后浑身燥热微醺、双颊飞红，理智防线彻底消融。",
+            "effect": "heal:35;buff:情深意乱;cure:fatigue",
+            "merchant": "私邸智能密室系统"
+          }
+        ],
         "memory_notes": [
           "落地窗前的真皮单人沙发旁，摆放着醒酒器中散发果木幽香的勃艮第特级园红酒",
           "中央控制台上的监控分屏可实时调阅公共区域、商业大厦高管通道与小区电梯监控"
@@ -117,6 +279,68 @@
           "早川爱理"
         ],
         "has_bank": false,
+        "shop_items": [
+          {
+            "id": "item_xfxq_devil_bikini",
+            "name": "极细系带小恶魔漆皮比基尼内衣",
+            "price": 98000,
+            "stock": 5,
+            "type": "armor",
+            "description": "亮黑漆皮搭配纤细系带，极度凸显傲人上围与曼妙曲线，充满野性诱惑与征服欲。",
+            "effect": "buff:狂野魅力;gift:wild_seduction",
+            "merchant": "天际水疗主理人"
+          },
+          {
+            "id": "item_xfxq_low_temp_candle_shop",
+            "name": "低温私密情调香薰蜡烛（大马士革玫瑰与檀香）",
+            "price": 32000,
+            "stock": -1,
+            "type": "consumable",
+            "description": "纯天然大豆蜡调配，熔点仅48℃，滴落在肌肤上温热微烫，伴随玫瑰与檀香，极具挑逗与催情仪式感。",
+            "effect": "buff:温热刺激;gift:candle_pleasure",
+            "merchant": "天际水疗主理人"
+          },
+          {
+            "id": "item_xfxq_lube_shop",
+            "name": "日本原产天然透明玻尿酸水溶润滑精粹（高丝滑版）",
+            "price": 18000,
+            "stock": -1,
+            "type": "consumable",
+            "description": "高纯度玻尿酸水溶配方，丝滑清爽不油腻，具有极强滋润与保湿效果，消除亲密互动中的一切阻滞。",
+            "effect": "heal:20;buff:丝滑温润",
+            "merchant": "天际水疗主理人"
+          },
+          {
+            "id": "item_xfxq_care_capsules_shop",
+            "name": "顶级避孕与私密养护滋润胶囊盒",
+            "price": 35000,
+            "stock": -1,
+            "type": "consumable",
+            "description": "瑞士实验室出品的顶级长效护理胶囊，兼具绝对避孕保护与深层修护养润，免去一切后顾之忧。",
+            "effect": "heal:25;buff:安然无忧",
+            "merchant": "天际水疗主理人"
+          },
+          {
+            "id": "item_xfxq_champagne_rose",
+            "name": "法国酩悦粉红香槟（特调微醺版）",
+            "price": 68000,
+            "stock": 10,
+            "type": "consumable",
+            "description": "粉红气泡泛着覆盆子果香，口感绵密微甜，适度饮用能迅速打破心防与距离感，恢复20点精力。",
+            "effect": "heal:20;buff:微醺破防",
+            "merchant": "天际水疗主理人"
+          },
+          {
+            "id": "item_xfxq_ylang_massage_oil",
+            "name": "阿尔卑斯纯天然安神水疗按摩精油（依兰与苦橙花）",
+            "price": 58000,
+            "stock": -1,
+            "type": "consumable",
+            "description": "顶级依兰依兰与苦橙花调配，用于私密推油与身体SPA，深度舒缓神经肌肉，唤醒每一寸肌肤的敏感触感。",
+            "effect": "heal:30;buff:身心舒展;cure:fatigue",
+            "merchant": "天际水疗主理人"
+          }
+        ],
         "memory_notes": [
           "无边际泳池畔的躺椅旁散落着防晒精油与高档丝绸浴巾，空气中弥漫着清甜的洋甘菊香氛"
         ]
@@ -247,6 +471,76 @@
             "description": "名媛圈无可争议的至高图腾，足以让任何自命不凡的名媛贵妇彻底失去心理防线。",
             "effect": "gift:overwhelming_fascination",
             "merchant": "银座买手总监"
+          },
+          {
+            "id": "item_kelly_himalaya",
+            "name": "爱马仕喜马拉雅鳄鱼皮迷你Kelly二代手袋",
+            "price": 7200000,
+            "stock": 1,
+            "type": "misc",
+            "description": "名媛圈极度渴望的梦幻逸品，赠与南云真由美或爱理能产生无与伦比的心灵暴击。",
+            "effect": "gift:maximum_charm",
+            "merchant": "银座买手总监"
+          },
+          {
+            "id": "item_pink_diamond_ring",
+            "name": "海瑞温斯顿顶级鸽子蛋粉钻订婚级戒指",
+            "price": 45000000,
+            "stock": 1,
+            "type": "misc",
+            "description": "价值连城的稀世粉钻，火彩纯净夺目，能轻易摧毁世间一切高傲女人的心理防御。",
+            "effect": "gift:irresistible_temptation",
+            "merchant": "高级珠宝展厅"
+          },
+          {
+            "id": "item_richard_mille_lady",
+            "name": "理查米尔RM 07-01女士全镶钻白金腕表",
+            "price": 38000000,
+            "stock": 1,
+            "type": "misc",
+            "description": "亿万富豪圈最高端机械腕表，专为神宫寺凉子这种崇尚绝对权势与金钱的女霸总准备的定情重礼。",
+            "effect": "gift:submissive_conquest",
+            "merchant": "高级珠宝展厅"
+          },
+          {
+            "id": "item_gold_flower_scissors",
+            "name": "银座老字号纯金打造镂空茶道花道定制剪刀与花囊",
+            "price": 3500000,
+            "stock": 1,
+            "type": "misc",
+            "description": "纯金打造的传世花剪与镂空花器，专为长谷川美纪量身定制，精准击溃其花道大家的自尊心防。",
+            "effect": "gift:deep_devotion",
+            "merchant": "银座高级吴服店"
+          },
+          {
+            "id": "item_cintiq_workstation",
+            "name": "最新款高配专业数位触控工作站（Cintiq Pro 27 定制签名版）",
+            "price": 2200000,
+            "stock": 1,
+            "type": "misc",
+            "description": "附带全球顶级商业版权素材库与超清防眩光数位屏，赠与七海琴音能令其激动得泣不成声、死心塌地。",
+            "effect": "gift:absolute_worship",
+            "merchant": "银座买手总监"
+          },
+          {
+            "id": "item_aphrodisiac_drops_shop",
+            "name": "日本私立汉方研究所提纯·百花催迷精萃口服滴剂",
+            "price": 150000,
+            "stock": 10,
+            "type": "consumable",
+            "description": "无色无味的高浓缩植物荷尔蒙滴剂，只需几滴溶于酒水或清茶中，能迅速唤醒最深层的渴望与顺从。",
+            "effect": "buff:百花迷情;gift:passion_boost",
+            "merchant": "银座私密定制买手总监"
+          },
+          {
+            "id": "item_pheromone_perfume_shop",
+            "name": "瑞士顶级费洛蒙诱惑香氛原液（诱情之夜）",
+            "price": 260000,
+            "stock": 8,
+            "type": "consumable",
+            "description": "散发无可抗拒的雄性顶级领袖气息，令靠近的女住客莫名心跳加速、面红耳赤、产生强烈的依附渴望。",
+            "effect": "buff:君王魅力;gift:hypnotic_charm",
+            "merchant": "银座私密定制买手总监"
           }
         ],
         "memory_notes": [
@@ -686,14 +980,30 @@
       "inventory": [
         "幸福小区至尊总控门禁磁卡 (Master Keycard)",
         "阿斯顿·马丁DBS定制座驾智能钥匙",
-        "集团亚太区最高人事任免与租赁审批决议印鉴",
-        "古巴高希霸罗布图雪茄保湿盒",
+        "集团最高任免与租赁审批决议印鉴",
+        "至尊万能房卡升级芯片（含静音开门算法）",
+        "极密住户隐私调查卷宗（含高清私房照与财务流水）",
+        "集团空白无限额租金免除/续约特批契约书 x3",
+        "智能温控静音震动跳蛋（含无线遥控APP） x2",
+        "顶级真丝束缚眼罩与紫罗兰羽毛挑逗棒 x2",
+        "高定软小牛皮手铐与纤细玫瑰金链条 x2",
+        "温感多频吮吸震动按摩棒（黑金典藏版）",
+        "纯银静音铃铛项圈与可拆卸真皮牵引绳 x2",
+        "高级红木柄流苏散鞭与温和拍板",
+        "日本原产天然透明玻尿酸水溶润滑精粹 x3",
+        "法国波尔多特级名庄罗曼尼·康帝特调媚情干红（2015） x2",
+        "日本私立汉方研究所提纯·百花催迷精萃口服滴剂 x3",
+        "瑞士顶级费洛蒙诱惑香氛原液（诱情之夜） x2",
+        "意大利奢华薄透超薄黑丝吊带袜套装 x3",
+        "深V开档纯欲真丝连体透视睡袍 x2",
+        "顶级避孕与私密养护滋润胶囊盒 x5",
+        "古巴高希霸罗布图雪茄保湿盒 x5",
         "三井住友私人银行无限黑卡"
       ],
       "inventory_items": [
         {
           "id": "inv_xfxq_1",
-          "name": "幸福小区至尊总控门禁磁卡",
+          "name": "幸福小区至尊总控门禁磁卡 (Master Keycard)",
           "count": 1,
           "type": "misc",
           "price": 100000,
@@ -720,6 +1030,150 @@
         },
         {
           "id": "inv_xfxq_4",
+          "name": "至尊万能房卡升级芯片（含静音开门算法）",
+          "count": 1,
+          "type": "misc",
+          "price": 500000,
+          "description": "无视住户室内反锁与防盗链，静音解开房门磁锁，让你如入无人之境般进入任意住户套房。",
+          "effect": "buff:静音通行"
+        },
+        {
+          "id": "inv_xfxq_5",
+          "name": "极密住户隐私调查卷宗（含高清私房照与财务流水）",
+          "count": 1,
+          "type": "misc",
+          "price": 1200000,
+          "description": "西园寺冴子秘密收集的绝密档案，记录了长谷川母女的暗债、南云真由美的破产证据与女住客们的私房照片。",
+          "effect": "buff:洞悉把柄"
+        },
+        {
+          "id": "inv_xfxq_6",
+          "name": "集团空白无限额租金免除/续约特批契约书",
+          "count": 3,
+          "type": "misc",
+          "price": 2000000,
+          "description": "一纸签下即可免除数年昂贵租金，但末尾附带了极其严苛的【专属私密服从服务】不可言说的霸王条款。",
+          "effect": "buff:绝对契约;gift:submission"
+        },
+        {
+          "id": "inv_xfxq_7",
+          "name": "智能温控静音震动跳蛋（含无线遥控APP）",
+          "count": 2,
+          "type": "misc",
+          "price": 68000,
+          "description": "医疗级液态亲肤硅胶，内置高频超静音双马达与体温加热，通过手机APP可在百米内隐蔽调节各种律动模式。",
+          "effect": "buff:遥控戏弄;gift:deep_stimulation"
+        },
+        {
+          "id": "inv_xfxq_8",
+          "name": "顶级真丝束缚眼罩与紫罗兰羽毛挑逗棒",
+          "count": 2,
+          "type": "misc",
+          "price": 45000,
+          "description": "法国双面奢华真丝眼罩，配以柔顺羽毛棒，剥夺视觉感知，极度放大女住客的肌肤敏感度与娇羞惊慌。",
+          "effect": "buff:感官剥夺;gift:sensual_pleasure"
+        },
+        {
+          "id": "inv_xfxq_9",
+          "name": "高定软小牛皮手铐与纤细玫瑰金链条",
+          "count": 2,
+          "type": "misc",
+          "price": 88000,
+          "description": "爱马仕同工坊鞣制的手工软皮手铐，内衬天鹅绒不留红印，搭配纤细的玫瑰金链条，专用于私密支配拘束。",
+          "effect": "buff:绝对拘束;gift:bondage"
+        },
+        {
+          "id": "inv_xfxq_10",
+          "name": "温感多频吮吸震动按摩棒（黑金典藏版）",
+          "count": 1,
+          "type": "misc",
+          "price": 128000,
+          "description": "德国空气脉冲吮吸技术与拟真恒温加热，强劲高频脉冲能瞬间瓦解最坚硬的心防，带来极致潮涌体验。",
+          "effect": "buff:情迷意乱;gift:overwhelming_orgasm"
+        },
+        {
+          "id": "inv_xfxq_11",
+          "name": "纯银静音铃铛项圈与可拆卸真皮牵引绳",
+          "count": 2,
+          "type": "misc",
+          "price": 95000,
+          "description": "典雅细窄的小牛皮锁骨项圈，佩戴轻微作响的纯银小铃铛与牵引绳，是女住客彻底沦为私属宠物的标志。",
+          "effect": "buff:宠物烙印;gift:pet_submission"
+        },
+        {
+          "id": "inv_xfxq_12",
+          "name": "高级红木柄流苏散鞭与温和拍板",
+          "count": 1,
+          "type": "misc",
+          "price": 75000,
+          "description": "柔软精纯羊皮流苏皮鞭与宽面皮革拍板，清脆带感而不伤皮肉，用于惩戒与调教不听话的女租客。",
+          "effect": "buff:威慑惩戒;gift:spanking_discipline"
+        },
+        {
+          "id": "inv_xfxq_13",
+          "name": "日本原产天然透明玻尿酸水溶润滑精粹（高丝滑版）",
+          "count": 3,
+          "type": "consumable",
+          "price": 18000,
+          "description": "高纯度玻尿酸水溶配方，丝滑清爽不油腻，具有极强滋润与保湿效果，消除亲密互动中的一切阻滞。",
+          "effect": "heal:20;buff:丝滑温润"
+        },
+        {
+          "id": "inv_xfxq_14",
+          "name": "法国波尔多特级名庄罗曼尼·康帝特调媚情干红（2015）",
+          "count": 2,
+          "type": "consumable",
+          "price": 3800000,
+          "description": "顶级特级园陈酿，融入了天然植物催情精粹，饮下后浑身燥热微醺、双颊飞红，理智防线彻底消融。",
+          "effect": "heal:35;buff:情深意乱;cure:fatigue"
+        },
+        {
+          "id": "inv_xfxq_15",
+          "name": "日本私立汉方研究所提纯·百花催迷精萃口服滴剂",
+          "count": 3,
+          "type": "consumable",
+          "price": 150000,
+          "description": "无色无味的高浓缩植物荷尔蒙滴剂，只需几滴溶于酒水或清茶中，能迅速唤醒最深层的渴望与顺从。",
+          "effect": "buff:百花迷情;gift:passion_boost"
+        },
+        {
+          "id": "inv_xfxq_16",
+          "name": "瑞士顶级费洛蒙诱惑香氛原液（诱情之夜）",
+          "count": 2,
+          "type": "consumable",
+          "price": 260000,
+          "description": "散发无可抗拒的雄性顶级领袖气息，令靠近的女住客莫名心跳加速、面红耳赤、产生强烈的依附渴望。",
+          "effect": "buff:君王魅力;gift:hypnotic_charm"
+        },
+        {
+          "id": "inv_xfxq_17",
+          "name": "意大利奢华薄透超薄黑丝吊带袜套装",
+          "count": 3,
+          "type": "armor",
+          "price": 85000,
+          "description": "La Perla定制超薄10D无缝黑丝与蕾丝吊袜带，完美贴合修长美腿，极尽视觉挑逗与优雅魅惑。",
+          "effect": "buff:极致魅惑;gift:visual_seduction"
+        },
+        {
+          "id": "inv_xfxq_18",
+          "name": "深V开档纯欲真丝连体透视睡袍",
+          "count": 2,
+          "type": "armor",
+          "price": 120000,
+          "description": "半透明雾面真丝与蕾丝刺绣，深V大开襟与巧妙开档剪裁，若隐若现地勾勒出成熟诱人的女性胴体。",
+          "effect": "buff:尤物降临;gift:irresistible_temptation"
+        },
+        {
+          "id": "inv_xfxq_19",
+          "name": "顶级避孕与私密养护滋润胶囊盒",
+          "count": 5,
+          "type": "consumable",
+          "price": 35000,
+          "description": "瑞士实验室出品的顶级长效护理胶囊，兼具绝对避孕保护与深层修护养润，免去一切后顾之忧。",
+          "effect": "heal:25;buff:安然无忧"
+        },
+        {
+          "id": "inv_xfxq_20",
           "name": "古巴高希霸罗布图雪茄保湿盒",
           "count": 5,
           "type": "consumable",
@@ -728,7 +1182,7 @@
           "effect": "heal:30;buff:冷静从容"
         },
         {
-          "id": "inv_xfxq_5",
+          "id": "inv_xfxq_21",
           "name": "三井住友私人银行无限黑卡",
           "count": 1,
           "type": "misc",
@@ -750,7 +1204,7 @@
       "format": "qingzhou_world_package",
       "version": "1.0",
       "engine": "qingzhou-rpg-v1",
-      "exported_at": "2026-11-10T17:50:55.125526+08:00",
+      "exported_at": "2026-11-10T18:10:31.406962+08:00",
       "author": "青舟现代都市工坊",
       "notes": "东京港区现代跨国财阀高管与幸福小区顶奢金丝笼大世界，涵盖母女组、闺蜜组、职场OL与社恐画师全景互动。"
     }

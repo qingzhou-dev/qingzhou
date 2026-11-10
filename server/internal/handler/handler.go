@@ -1337,7 +1337,7 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 		return
 	}
 
-	h.streamAction(c, world, req.Action, req.TargetNPC, req.MoveTo, false)
+	h.streamAction(c, world, req.Action, req.TargetNPC, req.MoveTo, req.Mode, false)
 }
 
 func (h *Handler) RegenerateWorldAction(c *gin.Context) {
@@ -1375,10 +1375,15 @@ func (h *Handler) RegenerateWorldAction(c *gin.Context) {
 		return
 	}
 
-	h.streamAction(c, world, lastUserMsg.Content, "", "", true)
+	mode := "player"
+	if strings.Contains(lastUserMsg.SpeakerName, "导演") || strings.HasPrefix(lastUserMsg.Content, "🎬") || strings.HasPrefix(lastUserMsg.Content, "【导演") {
+		mode = "director"
+	}
+
+	h.streamAction(c, world, lastUserMsg.Content, "", "", mode, true)
 }
 
-func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, targetNPC, moveTo string, isRegenerate bool) {
+func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, targetNPC, moveTo, mode string, isRegenerate bool) {
 	worldID := world.ID
 	settings, _ := h.store.GetSettings()
 
@@ -1386,6 +1391,8 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	if actionText == "" && moveTo != "" {
 		actionText = fmt.Sprintf("动身前往【%s】", moveTo)
 	}
+
+	isDirector := mode == "director" || strings.HasPrefix(actionText, "🎬") || strings.HasPrefix(actionText, "【导演") || strings.HasPrefix(actionText, "[导演]")
 
 	// 1. Resolve Target NPC from @Name if present in user action
 	if targetNPC == "" {
@@ -1395,28 +1402,36 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 		}
 	}
 
-	// 2. Resolve Movement Intent deterministically from natural action text or explicit moveTo
-	destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, moveTo)
-	if isMove && destLoc != "" {
-		moveTo = destLoc
-		world.CurrentLocation = destLoc
-		_ = h.store.SaveWorld(world)
-	}
+	// 2. Resolve Movement Intent deterministically from natural action text or explicit moveTo (only in player mode)
+	var hasTool bool
+	var toolRes *service.ToolResult
+	if !isDirector {
+		destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, moveTo)
+		if isMove && destLoc != "" {
+			moveTo = destLoc
+			world.CurrentLocation = destLoc
+			_ = h.store.SaveWorld(world)
+		}
 
-	// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
-	h.toolEngine.EnsureStructuredInventory(world)
-	toolRes, hasTool := h.toolEngine.ParseAndExecuteNaturalIntent(world, actionText)
-	if hasTool {
-		_ = h.store.SaveWorld(world)
+		// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
+		h.toolEngine.EnsureStructuredInventory(world)
+		toolRes, hasTool = h.toolEngine.ParseAndExecuteNaturalIntent(world, actionText)
+		if hasTool {
+			_ = h.store.SaveWorld(world)
+		}
 	}
 
 	// Save user message only if this is a fresh new action (not regenerate)
 	if !isRegenerate {
+		speakerName := world.Player.Name
+		if isDirector {
+			speakerName = "🎬 导演分镜"
+		}
 		userMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       worldID,
 			Role:          "user",
-			SpeakerName:   world.Player.Name,
+			SpeakerName:   speakerName,
 			SpeakerAvatar: "",
 			Content:       actionText,
 			Location:      world.CurrentLocation,
@@ -1428,12 +1443,12 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 
 	// Inject deterministic execution receipt into prompt if a tool was executed
 	promptAction := actionText
-	if hasTool && toolRes != nil {
+	if !isDirector && hasTool && toolRes != nil {
 		promptAction = fmt.Sprintf("%s\n\n%s", actionText, toolRes.Message)
 	}
 
 	history, _ := h.store.ListWorldMessages(worldID)
-	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, targetNPC, moveTo)
+	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, targetNPC, moveTo, mode)
 
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")

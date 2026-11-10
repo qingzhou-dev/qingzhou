@@ -186,6 +186,7 @@ type WorldActionRequest struct {
 	Action    string `json:"action"`
 	TargetNPC string `json:"target_npc,omitempty"`
 	MoveTo    string `json:"move_to,omitempty"`
+	Mode      string `json:"mode,omitempty"`
 }
 
 // Settings represents system LLM & user persona configurations

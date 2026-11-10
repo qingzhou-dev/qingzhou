@@ -95,7 +95,7 @@ async function handleBackToHall() {
 // ================= Open World Action Handlers =================
 const generationError = ref<string | null>(null)
 
-async function handleWorldAction(payload: { action: string; target_npc?: string; move_to?: string }) {
+async function handleWorldAction(payload: { action: string; target_npc?: string; move_to?: string; mode?: 'player' | 'director' }) {
   if (isWorldGenerating.value || !activeWorld.value) return
 
   isWorldGenerating.value = true
@@ -103,16 +103,19 @@ async function handleWorldAction(payload: { action: string; target_npc?: string;
   lastNpcDelta.value = null
   worldAbortController.value = new AbortController()
 
+  const isDirector = payload.mode === 'director' || payload.action.startsWith('🎬') || payload.action.startsWith('【导演')
+
   // Optimistic user action message
   const optimisticMsg: WorldMessage = {
     id: 'temp_user_' + Date.now(),
     world_id: activeWorld.value.id,
     role: 'user',
-    speaker_name: activeWorld.value.player.name,
+    speaker_name: isDirector ? '🎬 导演分镜' : activeWorld.value.player.name,
     speaker_avatar: '',
     content: payload.action,
     location: activeWorld.value.current_location,
     choices: [],
+    mode: isDirector ? 'director' : 'player',
     created_at: new Date().toISOString(),
   }
   worldMessages.value.push(optimisticMsg)

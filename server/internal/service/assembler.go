@@ -224,6 +224,7 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 	newAction string,
 	targetNPC string,
 	moveTo string,
+	mode string,
 ) []LLMMessage {
 	var messages []LLMMessage
 
@@ -424,6 +425,9 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			role = "user"
 		}
 		content := m.Content
+		if m.Role == "user" && (strings.Contains(m.SpeakerName, "导演") || strings.HasPrefix(m.Content, "🎬") || strings.HasPrefix(m.Content, "【导演")) {
+			content = fmt.Sprintf("【🎬 导演全局分镜调度指令】: %s", strings.TrimPrefix(m.Content, "🎬"))
+		}
 		if m.Location != "" && m.Location != lastLoc {
 			lastLoc = m.Location
 			content = fmt.Sprintf("【地点转场至：%s】\n%s", m.Location, content)
@@ -434,21 +438,40 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		})
 	}
 
+	isDirectorMode := mode == "director" || strings.HasPrefix(newAction, "🎬") || strings.HasPrefix(newAction, "【导演") || strings.HasPrefix(newAction, "[导演]")
+
 	var actBuilder strings.Builder
-	if moveTo != "" {
-		actBuilder.WriteString(fmt.Sprintf("【重大事件：玩家动身前往并抵达新区域【%s】】（请重点描写穿过途中景致、步入【%s】的生动过程，新地点的陈设与氛围，以及该地点在场人物的反应）\n", moveTo, moveTo))
+	if isDirectorMode {
+		actBuilder.WriteString("🎬【最高导演 / 创作者剧场全局调度指令（全知上帝视点推演）】:\n")
+		actBuilder.WriteString(fmt.Sprintf("【导演指定剧情走向与镜头调度】: %s\n", newAction))
+		if targetNPC != "" {
+			actBuilder.WriteString(fmt.Sprintf("【本分镜核心特写角色】: %s\n", targetNPC))
+		}
+		if moveTo != "" {
+			actBuilder.WriteString(fmt.Sprintf("【分镜机位转移至场景】: %s\n", moveTo))
+		}
+		actBuilder.WriteString("\n【DM执裁与导演剧场推演规则】:\n" +
+			"1. ⚠️【剧本创作者与全知视角】：玩家此刻是【剧本创作者/最高导演】，并非以主角的第一人称行动！严禁强制把导演指令硬套在主角口中或强制主角做该动作！\n" +
+			"2. ⚠️【配角私下情境演绎（满足用户观摩配角对谈的需求）】：根据导演设定的情景，将镜头对准相关配角，细腻推演他们私下、幕后、在主角不在视野中心时的真实交流、神态心理、密谋、争论或日常动向！\n" +
+			"3. 电影感分镜排版：小节请以清晰的导演分镜标题起头，例如【分镜 · 密室私语】、【幕后暗涌 · 庭院夜谈】、【突发转折】等，生动刻画配角之间的对手戏与台词！\n" +
+			"4. 双轨后续建议：在 <choices> 标签中提供 3~4 个具体的后续推进选项，既可包含【主角此时介入/撞破/选择的行动】（如：推门而入当面对质 / 屏息静气继续听下去），也可包含【后续导演机位调度】（如：镜头转向正厅 / 安排另一名配角意外现身）。\n" +
+			"5. 心理与状态更新：若配角私下交流导致心境、信任、好感等发生变化，在末尾附带 <state_update>{...}</state_update>。")
+	} else {
+		if moveTo != "" {
+			actBuilder.WriteString(fmt.Sprintf("【重大事件：玩家动身前往并抵达新区域【%s】】（请重点描写穿过途中景致、步入【%s】的生动过程，新地点的陈设与氛围，以及该地点在场人物的反应）\n", moveTo, moveTo))
+		}
+		if targetNPC != "" {
+			actBuilder.WriteString(fmt.Sprintf("【当前重点交互目标角色: %s】\n", targetNPC))
+		}
+		if newAction != "" {
+			actBuilder.WriteString(fmt.Sprintf("【玩家在此刻的行动意图与言论】: %s\n", newAction))
+		}
+		actBuilder.WriteString("\n【DM执裁与行动推进要求】:\n" +
+			"1. 叙事正文：首先以第二人称（“你……”）生动推演玩家言行举止；若在场有多名配角，请重点细腻描写配角彼此之间的眼神交流、私下搀扶或互相对话，绝非单向机械应答玩家！\n" +
+			"2. 幕后暗涌与不在场推演：若玩家在旁静听、退避帘外或暂时离去，或在一轮交锋后，请加入【隔帘私语 · 配角对谈】或【幕后暗涌 · 离场推演】，生动推演配角在主角不在视野中心时的真实心声与私密商谈。\n" +
+			"3. 紧扣局势的全新行动建议（⚠️ 必须输出！严禁遗漏！）：在叙事正文完全结束后，必须紧扣当前话题演变，提供 3~4 个具体的后续行动建议，包裹在 <choices> 标签中，其中必须包含至少1项观摩配角交流或暗中静观的切角选项（例如：退至帘后静听二人商议 / 离开房间留意屋内私语动向）。\n" +
+			"4. 状态变更：若触发角色心理量化变动、地点移动或物品金币变动，在末尾附带 <state_update>{...}</state_update>。注意：普通日常对话变动幅度克制在 ±1~±3 点，高信任/高好感(>=70)下严禁随意扣减！")
 	}
-	if targetNPC != "" {
-		actBuilder.WriteString(fmt.Sprintf("【当前重点交互目标角色: %s】\n", targetNPC))
-	}
-	if newAction != "" {
-		actBuilder.WriteString(fmt.Sprintf("【玩家在此刻的行动意图与言论】: %s\n", newAction))
-	}
-	actBuilder.WriteString("\n【DM执裁与行动推进要求】:\n" +
-		"1. 叙事正文：首先以第二人称（“你……”）生动推演玩家言行举止；若在场有多名配角，请重点细腻描写配角彼此之间的眼神交流、私下搀扶或互相对话，绝非单向机械应答玩家！\n" +
-		"2. 幕后暗涌与不在场推演：若玩家在旁静听、退避帘外或暂时离去，或在一轮交锋后，请加入【隔帘私语 · 配角对谈】或【幕后暗涌 · 离场推演】，生动推演配角在主角不在视野中心时的真实心声与私密商谈。\n" +
-		"3. 紧扣局势的全新行动建议（⚠️ 必须输出！严禁遗漏！）：在叙事正文完全结束后，必须紧扣当前话题演变，提供 3~4 个具体的后续行动建议，包裹在 <choices> 标签中，其中必须包含至少1项观摩配角交流或暗中静观的切角选项（例如：退至帘后静听二人商议 / 离开房间留意屋内私语动向）。\n" +
-		"4. 状态变更：若触发角色心理量化变动、地点移动或物品金币变动，在末尾附带 <state_update>{...}</state_update>。注意：普通日常对话变动幅度克制在 ±1~±3 点，高信任/高好感(>=70)下严禁随意扣减！")
 
 	if actBuilder.Len() > 0 {
 		messages = append(messages, LLMMessage{

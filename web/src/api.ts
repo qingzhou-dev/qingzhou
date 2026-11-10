@@ -255,7 +255,7 @@ export async function resetWorld(worldId: string): Promise<void> {
 
 export async function streamWorldAction(
   worldId: string,
-  payload: { action: string; target_npc?: string; move_to?: string },
+  payload: { action: string; target_npc?: string; move_to?: string; mode?: 'player' | 'director' },
   callbacks: {
     onDelta: (delta: string) => void
     onDone: (data: { message: WorldMessage; world: World; npc_delta?: NPCDelta }) => void

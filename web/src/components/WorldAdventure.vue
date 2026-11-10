@@ -44,7 +44,8 @@ import {
   HeartHandshake,
   Download,
   Cpu,
-  MoreVertical
+  MoreVertical,
+  Clapperboard
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -58,7 +59,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'back-to-hall'): void
-  (e: 'take-action', payload: { action: string; target_npc?: string; move_to?: string }): void
+  (e: 'take-action', payload: { action: string; target_npc?: string; move_to?: string; mode?: 'player' | 'director' }): void
   (e: 'regenerate'): void
   (e: 'reset-world'): void
   (e: 'open-settings'): void
@@ -69,8 +70,25 @@ const emit = defineEmits<{
 }>()
 
 const inputAction = ref('')
+const interactionMode = ref<'player' | 'director'>('player')
 const selectedNPC = ref<string>('')
 const messagesContainer = ref<HTMLDivElement | null>(null)
+
+function isDirectorAction(text: string | null | undefined): boolean {
+  if (!text) return false
+  return (
+    text.startsWith('🎬') ||
+    text.startsWith('【导演') ||
+    text.startsWith('[导演]') ||
+    text.includes('导演指令') ||
+    text.includes('导演分镜') ||
+    text.includes('导演调度')
+  )
+}
+
+function isDirectorMsg(msg: WorldMessage): boolean {
+  return msg.mode === 'director' || msg.speaker_name?.includes('导演') || isDirectorAction(msg.content)
+}
 
 // Deterministic Tool Modals State
 const activeToolModal = ref<'backpack' | 'shop' | 'bank' | null>(null)
@@ -507,6 +525,15 @@ function handleSend() {
   const text = inputAction.value.trim()
   if (!text || props.isGenerating) return
 
+  if (interactionMode.value === 'director') {
+    emit('take-action', {
+      action: text.startsWith('🎬') ? text : `🎬 导演指令：${text}`,
+      mode: 'director',
+    })
+    inputAction.value = ''
+    return
+  }
+
   // 1. Target NPC extraction: from @NPC name or selectedNPC
   let targetNPC = selectedNPC.value
   const atMatch = text.match(/@([^\s，,：:!！?？]+)/)
@@ -531,8 +558,17 @@ function handleSend() {
     action: text,
     target_npc: targetNPC,
     move_to: moveTo,
+    mode: 'player',
   })
   inputAction.value = ''
+}
+
+function handleDirectorPreset(template: string) {
+  if (props.isGenerating) return
+  emit('take-action', {
+    action: template.startsWith('🎬') ? template : `🎬 导演指令：${template}`,
+    mode: 'director',
+  })
 }
 
 function handleChooseChoice(choice: string) {
@@ -550,9 +586,12 @@ function handleChooseChoice(choice: string) {
     }
   }
 
+  const isDirector = isDirectorAction(choice)
+
   emit('take-action', {
     action: choice,
     move_to: moveTo,
+    mode: isDirector ? 'director' : 'player',
   })
 }
 
@@ -926,6 +965,33 @@ function formatNarrative(text: string): string {
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/70 border border-purple-500/40 text-purple-200 text-xs font-semibold my-2.5 shadow-sm">
           <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
           <span>${escapeHtml(sec)}</span>
+        </div>
+      `)
+      continue
+    }
+
+    // Director Cutscene & camera switch banner e.g. 【分镜 · 密室私语】 / 【镜头切换】 / 【导演分镜】
+    if (
+      sec.startsWith('【分镜') ||
+      sec.startsWith('【镜头') ||
+      sec.startsWith('【导演') ||
+      sec.startsWith('【调度') ||
+      sec.startsWith('【私密')
+    ) {
+      renderedBlocks.push(`
+        <div class="my-5 p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-amber-950/80 via-yellow-950/60 to-slate-950/90 border border-amber-500/40 shadow-xl shadow-amber-950/30 flex items-center justify-between">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-7 h-7 rounded-xl bg-amber-900/60 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-md">
+              <span class="text-sm">🎬</span>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-100">
+                ${escapeHtml(sec)}
+              </div>
+              <div class="text-[10px] text-amber-300/80 mt-0.5">导演分镜机位 · 上帝视点私下演绎与运镜推演</div>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-700/50 text-amber-200 font-mono shadow-inner">导演分镜</span>
         </div>
       `)
       continue
@@ -1681,16 +1747,28 @@ function handleExportWorld() {
                 </div>
               </div>
 
-              <!-- Origin Action Callout: 你的行动抉择与表达 -->
+              <!-- Origin Action Callout: 你的行动抉择或导演分镜指令 -->
               <div
                 v-if="getUserActionForDM(idx)"
-                class="p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-[#12162a]/70 border border-purple-500/30 shadow-md space-y-1.5"
+                :class="isDirectorAction(getUserActionForDM(idx)!)
+                  ? 'bg-gradient-to-r from-amber-950/60 via-yellow-950/50 to-[#1e1710]/70 border-amber-500/40'
+                  : 'bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-[#12162a]/70 border-purple-500/30'"
+                class="p-3.5 md:p-4 rounded-2xl border shadow-md space-y-1.5"
               >
-                <div class="flex items-center space-x-2 text-[11px] font-bold text-purple-300">
-                  <Footprints class="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                  <span>本轮推演所承接的你的行动与表达:</span>
+                <div
+                  :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-300' : 'text-purple-300'"
+                  class="flex items-center space-x-2 text-[11px] font-bold"
+                >
+                  <component
+                    :is="isDirectorAction(getUserActionForDM(idx)!) ? Clapperboard : Footprints"
+                    class="w-3.5 h-3.5 shrink-0"
+                  />
+                  <span>{{ isDirectorAction(getUserActionForDM(idx)!) ? '本轮推演所承接的导演分镜调度指令:' : '本轮推演所承接的你的行动与表达:' }}</span>
                 </div>
-                <div class="text-[13px] md:text-sm font-medium text-purple-100 pl-3 border-l-2 border-purple-400/70 leading-relaxed tracking-wide select-text">
+                <div
+                  :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-100 border-amber-400/70' : 'text-purple-100 border-purple-400/70'"
+                  class="text-[13px] md:text-sm font-medium pl-3 border-l-2 leading-relaxed tracking-wide select-text"
+                >
                   “{{ getUserActionForDM(idx) }}”
                 </div>
               </div>
@@ -1741,17 +1819,38 @@ function handleExportWorld() {
               </div>
             </div>
 
-            <!-- Player Action Card -->
+            <!-- User Message Card: Player Action or Director Directive -->
             <div
               v-else
               class="flex justify-end"
             >
-              <div class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-purple-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5">
+              <!-- Case A: Director Directive Slate Card -->
+              <div
+                v-if="isDirectorMsg(msg)"
+                class="max-w-xl w-full rounded-2xl p-4 md:p-5 bg-gradient-to-r from-amber-950/80 via-yellow-950/60 to-slate-950/90 border border-amber-500/50 text-white shadow-xl shadow-amber-950/30 space-y-2"
+              >
+                <div class="flex items-center justify-between gap-2 border-b border-amber-600/30 pb-2 text-xs font-bold text-amber-300">
+                  <div class="flex items-center gap-1.5">
+                    <Clapperboard class="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>🎬 导演场面调度与分镜指令</span>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-700/50 font-mono">上帝全知视角</span>
+                </div>
+                <div class="text-sm md:text-[15px] font-medium leading-relaxed tracking-wide text-amber-50/90 select-text">
+                  {{ msg.content }}
+                </div>
+              </div>
+
+              <!-- Case B: Protagonist Player Action Card -->
+              <div
+                v-else
+                class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-purple-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5"
+              >
                 <div class="text-[11px] font-semibold text-purple-200 flex items-center gap-1.5">
                   <Footprints class="w-3 h-3" />
                   <span>你的行动抉择与表达:</span>
                 </div>
-                <div class="text-sm md:text-[15px] font-medium leading-relaxed tracking-wide">
+                <div class="text-sm md:text-[15px] font-medium leading-relaxed tracking-wide select-text">
                   {{ msg.content }}
                 </div>
               </div>
@@ -1821,16 +1920,112 @@ function handleExportWorld() {
               </div>
             </div>
 
+            <!-- Interactive Mode Toggle: 主角扮演 vs 上帝导演模式 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pl-0.5">
+              <div class="inline-flex p-1 rounded-2xl bg-[#131623] border border-gray-800 shadow-inner">
+                <button
+                  type="button"
+                  @click="interactionMode = 'player'"
+                  :class="interactionMode === 'player'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md font-bold'
+                    : 'text-gray-400 hover:text-gray-200'"
+                  class="px-3 py-1 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+                  title="以主角身份行动与对话"
+                >
+                  <span>🎭 主角扮演</span>
+                </button>
+                <button
+                  type="button"
+                  @click="interactionMode = 'director'"
+                  :class="interactionMode === 'director'
+                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md font-bold ring-1 ring-amber-400/50'
+                    : 'text-gray-400 hover:text-amber-300'"
+                  class="px-3 py-1 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+                  title="切换为上帝视角的剧本导演，调度运镜、控制配角私下会面与突发事件"
+                >
+                  <Clapperboard class="w-3.5 h-3.5 text-amber-200" />
+                  <span>🎬 导演模式</span>
+                  <span class="text-[9px] px-1.5 py-0.2 rounded-full bg-black/30 font-normal">调度剧情</span>
+                </button>
+              </div>
+
+              <!-- Mode description hint -->
+              <div class="text-[11px] text-gray-400 flex items-center gap-1">
+                <span v-if="interactionMode === 'player'" class="text-purple-300/80">
+                  以【{{ world.player?.name || '主角' }}】第一视角互动
+                </span>
+                <span v-else class="text-amber-300/90 flex items-center gap-1">
+                  <Sparkles class="w-3 h-3 text-amber-400" />
+                  <span>上帝视点 · 调度配角私下对谈与运镜</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Director Quick Preset Chips (Visible only when in Director mode) -->
+            <div
+              v-if="interactionMode === 'director' && !isGenerating"
+              class="flex flex-wrap items-center gap-1.5 p-2.5 rounded-2xl bg-amber-950/20 border border-amber-600/30 text-xs shadow-inner"
+            >
+              <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1 pl-1 shrink-0">
+                <Clapperboard class="w-3 h-3 text-amber-400" /> 快捷分镜模板:
+              </span>
+              <button
+                type="button"
+                @click="handleDirectorPreset('镜头切到无人角落，推演在场配角之间褪去防备后的私下对谈与深层心声')"
+                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+              >
+                🎬 配角私下对谈
+              </button>
+              <button
+                type="button"
+                @click="handleDirectorPreset('镜头切入密室/走廊，推演配角暗中如何密谋接下来的动向与机密')"
+                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+              >
+                🎬 密谋私语
+              </button>
+              <button
+                type="button"
+                @click="handleDirectorPreset('镜头对准配角的微表情与神色变幻，展现其内心深处的矛盾与暗中算计')"
+                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+              >
+                🎬 心理独白特写
+              </button>
+              <button
+                type="button"
+                @click="handleDirectorPreset('安排突发意外变故打破平静（如外界异响/突传急报/不速之客现身），推演众人反应')"
+                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+              >
+                🎬 突发情节点
+              </button>
+            </div>
+
             <!-- Free-form Action Input Bar -->
             <div class="flex items-center space-x-2">
-              <div class="flex-1 bg-[#151825] border border-gray-800 focus-within:border-purple-500 rounded-2xl px-4 py-2 flex items-center space-x-2 shadow-inner">
+              <div
+                :class="interactionMode === 'director'
+                  ? 'bg-[#181512] border-amber-500/50 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-500/30'
+                  : 'bg-[#151825] border-gray-800 focus-within:border-purple-500'"
+                class="flex-1 border rounded-2xl px-4 py-2 flex items-center space-x-2 shadow-inner transition-all"
+              >
+                <!-- Leading badge for director mode -->
+                <div
+                  v-if="interactionMode === 'director'"
+                  class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold flex items-center gap-1 shadow-sm"
+                >
+                  <Clapperboard class="w-3 h-3 text-amber-400" />
+                  <span>导演指令</span>
+                </div>
+
                 <input
                   v-model="inputAction"
                   @keydown.enter="handleSend"
                   type="text"
                   :disabled="isGenerating"
-                  placeholder="描述行动或对话，亦可输入'退至帘后静听二人商议'、'转身离去听背后私语'等 (支持 @NPC)..."
-                  class="flex-1 bg-transparent text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                  :placeholder="interactionMode === 'director'
+                    ? '🎬 设定剧情走向：如【镜头切到隔壁，推演配角密谈】、【安排突发变故】、【让配角因猜忌起冲突】...'
+                    : '描述行动或对话，亦可输入\'退至帘后静听二人商议\'、\'转身离去听背后私语\'等 (支持 @NPC)...'"
+                  :class="interactionMode === 'director' ? 'text-amber-100 placeholder-amber-400/40' : 'text-gray-100 placeholder-gray-500'"
+                  class="flex-1 bg-transparent text-sm focus:outline-none"
                 />
               </div>
 
@@ -1856,16 +2051,19 @@ function handleExportWorld() {
                 <span class="hidden sm:inline">重新生成</span>
               </button>
 
-              <!-- Send Action Button -->
+              <!-- Send Action / Direct Button -->
               <button
                 v-if="!isGenerating"
                 @click="handleSend"
                 :disabled="!inputAction.trim()"
-                class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-900/40 transition-all"
-                title="执行该行动"
+                :class="interactionMode === 'director'
+                  ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-900/40'
+                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-900/40'"
+                class="px-4 sm:px-5 py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all"
+                :title="interactionMode === 'director' ? '下达导演调度分镜' : '执行主角行动'"
               >
-                <Send class="w-4 h-4" />
-                <span>推进行动</span>
+                <component :is="interactionMode === 'director' ? Clapperboard : Send" class="w-3.5 h-3.5" />
+                <span>{{ interactionMode === 'director' ? '调度分镜' : '推进行动' }}</span>
               </button>
             </div>
           </div>

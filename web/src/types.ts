@@ -148,6 +148,7 @@ export interface WorldMessage {
   content: string
   location: string
   choices: string[]
+  mode?: 'player' | 'director'
   created_at: string
 }
 

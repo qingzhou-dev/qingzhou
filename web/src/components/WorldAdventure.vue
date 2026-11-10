@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch, onMounted } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import type { World, WorldMessage, Settings, InventoryItem, ShopItem, CharacterMetrics, NPCDelta } from '../types'
 import * as api from '../api'
 import {
@@ -45,7 +45,8 @@ import {
   Download,
   Cpu,
   MoreVertical,
-  Clapperboard
+  Clapperboard,
+  ChevronDown
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -73,6 +74,14 @@ const inputAction = ref('')
 const interactionMode = ref<'player' | 'director'>('player')
 const selectedNPC = ref<string>('')
 const messagesContainer = ref<HTMLDivElement | null>(null)
+const isMobile = ref(false)
+const showChoices = ref(false)
+
+function updateMobileState() {
+  if (typeof window !== 'undefined') {
+    isMobile.value = window.innerWidth < 768
+  }
+}
 
 function isDirectorAction(text: string | null | undefined): boolean {
   if (!text) return false
@@ -497,6 +506,11 @@ const availableModels = ref<string[]>([])
 
 onMounted(() => {
   scrollToBottom()
+  updateMobileState()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', updateMobileState)
+    showChoices.value = window.innerWidth >= 768
+  }
   const cached = localStorage.getItem('qingzhou_available_models')
   if (cached) {
     try {
@@ -505,6 +519,12 @@ onMounted(() => {
         availableModels.value = parsed
       }
     } catch (e) {}
+  }
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateMobileState)
   }
 })
 
@@ -573,6 +593,9 @@ function handleDirectorPreset(template: string) {
 
 function handleChooseChoice(choice: string) {
   if (props.isGenerating) return
+  if (isMobile.value) {
+    showChoices.value = false
+  }
 
   let moveTo: string | undefined = undefined
   const moveMatch = choice.match(/(?:前往|动身前往|去往|赶往|移动到|移步至|步入|回|转入|来到|走入|走到|去)【?([^】\s，,。！？!]+)】?/)
@@ -1702,7 +1725,7 @@ function handleExportWorld() {
         <!-- Messages Narrative Scroll -->
         <div
           ref="messagesContainer"
-          class="flex-1 overflow-y-auto px-4 md:px-8 pt-6 pb-36 space-y-6 select-text scroll-smooth"
+          class="flex-1 overflow-y-auto px-3 sm:px-6 md:px-8 pt-3 sm:pt-6 pb-24 sm:pb-36 space-y-4 sm:space-y-6 select-text scroll-smooth"
         >
           <!-- Message Turns -->
           <div
@@ -1889,131 +1912,166 @@ function handleExportWorld() {
         </div>
 
         <!-- Bottom Action Dock -->
-        <div class="p-4 bg-[#0e111a]/95 border-t border-gray-800/90 backdrop-blur-md">
-          <div class="max-w-3xl mx-auto space-y-3">
-            <!-- Contextual DM Action Suggestions (Choices) -->
-            <div v-if="latestChoices.length > 0 && !isGenerating" class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2 pl-1">
-                <span class="text-[11px] font-semibold text-purple-300 flex items-center gap-1">
-                  <HelpCircle class="w-3.5 h-3.5 text-purple-400" /> 当前情境行动建议 (点击直接执行):
-                </span>
-                <button
-                  @click="handleBystanderObserve"
-                  type="button"
-                  class="text-[11px] px-2.5 py-1 rounded-xl bg-violet-950/80 hover:bg-violet-900 border border-violet-600/50 hover:border-violet-400 text-violet-200 hover:text-white flex items-center gap-1 transition-all shadow-sm shrink-0"
-                  title="退避一旁/帘后，观摩在场配角之间的私下对谈与微表情"
-                >
-                  <Eye class="w-3.5 h-3.5 text-violet-400" />
-                  <span>旁观配角私语</span>
-                </button>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="(choice, cIdx) in latestChoices"
-                  :key="cIdx"
-                  @click="handleChooseChoice(choice)"
-                  class="px-3 py-1.5 rounded-xl bg-[#171b29] hover:bg-purple-900/60 border border-gray-800 hover:border-purple-500/50 text-xs text-gray-200 hover:text-white transition-all text-left shadow-sm flex items-center gap-1.5 group"
-                >
-                  <span class="text-purple-400 font-bold group-hover:scale-110 transition-transform">▸</span>
-                  <span>{{ choice }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Interactive Mode Toggle: 主角扮演 vs 上帝导演模式 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pl-0.5">
-              <div class="inline-flex p-1 rounded-2xl bg-[#131623] border border-gray-800 shadow-inner">
+        <div class="p-2 sm:p-4 bg-[#0e111a]/95 border-t border-gray-800/90 backdrop-blur-md">
+          <div class="max-w-3xl mx-auto space-y-2 sm:space-y-2.5">
+            <!-- Compact Single-Line Control Toolbar -->
+            <div class="flex items-center justify-between gap-1.5 px-0.5">
+              <!-- Left: Mode Toggle Pill -->
+              <div class="inline-flex p-0.5 rounded-xl bg-[#131623] border border-gray-800/90 shadow-inner shrink-0">
                 <button
                   type="button"
                   @click="interactionMode = 'player'"
                   :class="interactionMode === 'player'
-                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md font-bold'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow font-bold'
                     : 'text-gray-400 hover:text-gray-200'"
-                  class="px-3 py-1 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+                  class="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 transition-all"
                   title="以主角身份行动与对话"
                 >
-                  <span>🎭 主角扮演</span>
+                  <span>🎭 扮演</span>
                 </button>
                 <button
                   type="button"
                   @click="interactionMode = 'director'"
                   :class="interactionMode === 'director'
-                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md font-bold ring-1 ring-amber-400/50'
+                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow font-bold ring-1 ring-amber-400/50'
                     : 'text-gray-400 hover:text-amber-300'"
-                  class="px-3 py-1 rounded-xl text-xs flex items-center gap-1.5 transition-all"
+                  class="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 transition-all"
                   title="切换为上帝视角的剧本导演，调度运镜、控制配角私下会面与突发事件"
                 >
-                  <Clapperboard class="w-3.5 h-3.5 text-amber-200" />
-                  <span>🎬 导演模式</span>
-                  <span class="text-[9px] px-1.5 py-0.2 rounded-full bg-black/30 font-normal">调度剧情</span>
+                  <Clapperboard class="w-3 h-3 text-amber-200" />
+                  <span>🎬 导演</span>
                 </button>
               </div>
 
-              <!-- Mode description hint -->
-              <div class="text-[11px] text-gray-400 flex items-center gap-1">
-                <span v-if="interactionMode === 'player'" class="text-purple-300/80">
-                  以【{{ world.player?.name || '主角' }}】第一视角互动
-                </span>
-                <span v-else class="text-amber-300/90 flex items-center gap-1">
-                  <Sparkles class="w-3 h-3 text-amber-400" />
-                  <span>上帝视点 · 调度配角私下对谈与运镜</span>
-                </span>
+              <!-- Right: Suggestions Drawer Toggle & Quick Observe -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Action Suggestions Expand/Collapse Toggle -->
+                <button
+                  v-if="latestChoices.length > 0 && !isGenerating"
+                  type="button"
+                  @click="showChoices = !showChoices"
+                  :class="showChoices
+                    ? 'bg-purple-900/60 text-purple-200 border-purple-500/60 shadow-purple-950/40'
+                    : 'bg-[#151928] text-gray-300 hover:text-white border-gray-800'"
+                  class="px-2.5 py-1 rounded-xl border text-xs flex items-center gap-1.5 transition-all shadow-sm font-medium"
+                  title="展开/收起情境行动建议"
+                >
+                  <HelpCircle class="w-3.5 h-3.5 text-purple-400" />
+                  <span>建议 ({{ latestChoices.length }})</span>
+                  <ChevronDown
+                    class="w-3 h-3 text-purple-400 transition-transform duration-200"
+                    :class="{ 'rotate-180': showChoices }"
+                  />
+                </button>
+
+                <!-- Bystander Observe Button -->
+                <button
+                  @click="handleBystanderObserve"
+                  type="button"
+                  class="px-2.5 py-1 rounded-xl bg-violet-950/70 hover:bg-violet-900 border border-violet-700/50 hover:border-violet-400 text-violet-200 hover:text-white text-xs flex items-center gap-1 transition-all shadow-sm shrink-0"
+                  title="退避帘后，观摩在场配角私下对谈"
+                >
+                  <Eye class="w-3.5 h-3.5 text-violet-400" />
+                  <span class="hidden xs:inline">旁观私语</span>
+                  <span class="xs:hidden">旁观</span>
+                </button>
               </div>
             </div>
 
-            <!-- Director Quick Preset Chips (Visible only when in Director mode) -->
+            <!-- Expandable Action Suggestions Drawer (Collapsible on mobile so it doesn't crowd out narrative) -->
+            <transition
+              enter-active-class="transition-all duration-200 ease-out"
+              enter-from-class="opacity-0 -translate-y-2 scale-98 max-h-0"
+              enter-to-class="opacity-100 translate-y-0 scale-100 max-h-64"
+              leave-active-class="transition-all duration-150 ease-in"
+              leave-from-class="opacity-100 translate-y-0 scale-100 max-h-64"
+              leave-to-class="opacity-0 -translate-y-2 scale-98 max-h-0"
+            >
+              <div
+                v-if="showChoices && latestChoices.length > 0 && !isGenerating"
+                class="p-2 sm:p-2.5 rounded-2xl bg-[#121522]/95 border border-purple-500/30 shadow-xl backdrop-blur-md space-y-1.5"
+              >
+                <div class="flex items-center justify-between text-[11px] text-purple-300 font-semibold px-1 pb-1 border-b border-purple-900/30">
+                  <span class="flex items-center gap-1">
+                    <Sparkles class="w-3 h-3 text-purple-400" /> 当前情境行动建议 (点击直接执行):
+                  </span>
+                  <button
+                    @click="showChoices = false"
+                    class="text-[10px] text-gray-400 hover:text-gray-200 px-1 py-0.5 rounded hover:bg-gray-800"
+                  >
+                    收起 ✕
+                  </button>
+                </div>
+                <div class="max-h-44 sm:max-h-56 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin">
+                  <button
+                    v-for="(choice, cIdx) in latestChoices"
+                    :key="cIdx"
+                    @click="handleChooseChoice(choice)"
+                    class="w-full text-left px-3 py-1.5 sm:py-2 rounded-xl bg-[#171b29] hover:bg-purple-900/60 border border-gray-800 hover:border-purple-500/50 text-xs text-gray-200 hover:text-white transition-all shadow-sm flex items-center justify-between gap-2 group"
+                  >
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-purple-400 font-bold group-hover:scale-110 transition-transform shrink-0">▸</span>
+                      <span class="leading-relaxed truncate sm:whitespace-normal">{{ choice }}</span>
+                    </div>
+                    <span class="text-[10px] text-purple-400/70 group-hover:text-purple-300 shrink-0 font-mono">执行</span>
+                  </button>
+                </div>
+              </div>
+            </transition>
+
+            <!-- Director Quick Preset Chips (Horizontal Swipe Ribbon in Director Mode) -->
             <div
               v-if="interactionMode === 'director' && !isGenerating"
-              class="flex flex-wrap items-center gap-1.5 p-2.5 rounded-2xl bg-amber-950/20 border border-amber-600/30 text-xs shadow-inner"
+              class="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 px-1 rounded-xl bg-amber-950/20 border border-amber-600/30 text-xs shadow-inner"
             >
-              <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1 pl-1 shrink-0">
-                <Clapperboard class="w-3 h-3 text-amber-400" /> 快捷分镜模板:
+              <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1 shrink-0 pl-1">
+                <Clapperboard class="w-3 h-3 text-amber-400" /> 分镜:
               </span>
               <button
                 type="button"
                 @click="handleDirectorPreset('镜头切到无人角落，推演在场配角之间褪去防备后的私下对谈与深层心声')"
-                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+                class="px-2.5 py-1 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px] shrink-0 whitespace-nowrap"
               >
                 🎬 配角私下对谈
               </button>
               <button
                 type="button"
                 @click="handleDirectorPreset('镜头切入密室/走廊，推演配角暗中如何密谋接下来的动向与机密')"
-                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+                class="px-2.5 py-1 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px] shrink-0 whitespace-nowrap"
               >
                 🎬 密谋私语
               </button>
               <button
                 type="button"
                 @click="handleDirectorPreset('镜头对准配角的微表情与神色变幻，展现其内心深处的矛盾与暗中算计')"
-                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+                class="px-2.5 py-1 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px] shrink-0 whitespace-nowrap"
               >
                 🎬 心理独白特写
               </button>
               <button
                 type="button"
                 @click="handleDirectorPreset('安排突发意外变故打破平静（如外界异响/突传急报/不速之客现身），推演众人反应')"
-                class="px-2.5 py-1 rounded-xl bg-amber-900/30 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px]"
+                class="px-2.5 py-1 rounded-lg bg-amber-900/40 hover:bg-amber-800/60 border border-amber-600/40 text-amber-200 hover:text-white transition-all text-[11px] shrink-0 whitespace-nowrap"
               >
                 🎬 突发情节点
               </button>
             </div>
 
             <!-- Free-form Action Input Bar -->
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1.5 sm:space-x-2">
               <div
                 :class="interactionMode === 'director'
                   ? 'bg-[#181512] border-amber-500/50 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-500/30'
                   : 'bg-[#151825] border-gray-800 focus-within:border-purple-500'"
-                class="flex-1 border rounded-2xl px-4 py-2 flex items-center space-x-2 shadow-inner transition-all"
+                class="flex-1 border rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center space-x-2 shadow-inner transition-all"
               >
                 <!-- Leading badge for director mode -->
                 <div
                   v-if="interactionMode === 'director'"
-                  class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold flex items-center gap-1 shadow-sm"
+                  class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] sm:text-[11px] font-bold flex items-center gap-1 shadow-sm"
                 >
                   <Clapperboard class="w-3 h-3 text-amber-400" />
-                  <span>导演指令</span>
+                  <span class="hidden xs:inline">导演</span>
                 </div>
 
                 <input
@@ -2022,10 +2080,10 @@ function handleExportWorld() {
                   type="text"
                   :disabled="isGenerating"
                   :placeholder="interactionMode === 'director'
-                    ? '🎬 设定剧情走向：如【镜头切到隔壁，推演配角密谈】、【安排突发变故】、【让配角因猜忌起冲突】...'
-                    : '描述行动或对话，亦可输入\'退至帘后静听二人商议\'、\'转身离去听背后私语\'等 (支持 @NPC)...'"
+                    ? '🎬 设定剧情：如【镜头切到隔壁，推演配角密谈】...'
+                    : '描述行动或对话 (支持 @NPC)...'"
                   :class="interactionMode === 'director' ? 'text-amber-100 placeholder-amber-400/40' : 'text-gray-100 placeholder-gray-500'"
-                  class="flex-1 bg-transparent text-sm focus:outline-none"
+                  class="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none"
                 />
               </div>
 
@@ -2033,10 +2091,10 @@ function handleExportWorld() {
               <button
                 v-if="isGenerating"
                 @click="emit('stop-generation')"
-                class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/30 transition-all"
+                class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1 shadow-lg shadow-rose-900/30 transition-all shrink-0"
                 title="终止当前推演"
               >
-                <Square class="w-4 h-4 fill-white" />
+                <Square class="w-3.5 h-3.5 fill-white" />
                 <span class="hidden sm:inline">终止</span>
               </button>
 
@@ -2044,11 +2102,11 @@ function handleExportWorld() {
               <button
                 v-if="!isGenerating && messages.length > 1"
                 @click="emit('regenerate')"
-                class="px-3.5 py-2.5 rounded-2xl bg-[#1d2238] hover:bg-purple-900/60 border border-purple-800/40 hover:border-purple-600/60 text-purple-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+                class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-[#1d2238] hover:bg-purple-900/60 border border-purple-800/40 hover:border-purple-600/60 text-purple-200 hover:text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0"
                 title="重新生成上一轮推演"
               >
                 <RotateCcw class="w-3.5 h-3.5 text-purple-400" />
-                <span class="hidden sm:inline">重新生成</span>
+                <span class="hidden sm:inline">重推</span>
               </button>
 
               <!-- Send Action / Direct Button -->
@@ -2059,11 +2117,11 @@ function handleExportWorld() {
                 :class="interactionMode === 'director'
                   ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-900/40'
                   : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-900/40'"
-                class="px-4 sm:px-5 py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all"
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shadow-lg transition-all shrink-0"
                 :title="interactionMode === 'director' ? '下达导演调度分镜' : '执行主角行动'"
               >
                 <component :is="interactionMode === 'director' ? Clapperboard : Send" class="w-3.5 h-3.5" />
-                <span>{{ interactionMode === 'director' ? '调度分镜' : '推进行动' }}</span>
+                <span>{{ interactionMode === 'director' ? '调度' : '发送' }}</span>
               </button>
             </div>
           </div>

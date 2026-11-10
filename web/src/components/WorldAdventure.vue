@@ -839,48 +839,58 @@ function formatNovelParagraph(text: string): string {
   let clean = text.replace(/^\*+|\*+$/g, '').trim()
   if (!clean) return ''
 
-  // 1. Check if line is formatted as speaker dialogue: e.g. **林黛玉**：*微蹙黛眉* “……”
-  // or 林黛玉：*微蹙黛眉* “……” or 贾宝玉：“……”
-  const dialogueMatch = clean.match(/^(\*{0,2})([^：:\s*「“『]{1,10})\1\s*[：:]\s*(?:\*([^*]+)\*)?\s*([「“『"][^」”』"]+[」”』"][\s\S]*)$/)
+  // 1. Robust dialogue extraction: handles **贾探春**：, 贾探春**：, 贾探春*：, 贾探春：, etc.
+  const m = clean.match(/^[*#\s]*([^：:\s*「“『"（(]{1,10})[*#\s]*[：:]\s*(.*)$/)
+  if (m) {
+    const rawSpeaker = m[1].replace(/^\*+|\*+$/g, '').trim()
+    let rest = m[2].replace(/^\*+\s+(?=\*)/, '').trim()
 
-  if (dialogueMatch) {
-    const rawSpeaker = dialogueMatch[2].trim()
-    const stage = dialogueMatch[3] ? dialogueMatch[3].trim() : ''
-    const speech = dialogueMatch[4].trim()
-
-    const isPlayer = rawSpeaker === '你' || rawSpeaker === (props.world.player?.name || '')
-    const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
-    const badgeText = escapeHtml(rawSpeaker)
-
-    let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
-    html += `<span class="${speakerClass}">${badgeText}：</span>`
-    if (stage) {
-      html += `<span class="text-gray-400 text-xs sm:text-sm italic mr-1.5">(${escapeHtml(stage)})</span>`
+    let stage = ''
+    const stageMatch = rest.match(/^(?:[\*（(]([^*）)]+)[\*）)]|\*([^*]+)\*)\s*(.*)$/)
+    if (stageMatch) {
+      stage = (stageMatch[1] || stageMatch[2]).trim()
+      rest = stageMatch[3].trim()
+    } else {
+      // Check for orphan closing asterisk before quotes (e.g. 贾探春*：神态动作* “台词”)
+      const orphanStage = rest.match(/^([^*「“『"（()]+)\*\s*([「“『"][\s\S]*)$/)
+      if (orphanStage) {
+        stage = orphanStage[1].trim()
+        rest = orphanStage[2].trim()
+      }
     }
-    // Highlight quotes in warm cream
-    let formattedSpeech = escapeHtml(speech)
-    formattedSpeech = formattedSpeech.replace(
-      /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
-      '<span class="text-amber-100 font-medium">$1</span>'
-    )
-    html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
-    html += `</div>`
-    return html
+
+    if (rest) {
+      const isPlayer = rawSpeaker === '你' || rawSpeaker === (props.world.player?.name || '')
+      const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
+      const badgeText = escapeHtml(rawSpeaker)
+
+      let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
+      html += `<span class="${speakerClass}">${badgeText}：</span>`
+      if (stage) {
+        html += `<span class="text-gray-400 text-xs sm:text-sm italic mr-1.5">(${escapeHtml(stage)})</span>`
+      }
+      let formattedSpeech = escapeHtml(rest)
+      formattedSpeech = formattedSpeech.replace(
+        /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
+        '<span class="text-amber-100 font-medium">$1</span>'
+      )
+      html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
+      html += `</div>`
+      return html
+    }
   }
 
-  // 2. Normal prose paragraph (novel/script style)
+  // 2. Normal prose paragraph (clean up rogue asterisks around colons)
+  clean = clean.replace(/\*{1,3}([：:])\*{0,3}/g, '$1')
   let formatted = escapeHtml(clean)
-  // Bold **Name**
   formatted = formatted.replace(
     /\*\*([^*]+)\*\*/g,
     '<strong class="text-purple-200 font-semibold">$1</strong>'
   )
-  // Asterisks *stage direction*
   formatted = formatted.replace(
     /\*([^*]+)\*/g,
     '<span class="text-gray-400 text-xs sm:text-sm italic">($1)</span>'
   )
-  // Quotes “...” or 「...」
   formatted = formatted.replace(
     /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
     '<span class="text-amber-100 font-medium">$1</span>'

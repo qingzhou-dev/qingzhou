@@ -835,136 +835,78 @@ function getUserActionForDM(idx: number): string | null {
   return null
 }
 
-function findBestSpeaker(leadText: string) {
-  const clean = leadText.replace(/^\*+|\*+$/g, '').trim()
-  const candidateNames = ['你', props.world.player?.name || '']
-  if (allBoundCharacters.value) {
-    for (const c of allBoundCharacters.value) {
-      candidateNames.push(c.name)
-      if (c.name.length > 2) candidateNames.push(c.name.slice(1))
+function formatNovelParagraph(text: string): string {
+  let clean = text.replace(/^\*+|\*+$/g, '').trim()
+  if (!clean) return ''
+
+  // 1. Check if line is formatted as speaker dialogue: e.g. **林黛玉**：*微蹙黛眉* “……”
+  // or 林黛玉：*微蹙黛眉* “……” or 贾宝玉：“……”
+  const dialogueMatch = clean.match(/^(\*{0,2})([^：:\s*「“『]{1,10})\1\s*[：:]\s*(?:\*([^*]+)\*)?\s*([「“『"][^」”』"]+[」”』"][\s\S]*)$/)
+
+  if (dialogueMatch) {
+    const rawSpeaker = dialogueMatch[2].trim()
+    const stage = dialogueMatch[3] ? dialogueMatch[3].trim() : ''
+    const speech = dialogueMatch[4].trim()
+
+    const isPlayer = rawSpeaker === '你' || rawSpeaker === (props.world.player?.name || '')
+    const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
+    const badgeText = escapeHtml(rawSpeaker)
+
+    let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
+    html += `<span class="${speakerClass}">${badgeText}：</span>`
+    if (stage) {
+      html += `<span class="text-gray-400 text-xs sm:text-sm italic mr-1.5">(${escapeHtml(stage)})</span>`
     }
-  }
-  if (props.world.npcs) {
-    for (const n of props.world.npcs) {
-      candidateNames.push(n.name)
-      if (n.name.length > 2) candidateNames.push(n.name.slice(1))
-    }
-  }
-
-  const validNames = Array.from(new Set(candidateNames.filter(Boolean)))
-  validNames.sort((a, b) => b.length - a.length)
-
-  const matches: { name: string; pos: number }[] = []
-  for (const name of validNames) {
-    let pos = clean.indexOf(name)
-    while (pos !== -1) {
-      matches.push({ name, pos })
-      pos = clean.indexOf(name, pos + name.length)
-    }
+    // Highlight quotes in warm cream
+    let formattedSpeech = escapeHtml(speech)
+    formattedSpeech = formattedSpeech.replace(
+      /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
+      '<span class="text-amber-100 font-medium">$1</span>'
+    )
+    html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
+    html += `</div>`
+    return html
   }
 
-  if (matches.length === 0) {
-    const m = clean.match(/^(?:([^\s*：:「“『]{1,8}?)(?:[：:]|\s*(?:轻叹|低声|冷笑|含笑|柔声|正色|怒道|忙道|接口|笑道|说道|道)[：:，,]?))/)
-    if (m) {
-      return {
-        preNarrative: '',
-        speaker: m[1].trim(),
-        stageDirection: clean.substring(m[1].length).replace(/[：:，,\s]+$/, '').trim()
-      }
-    }
-    return { preNarrative: clean, speaker: '', stageDirection: '' }
-  }
-
-  matches.sort((a, b) => a.pos - b.pos)
-  const best = matches[0]
-
-  const preNarrative = clean.substring(0, best.pos).trim()
-  let stageDirection = clean.substring(best.pos + best.name.length).trim()
-  stageDirection = stageDirection.replace(/^[的之]+/, '').replace(/[：:，,\s]+$/, '').trim()
-
-  return {
-    preNarrative,
-    speaker: best.name,
-    stageDirection
-  }
-}
-
-function formatGeneralNarrative(text: string): string {
-  let generalText = text.replace(/^\*+|\*+$/g, '').trim()
-  if (!generalText) return ''
-  let formatted = escapeHtml(generalText)
+  // 2. Normal prose paragraph (novel/script style)
+  let formatted = escapeHtml(clean)
   // Bold **Name**
   formatted = formatted.replace(
     /\*\*([^*]+)\*\*/g,
     '<strong class="text-purple-200 font-semibold">$1</strong>'
   )
-  // Inner asterisks
+  // Asterisks *stage direction*
   formatted = formatted.replace(
     /\*([^*]+)\*/g,
-    '<span class="text-indigo-200/90 font-medium">$1</span>'
+    '<span class="text-gray-400 text-xs sm:text-sm italic">($1)</span>'
   )
-  // Quotes in narrative
+  // Quotes “...” or 「...」
   formatted = formatted.replace(
     /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
-    '<span class="text-amber-200 font-medium bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-600/30">$1</span>'
+    '<span class="text-amber-100 font-medium">$1</span>'
   )
-  return `<div class="text-[15px] md:text-base text-slate-200 leading-[1.85] tracking-wide my-3.5 font-normal select-text">${formatted}</div>`
+
+  return `<p class="my-2.5 text-[15px] md:text-base text-gray-200 leading-[1.85] tracking-wide select-text font-normal">${formatted}</p>`
 }
 
-function renderDialogueCard(charName: string, stageDirection: string, quotes: string[]): string {
-  const charInfo = getCharacterInfo(charName)
-  const theme = charInfo.colorTheme
-
-  let avatarHtml = ''
-  if (charInfo.isPlayer) {
-    avatarHtml = charInfo.avatar
-      ? `<img src="${charInfo.avatar}" alt="${charInfo.name}" class="w-8 h-8 rounded-full object-cover ring-2 ring-amber-400/80 shadow-md shrink-0" />`
-      : `<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white text-xs font-bold ring-2 ring-amber-400/80 shadow-md shrink-0">你</div>`
-  } else {
-    avatarHtml = charInfo.avatar
-      ? `<img src="${charInfo.avatar}" alt="${charInfo.name}" class="w-8 h-8 rounded-full object-cover ring-2 ${theme.ringColor} shadow-md shrink-0" />`
-      : `<div class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-xs text-gray-200 font-bold ring-2 ${theme.ringColor} shrink-0">${escapeHtml(charInfo.name.slice(0, 1))}</div>`
-  }
-
-  const badgeHtml = charInfo.isPlayer
-    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badgeBg} shadow-sm flex items-center gap-1.5"><span class="text-amber-400">👑</span><span>主角 · ${escapeHtml(charInfo.name)}</span><span class="text-[10px] text-amber-300/70 font-normal">(你的言行表达)</span></span>`
-    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badgeBg} shadow-sm">${escapeHtml(charInfo.name)}</span>`
-
-  let stageHtml = ''
-  if (stageDirection) {
-    const cleanStage = stageDirection.replace(/\*([^*]+)\*/g, '$1')
-    const colorClass = charInfo.isPlayer ? 'text-amber-200/80' : 'text-gray-400'
-    const glyphColor = charInfo.isPlayer ? 'text-amber-400' : 'text-gray-500'
-    stageHtml = `<div class="text-xs ${colorClass} pl-1 mb-2.5 leading-relaxed flex items-start gap-1.5 font-normal"><span class="${glyphColor} shrink-0 font-serif">❖</span><span>${escapeHtml(cleanStage)}</span></div>`
-  }
-
-  let quotesHtml = ''
-  for (const q of quotes) {
-    if (charInfo.isPlayer) {
-      quotesHtml += `<div class="text-[15px] md:text-base font-medium leading-[1.85] pl-4 border-l-2 border-amber-400 bg-gradient-to-r from-amber-950/35 via-purple-950/25 to-transparent py-2.5 px-3.5 rounded-r-2xl my-2 text-amber-100 tracking-wide font-sans shadow-md select-text">${escapeHtml(q)}</div>`
-    } else {
-      quotesHtml += `<div class="text-[15px] md:text-base font-normal leading-[1.85] pl-3.5 border-l-2 ${theme.borderAccent} ${theme.quoteBg} py-2.5 px-3.5 rounded-r-xl my-2 tracking-wide font-sans shadow-sm select-text">${escapeHtml(q)}</div>`
-    }
-  }
-
-  const cardBorderClass = charInfo.isPlayer
-    ? 'bg-gradient-to-br from-[#1a1c2e]/95 via-[#161828]/95 to-[#121422]/95 border-amber-500/40 shadow-amber-950/20 hover:border-amber-400/60'
-    : 'bg-[#141829]/90 border-purple-900/30 shadow-purple-950/20 hover:border-purple-500/40'
-
-  return `<div class="my-4 p-4 md:p-5 rounded-2xl ${cardBorderClass} border shadow-lg transition-all"><div class="flex items-center gap-2.5 mb-2.5">${avatarHtml}${badgeHtml}</div>${stageHtml}${quotesHtml}</div>`
-}
-
-// Convert narrative into stylized, comfortable-reading semantic blocks
+// Convert narrative into clean, immersive novel / script reading text
 function formatNarrative(text: string): string {
   if (!text) return ''
 
-  const cleanText = text
+  // 1. Strip system/choices/state tags
+  let cleanText = text
     .replace(/<choices>[\s\S]*?<\/choices>/g, '')
     .replace(/<state_update>[\s\S]*?<\/state_update>/g, '')
+
+  // 2. Strip artificial meta-headers e.g. 【分镜 · 蕉阴暗处·导演旁观】, 【幕后暗涌】, 【隔帘私语】
+  cleanText = cleanText.replace(/【(?:分镜|镜头|导演|幕后|隔帘|离场|场外|配角|不在场|暗中|调度)[^】\n]*】/g, '')
+
+  // 3. Split by newlines into paragraphs
   const rawSections = cleanText
     .split(/\n{2,}/)
     .map((s) => s.trim())
     .filter(Boolean)
+
   const renderedBlocks: string[] = []
 
   for (let i = 0; i < rawSections.length; i++) {
@@ -982,128 +924,28 @@ function formatNarrative(text: string): string {
       continue
     }
 
-    // Scene & location banner
+    // Clean location / scene indicator (format like screenplay scene heading)
     if (sec.startsWith('【地点') || sec.startsWith('【场景') || sec.startsWith('【时间')) {
-      renderedBlocks.push(`
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/70 border border-purple-500/40 text-purple-200 text-xs font-semibold my-2.5 shadow-sm">
-          <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
-          <span>${escapeHtml(sec)}</span>
-        </div>
-      `)
+      const sceneTitle = sec.replace(/[【】]/g, '').trim()
+      renderedBlocks.push(
+        `<div class="text-xs text-purple-300/80 font-mono my-3 tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>${escapeHtml(sceneTitle)}</span></div>`
+      )
       continue
     }
 
-    // Director Cutscene & camera switch banner e.g. 【分镜 · 密室私语】 / 【镜头切换】 / 【导演分镜】
-    if (
-      sec.startsWith('【分镜') ||
-      sec.startsWith('【镜头') ||
-      sec.startsWith('【导演') ||
-      sec.startsWith('【调度') ||
-      sec.startsWith('【私密')
-    ) {
-      renderedBlocks.push(`
-        <div class="my-5 p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-amber-950/80 via-yellow-950/60 to-slate-950/90 border border-amber-500/40 shadow-xl shadow-amber-950/30 flex items-center justify-between">
-          <div class="flex items-center space-x-2.5">
-            <div class="w-7 h-7 rounded-xl bg-amber-900/60 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-md">
-              <span class="text-sm">🎬</span>
-            </div>
-            <div>
-              <div class="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-100">
-                ${escapeHtml(sec)}
-              </div>
-              <div class="text-[10px] text-amber-300/80 mt-0.5">导演分镜机位 · 上帝视点私下演绎与运镜推演</div>
-            </div>
-          </div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-700/50 text-amber-200 font-mono shadow-inner">导演分镜</span>
-        </div>
-      `)
-      continue
-    }
-
-    // Cutscene & off-screen bystander banner e.g. 【幕后暗涌 · 离场推演】 / 【隔帘私语】 / 【配角对谈】
-    if (
-      sec.startsWith('【幕后') ||
-      sec.startsWith('【隔帘') ||
-      sec.startsWith('【离场') ||
-      sec.startsWith('【场外') ||
-      sec.startsWith('【配角') ||
-      sec.startsWith('【不在场') ||
-      sec.startsWith('【暗中')
-    ) {
-      renderedBlocks.push(`
-        <div class="my-5 p-3.5 md:p-4 rounded-2xl bg-gradient-to-r from-violet-950/80 via-purple-950/70 to-slate-950/90 border border-violet-500/40 shadow-xl shadow-violet-950/30 flex items-center justify-between">
-          <div class="flex items-center space-x-2.5">
-            <div class="w-7 h-7 rounded-xl bg-violet-900/60 border border-violet-400/50 flex items-center justify-center text-violet-300 shadow-md">
-              <span class="text-sm">👁️</span>
-            </div>
-            <div>
-              <div class="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-violet-200 to-pink-200">
-                ${escapeHtml(sec)}
-              </div>
-              <div class="text-[10px] text-violet-300/80 mt-0.5">主角退避/不在场视角 · 观摩配角深层心声与私下对谈</div>
-            </div>
-          </div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-violet-900/60 border border-violet-700/50 text-violet-200 font-mono shadow-inner">幕后暗涌</span>
-        </div>
-      `)
-      continue
-    }
-
-    // Lead-in followed by quote in next paragraph
+    // Lead-in followed by quote in next paragraph (e.g. 林黛玉轻叹道： \n\n “宝玉...”)
     const cleanSec = sec.replace(/^\*+|\*+$/g, '').trim()
     const isLeadIn = /(?:说道|道|笑问|喝道|冷笑|颤声|急道|轻叹|柔声|正色|怒道|忙道|接口|笑道|问|：|:)[：:，,]?\s*\*?$/.test(cleanSec)
     const nextIsQuote = nextSec && /^[「“『"]/.test(nextSec.trim())
 
     if (isLeadIn && nextIsQuote) {
-      const speakerInfo = findBestSpeaker(sec)
-      if (speakerInfo.preNarrative) {
-        renderedBlocks.push(formatGeneralNarrative(speakerInfo.preNarrative))
-      }
-      const quoteMatches = nextSec.match(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g) || [nextSec]
-      const trailingNarrative = nextSec
-        .replace(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g, '')
-        .replace(/^\*+|\*+$/g, '')
-        .trim()
-
-      renderedBlocks.push(
-        renderDialogueCard(speakerInfo.speaker || '神秘之人', speakerInfo.stageDirection, quoteMatches)
-      )
-      if (trailingNarrative) {
-        renderedBlocks.push(formatGeneralNarrative(trailingNarrative))
-      }
+      renderedBlocks.push(formatNovelParagraph(`${cleanSec} ${nextSec.trim()}`))
       i++
       continue
     }
 
-    // Section containing quote inside itself
-    const quoteMatches = sec.match(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g)
-    if (quoteMatches && quoteMatches.length > 0) {
-      const firstQuote = quoteMatches[0]
-      const qIdx = sec.indexOf(firstQuote)
-      const leadPart = sec.substring(0, qIdx).trim()
-      const afterQuotes = sec.substring(qIdx)
-      const trailingNarrative = afterQuotes
-        .replace(/([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g, '')
-        .replace(/^\*+|\*+$/g, '')
-        .trim()
-
-      const speakerInfo = findBestSpeaker(leadPart)
-      if (speakerInfo.speaker) {
-        if (speakerInfo.preNarrative) {
-          renderedBlocks.push(formatGeneralNarrative(speakerInfo.preNarrative))
-        }
-        renderedBlocks.push(
-          renderDialogueCard(speakerInfo.speaker, speakerInfo.stageDirection, quoteMatches)
-        )
-        if (trailingNarrative) {
-          renderedBlocks.push(formatGeneralNarrative(trailingNarrative))
-        }
-        continue
-      }
-    }
-
-    // General atmospheric narrative
-    renderedBlocks.push(formatGeneralNarrative(sec))
+    // Standard novel paragraph
+    renderedBlocks.push(formatNovelParagraph(sec))
   }
 
   return renderedBlocks.join('')
@@ -1770,30 +1612,14 @@ function handleExportWorld() {
                 </div>
               </div>
 
-              <!-- Origin Action Callout: 你的行动抉择或导演分镜指令 -->
+              <!-- Origin Action Lead-in (Subtle, clean novel-heading style) -->
               <div
                 v-if="getUserActionForDM(idx)"
-                :class="isDirectorAction(getUserActionForDM(idx)!)
-                  ? 'bg-gradient-to-r from-amber-950/60 via-yellow-950/50 to-[#1e1710]/70 border-amber-500/40'
-                  : 'bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-[#12162a]/70 border-purple-500/30'"
-                class="p-3.5 md:p-4 rounded-2xl border shadow-md space-y-1.5"
+                class="text-xs text-gray-400/80 pb-2 mb-2.5 border-b border-gray-800/60 flex items-center gap-1.5 min-w-0"
               >
-                <div
-                  :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-300' : 'text-purple-300'"
-                  class="flex items-center space-x-2 text-[11px] font-bold"
-                >
-                  <component
-                    :is="isDirectorAction(getUserActionForDM(idx)!) ? Clapperboard : Footprints"
-                    class="w-3.5 h-3.5 shrink-0"
-                  />
-                  <span>{{ isDirectorAction(getUserActionForDM(idx)!) ? '本轮推演所承接的导演分镜调度指令:' : '本轮推演所承接的你的行动与表达:' }}</span>
-                </div>
-                <div
-                  :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-100 border-amber-400/70' : 'text-purple-100 border-purple-400/70'"
-                  class="text-[13px] md:text-sm font-medium pl-3 border-l-2 leading-relaxed tracking-wide select-text"
-                >
-                  “{{ getUserActionForDM(idx) }}”
-                </div>
+                <span :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-400 font-bold' : 'text-purple-400 font-bold'">↳</span>
+                <span class="font-medium shrink-0">{{ isDirectorAction(getUserActionForDM(idx)!) ? '🎬 导演调度：' : '承接行动：' }}</span>
+                <span class="text-gray-300 italic truncate select-text">“{{ getUserActionForDM(idx) }}”</span>
               </div>
 
               <!-- Case 1: Actively streaming or completed narrative content -->

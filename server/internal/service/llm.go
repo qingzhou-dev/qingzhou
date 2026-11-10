@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand"
@@ -38,7 +39,7 @@ type LLMService struct {
 func NewLLMService() *LLMService {
 	return &LLMService{
 		client: &http.Client{
-			Timeout: 120 * time.Second,
+			Timeout: 300 * time.Second,
 		},
 	}
 }
@@ -135,8 +136,10 @@ func (s *LLMService) streamOpenAI(
 
 		line, err := reader.ReadString('\n')
 		if err != nil {
-			if err != io.EOF {
-				eventChan <- StreamEvent{Type: "error", Error: err.Error()}
+			if err != io.EOF && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, context.Canceled) {
+				if fullText.Len() == 0 {
+					eventChan <- StreamEvent{Type: "error", Error: err.Error()}
+				}
 			}
 			break
 		}
@@ -154,7 +157,8 @@ func (s *LLMService) streamOpenAI(
 		var chunk struct {
 			Choices []struct {
 				Delta struct {
-					Content string `json:"content"`
+					Content          string `json:"content"`
+					ReasoningContent string `json:"reasoning_content"`
 				} `json:"delta"`
 			} `json:"choices"`
 		}
@@ -374,8 +378,10 @@ func (s *LLMService) streamOpenAIWorld(
 
 		line, err := reader.ReadString('\n')
 		if err != nil {
-			if err != io.EOF {
-				eventChan <- WorldStreamEvent{Type: "error", Error: err.Error()}
+			if err != io.EOF && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, context.Canceled) {
+				if fullText.Len() == 0 {
+					eventChan <- WorldStreamEvent{Type: "error", Error: err.Error()}
+				}
 			}
 			break
 		}
@@ -393,7 +399,8 @@ func (s *LLMService) streamOpenAIWorld(
 		var chunk struct {
 			Choices []struct {
 				Delta struct {
-					Content string `json:"content"`
+					Content          string `json:"content"`
+					ReasoningContent string `json:"reasoning_content"`
 				} `json:"delta"`
 			} `json:"choices"`
 		}

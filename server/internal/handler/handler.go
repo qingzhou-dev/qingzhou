@@ -1472,7 +1472,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	}
 
 	cleanContent := strings.TrimSpace(fullContent.String())
-	if streamError != "" || cleanContent == "" {
+	if cleanContent == "" {
 		if streamError == "" {
 			streamError = "大模型推演未能生成有效内容，请点击重新生成重试"
 			data, _ := json.Marshal(gin.H{"error": streamError})

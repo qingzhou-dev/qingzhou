@@ -1580,9 +1580,36 @@ function handleExportWorld() {
                 </div>
               </div>
 
-              <!-- Empty DM Warning/Recovery Card -->
+              <!-- Case 1: Actively streaming or completed narrative content -->
               <div
-                v-if="!msg.content || !msg.content.trim()"
+                v-if="msg.content && msg.content.trim()"
+                class="rp-content text-[15px] md:text-base leading-relaxed text-gray-200 tracking-wide font-normal"
+              >
+                <div v-html="formatNarrative(msg.content)"></div>
+                <!-- Inline typing pulse when this is the actively generating message -->
+                <span
+                  v-if="isGenerating && idx === messages.length - 1"
+                  class="inline-block w-2 h-4 ml-1.5 align-middle bg-purple-400 animate-pulse rounded-sm"
+                ></span>
+              </div>
+
+              <!-- Case 2: Actively Generating / Inferring, but content has not yet arrived (Reasoning / Warmup) -->
+              <div
+                v-else-if="isGenerating"
+                class="py-6 flex flex-col items-center justify-center space-y-3 text-purple-300/80"
+              >
+                <div class="relative flex items-center justify-center">
+                  <div class="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin"></div>
+                  <Sparkles class="w-3.5 h-3.5 text-purple-300 absolute" />
+                </div>
+                <div class="text-xs font-medium tracking-wide animate-pulse flex items-center gap-1.5">
+                  <span>世界意志正在深度推演局势与角色反应...</span>
+                </div>
+              </div>
+
+              <!-- Case 3: Generation has stopped, and content is still empty (Actual failure) -->
+              <div
+                v-else
                 class="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
                 <div class="flex items-center space-x-2">
@@ -1590,7 +1617,6 @@ function handleExportWorld() {
                   <span class="text-xs leading-relaxed">本轮推演未生成有效叙事内容，或由于上游中断。您可以点击重新推演。</span>
                 </div>
                 <button
-                  v-if="!isGenerating"
                   @click="emit('regenerate')"
                   class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-rose-900/40 transition-all"
                 >
@@ -1598,13 +1624,6 @@ function handleExportWorld() {
                   <span>立即重新生成</span>
                 </button>
               </div>
-
-              <!-- Main narrative content with rich formatting -->
-              <div
-                v-else
-                class="rp-content text-[15px] md:text-base leading-relaxed text-gray-200 tracking-wide font-normal"
-                v-html="formatNarrative(msg.content)"
-              ></div>
             </div>
 
             <!-- Player Action Card -->

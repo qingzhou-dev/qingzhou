@@ -1421,6 +1421,17 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 		}
 	}
 
+	// Resolve the scene location for narrative context & message recording
+	sceneLoc := world.CurrentLocation
+	if moveTo != "" {
+		sceneLoc = moveTo
+	} else if isDirector {
+		resolved := service.ResolveDirectorSceneLocation(world, actionText, targetNPC, moveTo)
+		if resolved != "" {
+			sceneLoc = resolved
+		}
+	}
+
 	// Save user message only if this is a fresh new action (not regenerate)
 	if !isRegenerate {
 		speakerName := world.Player.Name
@@ -1434,7 +1445,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 			SpeakerName:   speakerName,
 			SpeakerAvatar: "",
 			Content:       actionText,
-			Location:      world.CurrentLocation,
+			Location:      sceneLoc,
 			Choices:       nil,
 			CreatedAt:     time.Now(),
 		}
@@ -1661,11 +1672,60 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 			}
 		}
 
+		// Handle NPC Personal Memory Notes (专属记忆与信息差沉淀)
+		var npcMemories []service.NPCMemoryUpdate
+		if finalStateUp.NPCMemory != nil {
+			npcMemories = append(npcMemories, *finalStateUp.NPCMemory)
+		}
+		if len(finalStateUp.NPCMemories) > 0 {
+			npcMemories = append(npcMemories, finalStateUp.NPCMemories...)
+		}
+		for _, mem := range npcMemories {
+			targetName := strings.TrimSpace(mem.NPCName)
+			note := strings.TrimSpace(mem.Memory)
+			if targetName == "" || note == "" {
+				continue
+			}
+
+			// Apply to world.NPCs
+			for i := range world.NPCs {
+				if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
+					exists := false
+					for _, existing := range world.NPCs[i].MemoryNotes {
+						if existing == note {
+							exists = true
+							break
+						}
+					}
+					if !exists {
+						world.NPCs[i].MemoryNotes = append(world.NPCs[i].MemoryNotes, note)
+					}
+				}
+			}
+
+			// Apply to world.Characters & persist
+			for _, ch := range world.Characters {
+				if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
+					exists := false
+					for _, existing := range ch.MemoryNotes {
+						if existing == note {
+							exists = true
+							break
+						}
+					}
+					if !exists {
+						ch.MemoryNotes = append(ch.MemoryNotes, note)
+					}
+					_ = h.store.SaveCharacter(ch)
+				}
+			}
+		}
+
 		// Handle Location Memories / Persistent Notes
 		if strings.TrimSpace(finalStateUp.LocationNote) != "" {
 			note := strings.TrimSpace(finalStateUp.LocationNote)
 			for i := range world.Locations {
-				if world.Locations[i].Name == world.CurrentLocation {
+				if world.Locations[i].Name == sceneLoc {
 					exists := false
 					for _, existing := range world.Locations[i].MemoryNotes {
 						if existing == note {
@@ -1721,7 +1781,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 		SpeakerName:   "世界意志 (DM)",
 		SpeakerAvatar: world.CoverImage,
 		Content:       fullContent.String(),
-		Location:      world.CurrentLocation,
+		Location:      sceneLoc,
 		Choices:       finalChoices,
 		CreatedAt:     time.Now(),
 	}

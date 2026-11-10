@@ -3061,6 +3061,31 @@ function handleExportWorld() {
                 ></div>
               </div>
             </div>
+
+            <!-- 角色专属已知记忆与心结 (Personal Memories & Cognitive Boundaries) -->
+            <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                  <BookOpen class="w-4 h-4 text-amber-400" /> 角色独立已知记忆与心结 (Personal Memories)
+                </span>
+                <span class="text-[10px] text-gray-500 font-mono">
+                  {{ inspectingCharacter.memory_notes?.length || 0 }} 条已知事迹
+                </span>
+              </div>
+              <div v-if="inspectingCharacter.memory_notes && inspectingCharacter.memory_notes.length > 0" class="space-y-1.5">
+                <div
+                  v-for="(note, idx) in inspectingCharacter.memory_notes"
+                  :key="idx"
+                  class="flex items-start gap-2 p-2 rounded-xl bg-gray-900/80 border border-gray-800 text-[11px] text-gray-300 leading-relaxed"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 flex-shrink-0"></span>
+                  <span class="flex-1">{{ note }}</span>
+                </div>
+              </div>
+              <div v-else class="text-[11px] text-gray-500 italic py-1">
+                暂无专属经历或秘密记忆（TA仅知晓其亲身在场所见所闻，遵循认知视界隔离）
+              </div>
+            </div>
           </div>
 
           <!-- 2. Quick RPG Interaction Chips -->

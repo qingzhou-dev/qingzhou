@@ -25,6 +25,7 @@ type Character struct {
 	WorldID                string            `json:"world_id,omitempty"` // bound world ID
 	Location               string            `json:"location,omitempty"` // resident location in the world
 	Metrics                *CharacterMetrics `json:"metrics,omitempty"`  // psychological & relationship metrics
+	MemoryNotes            []string          `json:"memory_notes,omitempty"` // 角色个人专属经历记忆、誓约与秘密
 	CreatedAt              time.Time         `json:"created_at"`
 	ChatID                 string            `json:"chat_id,omitempty"`
 	MessageCount           int               `json:"message_count"`
@@ -132,6 +133,7 @@ type WorldNPC struct {
 	Location    string            `json:"location"`
 	Description string            `json:"description"`
 	Metrics     *CharacterMetrics `json:"metrics,omitempty"`
+	MemoryNotes []string          `json:"memory_notes,omitempty"`
 }
 
 // PlayerState tracks player RPG attributes, inventory, and quests in Open World

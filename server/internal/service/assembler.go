@@ -218,6 +218,72 @@ func formatCharacterMetrics(m *model.CharacterMetrics) string {
 		m.HP, m.MaxHP, m.Affection, affecTitle, m.Fear, fearTitle, m.Obedience, obedTitle, m.Trust, trustTitle, mood, directiveText)
 }
 
+// ResolveDirectorSceneLocation determines the focused location of a director cut-scene
+func ResolveDirectorSceneLocation(world *model.World, actionText, targetNPC, moveTo string) string {
+	if moveTo != "" {
+		return moveTo
+	}
+
+	// 1. Direct location name or keyword match
+	for _, l := range world.Locations {
+		if strings.Contains(actionText, l.Name) {
+			return l.Name
+		}
+	}
+	for _, l := range world.Locations {
+		parts := strings.Split(l.Name, " · ")
+		for _, p := range parts {
+			cleanP := strings.Trim(p, "【】 ")
+			if len(cleanP) >= 3 && strings.Contains(actionText, cleanP) {
+				return l.Name
+			}
+		}
+		// Match room numbers like 701, 1202, 1503, 402, 33F, 30F, or common spots
+		reSpot := regexp.MustCompile(`(701|1202|1503|402|33F|30F|泳池|会所|大堂|私银|董事长|办公室|画室)`)
+		if m := reSpot.FindString(actionText); m != "" {
+			if strings.Contains(l.Name, m) {
+				return l.Name
+			}
+		}
+	}
+
+	// 2. Target NPC's resident location
+	if targetNPC != "" {
+		for _, c := range world.Characters {
+			if c.Name == targetNPC || strings.Contains(c.Name, targetNPC) || strings.Contains(targetNPC, c.Name) {
+				if c.Location != "" {
+					return c.Location
+				}
+			}
+		}
+		for _, n := range world.NPCs {
+			if n.Name == targetNPC || strings.Contains(n.Name, targetNPC) || strings.Contains(targetNPC, n.Name) {
+				if n.Location != "" {
+					return n.Location
+				}
+			}
+		}
+	}
+
+	// 3. Characters mentioned in actionText
+	for _, c := range world.Characters {
+		if strings.Contains(actionText, c.Name) {
+			if c.Location != "" {
+				return c.Location
+			}
+		}
+	}
+	for _, n := range world.NPCs {
+		if strings.Contains(actionText, n.Name) {
+			if n.Location != "" {
+				return n.Location
+			}
+		}
+	}
+
+	return ""
+}
+
 func (ca *WorldContextAssembler) AssembleWorldPrompt(
 	world *model.World,
 	history []*model.WorldMessage,
@@ -228,11 +294,42 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 ) []LLMMessage {
 	var messages []LLMMessage
 
+	isDirectorMode := mode == "director" || strings.HasPrefix(newAction, "🎬") || strings.HasPrefix(newAction, "【导演") || strings.HasPrefix(newAction, "[导演]")
+
+	protagonistName := world.Player.Name
+	protagonistPresent := !isDirectorMode
+	if isDirectorMode {
+		if protagonistName != "" && strings.Contains(newAction, protagonistName) {
+			protagonistPresent = true
+		} else if strings.Contains(newAction, "主角") || strings.Contains(newAction, "陆总") || strings.Contains(newAction, "陆沉") || strings.Contains(newAction, "我") {
+			protagonistPresent = true
+		}
+	}
+
+	// Resolve scene location
+	sceneLocName := world.CurrentLocation
+	if moveTo != "" {
+		sceneLocName = moveTo
+	} else if isDirectorMode {
+		resolvedLoc := ResolveDirectorSceneLocation(world, newAction, targetNPC, moveTo)
+		if resolvedLoc != "" {
+			sceneLocName = resolvedLoc
+		}
+	}
+
 	var curLoc model.WorldLocation
 	for _, l := range world.Locations {
-		if l.Name == world.CurrentLocation {
+		if l.Name == sceneLocName || strings.Contains(l.Name, sceneLocName) || strings.Contains(sceneLocName, l.Name) {
 			curLoc = l
 			break
+		}
+	}
+	if curLoc.Name == "" {
+		for _, l := range world.Locations {
+			if l.Name == world.CurrentLocation {
+				curLoc = l
+				break
+			}
 		}
 	}
 	if curLoc.Name == "" && len(world.Locations) > 0 {
@@ -252,6 +349,8 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			presentChars = append(presentChars, c)
 		}
 	}
+
+	// Bring in characters explicitly targeted or mentioned in action
 	if targetNPC != "" {
 		targetAlreadyPresent := false
 		for _, c := range presentChars {
@@ -269,6 +368,20 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			}
 		}
 	}
+	for _, c := range world.Characters {
+		if strings.Contains(newAction, c.Name) {
+			alreadyPresent := false
+			for _, pc := range presentChars {
+				if pc.Name == c.Name {
+					alreadyPresent = true
+					break
+				}
+			}
+			if !alreadyPresent {
+				presentChars = append(presentChars, c)
+			}
+		}
+	}
 
 	var sys strings.Builder
 	sys.WriteString("【你现在的核心身份：开放世界 TRPG 地下城主 (Game Master / DM)】\n")
@@ -282,35 +395,52 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		sys.WriteString(fmt.Sprintf("请务必在叙述中生动描写玩家移步抵达【%s】的过程、新地点的环境陈设与初见氛围，并让该地点在场的重要角色与人物自然出场互动！\n\n", curLoc.Name))
 	}
 
-	sys.WriteString("【当前场景环境】:\n")
-	sys.WriteString(fmt.Sprintf("当前所处地点: 【%s】\n", curLoc.Name))
-	sys.WriteString(fmt.Sprintf("场景环境描写: %s\n", curLoc.Description))
-	if len(curLoc.Connected) > 0 {
-		sys.WriteString(fmt.Sprintf("可连通移动的区域: %s\n", strings.Join(curLoc.Connected, "、")))
+	if isDirectorMode && !protagonistPresent {
+		sys.WriteString("🎬【当前分镜推演环境（场外配角独立情境 / 幕后暗流）】:\n")
+		sys.WriteString(fmt.Sprintf("分镜所处地点: 【%s】\n", curLoc.Name))
+		sys.WriteString(fmt.Sprintf("⚠️ 主角物理隔离通知: 主角【%s】此刻正留在【%s】进行他自己的事务，【绝对不在】当前分镜现场！严禁让主角以“你”在当前场景现身！\n", world.Player.Name, world.CurrentLocation))
+		sys.WriteString(fmt.Sprintf("场景环境描写: %s\n\n", curLoc.Description))
+	} else {
+		sys.WriteString("【当前场景环境】:\n")
+		sys.WriteString(fmt.Sprintf("当前所处地点: 【%s】\n", curLoc.Name))
+		sys.WriteString(fmt.Sprintf("场景环境描写: %s\n", curLoc.Description))
+		if len(curLoc.Connected) > 0 {
+			sys.WriteString(fmt.Sprintf("可连通移动的区域: %s\n", strings.Join(curLoc.Connected, "、")))
+		}
+		sys.WriteString("\n")
 	}
-	sys.WriteString("\n")
 
 	if len(curLoc.MemoryNotes) > 0 {
-		sys.WriteString("【当前场景历史沉淀与往事痕迹 (空间专属长期记忆，重返依然有效)】:\n")
+		sys.WriteString("【当前场景历史痕迹 (空间专属长期记忆，重返依然有效)】:\n")
 		for _, note := range curLoc.MemoryNotes {
 			sys.WriteString(fmt.Sprintf("- %s\n", note))
 		}
 		sys.WriteString("\n")
 	}
 
-	sys.WriteString("【当前在大世界中在场的绑定角色与重要人物】:\n")
+	sys.WriteString("【当前场景中在场的角色与重要人物（量化状态与个人记忆）】:\n")
 	hasCharactersOrNPCs := false
 	if len(presentChars) > 0 {
 		hasCharactersOrNPCs = true
 		for _, c := range presentChars {
-			sys.WriteString(fmt.Sprintf("- **%s** (%s):\n  - 性格人设: %s\n  - 外貌身世: %s\n  - 量化心理状态: %s\n", c.Name, c.ScenarioTitle, c.Personality, c.Description, formatCharacterMetrics(c.Metrics)))
+			sys.WriteString(fmt.Sprintf("- **%s** (%s):\n", c.Name, c.ScenarioTitle))
+			sys.WriteString(fmt.Sprintf("  - 性格人设: %s\n", c.Personality))
+			sys.WriteString(fmt.Sprintf("  - 外貌身世: %s\n", c.Description))
+			sys.WriteString(fmt.Sprintf("  - 量化心理状态: %s\n", formatCharacterMetrics(c.Metrics)))
+			if len(c.MemoryNotes) > 0 {
+				sys.WriteString("  - 🧠 个人专属已知记忆 (已刻入心底的过往认知):\n")
+				for _, mem := range c.MemoryNotes {
+					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
+				}
+			} else {
+				sys.WriteString("  - 🧠 个人专属已知记忆: 暂无特殊隐秘过往，【严守认知边界，绝不知晓主角与他人在别处的私密对话与未公开事件】\n")
+			}
 			if c.SystemPrompt != "" {
 				sys.WriteString(fmt.Sprintf("  - 人设提示词: %s\n", c.SystemPrompt))
 			}
 		}
 	}
 	for _, npc := range presentNPCs {
-		// Avoid duplicate if already covered by presentChars
 		alreadyAdded := false
 		for _, c := range presentChars {
 			if c.Name == npc.Name {
@@ -321,12 +451,31 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		if !alreadyAdded {
 			hasCharactersOrNPCs = true
 			sys.WriteString(fmt.Sprintf("- **%s** (%s): 性格[%s]，外貌与特征[%s]\n  - 量化心理状态: %s\n", npc.Name, npc.Title, npc.Personality, npc.Description, formatCharacterMetrics(npc.Metrics)))
+			if len(npc.MemoryNotes) > 0 {
+				sys.WriteString("  - 🧠 个人专属已知记忆:\n")
+				for _, mem := range npc.MemoryNotes {
+					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
+				}
+			}
 		}
 	}
 	if !hasCharactersOrNPCs {
 		sys.WriteString("当前区域暂无特殊命名的重要角色，只有周围普通的路人或环境生物。\n")
 	}
 	sys.WriteString("\n")
+
+	sys.WriteString(`【绝对红线：角色独立信息差与已知视界隔离准则（杜绝全知全能的黄金法则）】:
+1. 角色不是全知全能的神明：
+   每个角色【只能依据自身已知专属记忆、亲身经历、亲眼目睹或他人当面告知】的信息来思考与说话！
+   ⚠️ 绝对严禁角色莫名其妙知晓其他角色与主角在私密房间里的谈话、秘密交易、私人契约或隐秘惩罚！
+2. 主角不在场时的私密推演（幕后暗流）：
+   当进行导演镜头或场外配角推演时（如母女密谈、闺蜜夜聊）：
+   - 配角完全不知道主角此刻在别处做什么。
+   - 配角谈论主角时，只能根据她们个人接触主角的既有印象、大厦流传的传闻或个人专属记忆进行猜测与揣度。
+3. 守护戏剧张力：
+   不同角色之间的“信息差”与“各自隐藏的秘密”（如母亲隐瞒欠债、女儿隐瞒兼职、闺蜜暗中较劲）是推动剧情与心理纠葛的核心动力，绝对不可抹平认知信息差！
+
+`)
 
 	sys.WriteString("【玩家当前角色状态 (Player State - 底层系统真实数据，绝对不可口胡违背)】:\n")
 	sys.WriteString(fmt.Sprintf("称谓: %s (%s)\n", world.Player.Name, world.Player.Title))
@@ -357,16 +506,26 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 	}
 	sys.WriteString("\n")
 
-	sys.WriteString(`【世界意志 (DM / Game Master) 核心执裁与叙事准则】:
-你扮演的是本开放大世界的【世界意志 (DM / Game Master)】，你是执掌大千世界运转与全知全景叙事的主持人，绝非单个 NPC 自身！
-你的最高使命：打造如同殿堂级跑团与沉浸式互动小说的顶级体验。
+	sys.WriteString("【世界意志 (DM / Game Master) 核心执裁与叙事准则】:\n")
+	sys.WriteString("你扮演的是本开放大世界的【世界意志 (DM / Game Master)】，你是执掌大千世界运转与全知全景叙事的主持人，绝非单个 NPC 自身！\n")
+	sys.WriteString("你的最高使命：打造如同殿堂级跑团与沉浸式互动小说的顶级体验。\n\n")
 
-1. 深度融合玩家言行（至关重要，解决交互生硬的黄金法则）：
-   - 玩家输入的往往是概括性的行动意向或言论（如“委婉暗示她命数多舛，愿助她逆转天机”或“向黛玉请安并递上一方手帕”）。
-   - ⚠️ 绝对严禁一上来就跳过玩家直接贴出 NPC 名字（如直接以 **林黛玉** 开头）！
+	if isDirectorMode && !protagonistPresent {
+		sys.WriteString(fmt.Sprintf(`1. 🎬 导演全知分镜与主角空间隔离（彻底解决主角串场与剧情割裂）:
+   - ⚠️ 主角物理隔离：主角【%s】此刻仍留在原地点【%s】（主角所在地），正在处理他自己的事务。主角【并不在】当前导演推演的分镜现场（%s）！
+   - ⚠️ 绝对严禁使用第二人称“你……”强行介入！绝对严禁描写主角凭空出现在该封闭现场！
+   - 本段采用纯正的第三人称小说剧本全知镜头，直接生动描摹现场在场人物的神态动作、心理暗涌与对话交锋。
+   - 角色信息边界：现场角色只能根据【她们各自的专属记忆与视野】进行交流，她们完全不知道主角此刻在别处做什么。
+`, world.Player.Name, world.CurrentLocation, curLoc.Name))
+	} else {
+		sys.WriteString(fmt.Sprintf(`1. 深度融合玩家言行（主角第一人称扮演交互）:
+   - 玩家作为主角【%s】身处现场【%s】。
    - 每一轮叙事必须首先由你（DM）以第二人称视角（“你……”），将玩家简短的行动意图细致、生动、富有文采地转化为现场的具体举止与谈吐。
    - 随后描写玩家这番举止给当前环境带来的感官与气氛波澜（如修竹风止、茶烟微顿、满室寂然），再过渡到在场角色的微表情与动作。
+`, world.Player.Name, curLoc.Name))
+	}
 
+	sys.WriteString(`
 2. 鲜活多层次的多角色演出与【心理数值绝对支配法则（最高优先红线，杜绝脱离数值演僵化推诿）】：
    - 当在场 NPC 做出反应或开口说话时，请务必单独起段，采用规范格式：
      **角色名**：*动作、眼神与情绪微表情*「台词……」
@@ -438,8 +597,6 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		})
 	}
 
-	isDirectorMode := mode == "director" || strings.HasPrefix(newAction, "🎬") || strings.HasPrefix(newAction, "【导演") || strings.HasPrefix(newAction, "[导演]")
-
 	var actBuilder strings.Builder
 	if isDirectorMode {
 		actBuilder.WriteString("🎬【导演/编剧全局剧情走向指令】:\n")
@@ -452,10 +609,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		}
 		actBuilder.WriteString("\n【DM执裁要求】:\n" +
 			"1. ⚠️【剧本创作者视角】：玩家此刻是下达剧情方向，并非主角的第一人称行动！严禁将指令强套在主角口中。\n" +
-			"2. ⚠️【纯正小说剧本文风，严禁人工标题】：根据导演设定的情境，自然切换视角推演配角私下会面、交谈、微表情或事件转折。⚠️ 绝对严禁输出任何类似【分镜 · ...】、【导演旁观】、【幕后暗涌】等元信息标签或分节括号！直接以生动自然的小说/剧本文学语言流畅叙事。\n" +
-			"3. 对话格式：角色台词规范使用【**角色名**：*简短动作神态* “台词”】格式。\n" +
-			"4. 紧扣局势的全新行动建议：在叙事正文完全结束后，提供 3~4 个具体的后续推进选项，包裹在 <choices> 标签中。\n" +
-			"5. 状态变更：若触发角色心理量化变动，在末尾附带 <state_update>{...}</state_update>。")
+			"2. ⚠️【主角空间隔离】：若分镜未要求主角出场，主角仍留在原地点，严禁描写主角凭空现身，严禁使用第二人称“你”！直接以第三人称生动描摹现场配角互动。\n" +
+			"3. ⚠️【纯正小说剧本文风，严禁人工标题】：根据导演设定的情境，自然切换视角推演配角私下会面、交谈、微表情或事件转折。⚠️ 绝对严禁输出任何类似【分镜 · ...】、【导演旁观】、【幕后暗涌】等元信息标签或分节括号！直接以生动自然的小说/剧本文学语言流畅叙事。\n" +
+			"4. 对话格式：角色台词规范使用【**角色名**：*简短动作神态* “台词”】格式。\n" +
+			"5. 紧扣局势的全新行动建议：在叙事正文完全结束后，提供 3~4 个具体的后续推进选项（可包含切换回主角视角的选项，或继续推进配角动向），包裹在 <choices> 标签中。\n" +
+			"6. 状态与专属记忆沉淀：若触发角色心理量化变动，在末尾附带 <state_update>。若在此番交谈中配角产生了新的关键心结、誓约、秘密或抉择，在 <state_update> 中输出 npc_memory 或 npc_memories (如 {\"npc_name\": \"...\", \"memory\": \"...\"})，系统会自动沉淀至该角色的个人记忆库中！")
 	} else {
 		if moveTo != "" {
 			actBuilder.WriteString(fmt.Sprintf("【重大事件：玩家动身前往并抵达新区域【%s】】（请重点描写穿过途中景致、步入【%s】的生动过程，新地点的陈设与氛围，以及该地点在场人物的反应）\n", moveTo, moveTo))
@@ -669,15 +827,22 @@ type NPCDelta struct {
 	Mood           string `json:"mood,omitempty"`
 }
 
+type NPCMemoryUpdate struct {
+	NPCName string `json:"npc_name"`
+	Memory  string `json:"memory"`
+}
+
 type StateUpdate struct {
-	Location     string          `json:"location,omitempty"`
-	LocationNote string          `json:"location_note,omitempty"`
-	HPDelta      int             `json:"hp_delta,omitempty"`
-	GoldDelta    int             `json:"gold_delta,omitempty"`
-	ItemAdd      string          `json:"item_add,omitempty"`
-	ItemRemove   string          `json:"item_remove,omitempty"`
-	NPCDelta     *NPCDelta       `json:"npc_delta,omitempty"`
-	NPCMoves     []model.NPCMove `json:"npc_moves,omitempty"`
+	Location     string            `json:"location,omitempty"`
+	LocationNote string            `json:"location_note,omitempty"`
+	HPDelta      int               `json:"hp_delta,omitempty"`
+	GoldDelta    int               `json:"gold_delta,omitempty"`
+	ItemAdd      string            `json:"item_add,omitempty"`
+	ItemRemove   string            `json:"item_remove,omitempty"`
+	NPCDelta     *NPCDelta         `json:"npc_delta,omitempty"`
+	NPCMoves     []model.NPCMove   `json:"npc_moves,omitempty"`
+	NPCMemories  []NPCMemoryUpdate `json:"npc_memories,omitempty"`
+	NPCMemory    *NPCMemoryUpdate  `json:"npc_memory,omitempty"`
 }
 
 func ParseStateUpdate(text string) *StateUpdate {

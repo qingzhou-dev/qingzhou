@@ -39,6 +39,7 @@ export interface Character {
   world_id?: string
   location?: string
   metrics?: CharacterMetrics
+  memory_notes?: string[]
   created_at?: string
   chat_id?: string
   message_count?: number
@@ -105,6 +106,7 @@ export interface WorldNPC {
   location: string
   description: string
   metrics?: CharacterMetrics
+  memory_notes?: string[]
 }
 
 export interface PlayerState {

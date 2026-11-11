@@ -21,11 +21,13 @@ type Character struct {
 	CreatorNotes           string            `json:"creator_notes"`
 	Tags                   []string          `json:"tags"`
 	AlternateGreetings     []string          `json:"alternate_greetings"`
-	EmotionMap             map[string]string `json:"emotion_map"` // emotion -> image/sprite url
-	WorldID                string            `json:"world_id,omitempty"` // bound world ID
-	Location               string            `json:"location,omitempty"` // resident location in the world
-	Metrics                *CharacterMetrics `json:"metrics,omitempty"`  // psychological & relationship metrics
-	MemoryNotes            []string          `json:"memory_notes,omitempty"` // 角色个人专属经历记忆、誓约与秘密
+	EmotionMap             map[string]string `json:"emotion_map"`            // emotion -> image/sprite url
+	WorldID                string            `json:"world_id,omitempty"`     // bound world ID
+	Location               string            `json:"location,omitempty"`     // resident location in the world
+	Metrics                *CharacterMetrics `json:"metrics,omitempty"`      // psychological & relationship metrics
+	MemoryNotes            []string          `json:"memory_notes,omitempty"` // 活动中的个人记忆
+	MemorySummary          string            `json:"memory_summary,omitempty"`
+	MemoryArchive          []string          `json:"memory_archive,omitempty"`
 	CreatedAt              time.Time         `json:"created_at"`
 	ChatID                 string            `json:"chat_id,omitempty"`
 	MessageCount           int               `json:"message_count"`
@@ -64,7 +66,7 @@ type InventoryItem struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Count       int    `json:"count"`
-	Type        string `json:"type"` // "consumable", "weapon", "armor", "quest", "misc"
+	Type        string `json:"type"`  // "consumable", "weapon", "armor", "quest", "misc"
 	Price       int    `json:"price"` // base gold value
 	Description string `json:"description"`
 	Effect      string `json:"effect"` // e.g. "heal:20", "buff:cold_resist", "equip:atk_5"
@@ -125,15 +127,17 @@ func DefaultCharacterMetrics() CharacterMetrics {
 
 // WorldNPC represents an inhabitant of the open world
 type WorldNPC struct {
-	ID          string            `json:"id"`
-	Name        string            `json:"name"`
-	Avatar      string            `json:"avatar"`
-	Title       string            `json:"title"`
-	Personality string            `json:"personality"`
-	Location    string            `json:"location"`
-	Description string            `json:"description"`
-	Metrics     *CharacterMetrics `json:"metrics,omitempty"`
-	MemoryNotes []string          `json:"memory_notes,omitempty"`
+	ID            string            `json:"id"`
+	Name          string            `json:"name"`
+	Avatar        string            `json:"avatar"`
+	Title         string            `json:"title"`
+	Personality   string            `json:"personality"`
+	Location      string            `json:"location"`
+	Description   string            `json:"description"`
+	Metrics       *CharacterMetrics `json:"metrics,omitempty"`
+	MemoryNotes   []string          `json:"memory_notes,omitempty"`
+	MemorySummary string            `json:"memory_summary,omitempty"`
+	MemoryArchive []string          `json:"memory_archive,omitempty"`
 }
 
 // PlayerState tracks player RPG attributes, inventory, and quests in Open World
@@ -240,17 +244,17 @@ type WorldExportMeta struct {
 
 // WorldPackageData contains the full payload of an open world scenario
 type WorldPackageData struct {
-	Title           string          `json:"title"`
-	Model           string          `json:"model,omitempty"`
-	Description     string          `json:"description"`
-	Worldview       string          `json:"worldview"`
-	Tags            []string        `json:"tags"`
-	CoverImage      string          `json:"cover_image"`
-	CurrentLocation string          `json:"current_location"`
-	Locations       []WorldLocation `json:"locations"`
-	NPCs            []WorldNPC      `json:"npcs"`
-	Characters      []*Character    `json:"characters"`
-	Player          PlayerState     `json:"player"`
+	Title           string           `json:"title"`
+	Model           string           `json:"model,omitempty"`
+	Description     string           `json:"description"`
+	Worldview       string           `json:"worldview"`
+	Tags            []string         `json:"tags"`
+	CoverImage      string           `json:"cover_image"`
+	CurrentLocation string           `json:"current_location"`
+	Locations       []WorldLocation  `json:"locations"`
+	NPCs            []WorldNPC       `json:"npcs"`
+	Characters      []*Character     `json:"characters"`
+	Player          PlayerState      `json:"player"`
 	ExportMeta      *WorldExportMeta `json:"export_meta,omitempty"`
 }
 

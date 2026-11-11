@@ -427,8 +427,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			sys.WriteString(fmt.Sprintf("  - 性格人设: %s\n", c.Personality))
 			sys.WriteString(fmt.Sprintf("  - 外貌身世: %s\n", c.Description))
 			sys.WriteString(fmt.Sprintf("  - 量化心理状态: %s\n", formatCharacterMetrics(c.Metrics)))
-			if len(c.MemoryNotes) > 0 {
+			if c.MemorySummary != "" || len(c.MemoryNotes) > 0 {
 				sys.WriteString("  - 🧠 个人专属已知记忆 (已刻入心底的过往认知):\n")
+				if c.MemorySummary != "" {
+					sys.WriteString(fmt.Sprintf("    * 长期记忆摘要: %s\n", c.MemorySummary))
+				}
 				for _, mem := range c.MemoryNotes {
 					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
 				}
@@ -451,8 +454,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		if !alreadyAdded {
 			hasCharactersOrNPCs = true
 			sys.WriteString(fmt.Sprintf("- **%s** (%s): 性格[%s]，外貌与特征[%s]\n  - 量化心理状态: %s\n", npc.Name, npc.Title, npc.Personality, npc.Description, formatCharacterMetrics(npc.Metrics)))
-			if len(npc.MemoryNotes) > 0 {
+			if npc.MemorySummary != "" || len(npc.MemoryNotes) > 0 {
 				sys.WriteString("  - 🧠 个人专属已知记忆:\n")
+				if npc.MemorySummary != "" {
+					sys.WriteString(fmt.Sprintf("    * 长期记忆摘要: %s\n", npc.MemorySummary))
+				}
 				for _, mem := range npc.MemoryNotes {
 					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
 				}

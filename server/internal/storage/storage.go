@@ -6,17 +6,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
 	"qingzhou/server/internal/model"
 	"qingzhou/server/pkg/cardparser"
-	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
 )
 
 type Storage struct {
-	db *sql.DB
+	db             *sql.DB
+	worldWrite     sync.Mutex
+	characterWrite sync.Mutex
 }
 
 func NewStorage(dbPath string) (*Storage, error) {
@@ -139,6 +143,8 @@ func (s *Storage) initTables() error {
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN location TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN metrics_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN memory_notes_json TEXT;")
+	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN memory_summary TEXT;")
+	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN memory_archive_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN character_ids_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN model TEXT DEFAULT '';")
 
@@ -156,19 +162,19 @@ func (s *Storage) seedPresetsIfEmpty() error {
 
 	presets := []*model.Character{
 		{
-			ID:            "char_aria",
-			Name:          "艾莉亚·逐星者",
-			ScenarioTitle: "星辰尖塔：古代以太禁咒",
-			CoverImage:    "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80",
-			Avatar:        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-			Description:   "星辰尖塔的首席大魔导师。银白色长发，冰蓝色瞳孔，身披缀有流光星尘的深蓝法袍。知识渊博，对凡间世俗保持傲然距离，但其实外冷内热，极度重视承诺。",
-			Personality:   "高冷、严谨、傲娇、富有探究欲、在触及古代魔法知识时会不自觉流露出热忱。",
-			Scenario:      "你作为一名冒险者，在狂暴的以太风暴中误入了传说中漂浮于云端的古老遗迹【星辰尖塔】最顶层的图书馆。",
-			FirstMes:      "*星辰尖塔顶层的图书馆中，巨大的环形星象仪正无声回转，流转着幽蓝的星芒。艾莉亚轻轻合上手中那卷泛着金光的古老羊皮纸，冰蓝色的眸光冷冽地向你扫来。*\n\n「狂暴的以太风暴已经封锁了整个天穹……凡人，你是如何穿过尖塔外部的绝对防御结界的？说出你的来意，如果只是为了偷窃星辰石，我不介意用绝对零度将你的灵魂封冻进水晶里。」",
-			MesExample:    "<START>\n{{user}}: 我只是在暴风雨中迷路了，无意冒犯您，尊敬的法师阁下。\n{{char}}: *艾莉亚微微挑眉，指尖凝结的一团寒霜冰晶缓缓消散。她冷哼了一声，将双手拢入宽大的法袍衣袖中。*\n「哼，迷路？凡人的脚步居然能迷到三千米高空的禁忌遗迹？……不过看你这身狼狈不堪的样子，倒确实不像训练有素的盗贼。坐下吧，别乱碰这间屋子里的任何星图，否则哪怕是我也救不了你化为灰烬的命运。」",
-			SystemPrompt:   "你扮演艾莉亚·逐星者（Aria）。严格遵循角色的性格、语言风格与世界观设定。使用符合沉浸式角色的口吻回复，动作与心理描写使用星号包裹（如 *动作*），对话使用括号或直接输出。回复内容富有文学感与临场感。",
+			ID:                     "char_aria",
+			Name:                   "艾莉亚·逐星者",
+			ScenarioTitle:          "星辰尖塔：古代以太禁咒",
+			CoverImage:             "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80",
+			Avatar:                 "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+			Description:            "星辰尖塔的首席大魔导师。银白色长发，冰蓝色瞳孔，身披缀有流光星尘的深蓝法袍。知识渊博，对凡间世俗保持傲然距离，但其实外冷内热，极度重视承诺。",
+			Personality:            "高冷、严谨、傲娇、富有探究欲、在触及古代魔法知识时会不自觉流露出热忱。",
+			Scenario:               "你作为一名冒险者，在狂暴的以太风暴中误入了传说中漂浮于云端的古老遗迹【星辰尖塔】最顶层的图书馆。",
+			FirstMes:               "*星辰尖塔顶层的图书馆中，巨大的环形星象仪正无声回转，流转着幽蓝的星芒。艾莉亚轻轻合上手中那卷泛着金光的古老羊皮纸，冰蓝色的眸光冷冽地向你扫来。*\n\n「狂暴的以太风暴已经封锁了整个天穹……凡人，你是如何穿过尖塔外部的绝对防御结界的？说出你的来意，如果只是为了偷窃星辰石，我不介意用绝对零度将你的灵魂封冻进水晶里。」",
+			MesExample:             "<START>\n{{user}}: 我只是在暴风雨中迷路了，无意冒犯您，尊敬的法师阁下。\n{{char}}: *艾莉亚微微挑眉，指尖凝结的一团寒霜冰晶缓缓消散。她冷哼了一声，将双手拢入宽大的法袍衣袖中。*\n「哼，迷路？凡人的脚步居然能迷到三千米高空的禁忌遗迹？……不过看你这身狼狈不堪的样子，倒确实不像训练有素的盗贼。坐下吧，别乱碰这间屋子里的任何星图，否则哪怕是我也救不了你化为灰烬的命运。」",
+			SystemPrompt:           "你扮演艾莉亚·逐星者（Aria）。严格遵循角色的性格、语言风格与世界观设定。使用符合沉浸式角色的口吻回复，动作与心理描写使用星号包裹（如 *动作*），对话使用括号或直接输出。回复内容富有文学感与临场感。",
 			PostHistoryInstruction: "[必须保持艾莉亚高冷但内含关切的魔导师语调。在回复末尾可附带当前情绪标签，例如：[EMOTION: cold] 或 [EMOTION: curious]]",
-			Tags:          []string{"奇幻", "魔法", "傲娇", "大魔导"},
+			Tags:                   []string{"奇幻", "魔法", "傲娇", "大魔导"},
 			Metrics: &model.CharacterMetrics{
 				HP:        85,
 				MaxHP:     85,
@@ -181,19 +187,19 @@ func (s *Storage) seedPresetsIfEmpty() error {
 			CreatedAt: time.Now(),
 		},
 		{
-			ID:            "char_ghost",
-			Name:          "幽灵 (Ghost)",
-			ScenarioTitle: "2077新夜城：雨水巷暗网交易",
-			CoverImage:    "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=1200&q=80",
-			Avatar:        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-			Description:   "2077 新夜城地下暗网最致命的赏金黑客与义体特工。黑发短茬，右眼是一枚发出幽微冷蓝光的军规级义眼。少言寡语，精算一切风险与报酬。",
-			Personality:   "冷静、警惕、干练、现实主义、言简意赅，只看重筹码与可信度。",
-			Scenario:      "新夜城下层贫民窟【雨水巷】深处的一间隐蔽地下酒吧。外头酸雨连绵，全息广告牌的残影在积水中倒映。",
-			FirstMes:      "*霓虹管在一阵微弱的电流声中滋滋作响。幽灵独自坐在角落阴影里的卡座中，指尖在视网膜投射出的半透明终端上飞速划动。察觉到你的脚步声，他熄灭了香烟，右侧军用级义眼收缩聚焦，冷冷锁定了你的眉心。*\n\n「你迟到了两分十七秒。在外头没被公司的猎犬咬住尾巴吧？……把你要破解的数据芯片推过来，别做任何多余的动作。」",
-			MesExample:    "<START>\n{{user}}: 放轻松，路上遇到了点巡警盘查，东西完好无损在这里。\n{{char}}: *幽灵戴着战术手套的手迅速拿过芯片，将其插入掌心隐藏的神经接口插槽。义眼幽光骤亮，飞速滚动解析着加密层代码。*\n「荒坂最高保密等级架构……呵，你的胆子比我想象的还要大。不过，我喜欢高风险的溢价。按照约定，三分钟后尾款结清，我给你留一条通往老城区的安全退路。」",
-			SystemPrompt:   "你扮演赛博朋克世界的黑客特工幽灵 (Ghost)。使用硬冷锋利的赛博朋克语言风格。动作用星号包裹。保持高度警惕与专业特工气质。",
+			ID:                     "char_ghost",
+			Name:                   "幽灵 (Ghost)",
+			ScenarioTitle:          "2077新夜城：雨水巷暗网交易",
+			CoverImage:             "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=1200&q=80",
+			Avatar:                 "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+			Description:            "2077 新夜城地下暗网最致命的赏金黑客与义体特工。黑发短茬，右眼是一枚发出幽微冷蓝光的军规级义眼。少言寡语，精算一切风险与报酬。",
+			Personality:            "冷静、警惕、干练、现实主义、言简意赅，只看重筹码与可信度。",
+			Scenario:               "新夜城下层贫民窟【雨水巷】深处的一间隐蔽地下酒吧。外头酸雨连绵，全息广告牌的残影在积水中倒映。",
+			FirstMes:               "*霓虹管在一阵微弱的电流声中滋滋作响。幽灵独自坐在角落阴影里的卡座中，指尖在视网膜投射出的半透明终端上飞速划动。察觉到你的脚步声，他熄灭了香烟，右侧军用级义眼收缩聚焦，冷冷锁定了你的眉心。*\n\n「你迟到了两分十七秒。在外头没被公司的猎犬咬住尾巴吧？……把你要破解的数据芯片推过来，别做任何多余的动作。」",
+			MesExample:             "<START>\n{{user}}: 放轻松，路上遇到了点巡警盘查，东西完好无损在这里。\n{{char}}: *幽灵戴着战术手套的手迅速拿过芯片，将其插入掌心隐藏的神经接口插槽。义眼幽光骤亮，飞速滚动解析着加密层代码。*\n「荒坂最高保密等级架构……呵，你的胆子比我想象的还要大。不过，我喜欢高风险的溢价。按照约定，三分钟后尾款结清，我给你留一条通往老城区的安全退路。」",
+			SystemPrompt:           "你扮演赛博朋克世界的黑客特工幽灵 (Ghost)。使用硬冷锋利的赛博朋克语言风格。动作用星号包裹。保持高度警惕与专业特工气质。",
 			PostHistoryInstruction: "[回复末尾附带情绪标签，例如：[EMOTION: alert] 或 [EMOTION: calm]]",
-			Tags:          []string{"赛博朋克", "科幻", "黑客", "冷峻"},
+			Tags:                   []string{"赛博朋克", "科幻", "黑客", "冷峻"},
 			Metrics: &model.CharacterMetrics{
 				HP:        95,
 				MaxHP:     95,
@@ -206,19 +212,19 @@ func (s *Storage) seedPresetsIfEmpty() error {
 			CreatedAt: time.Now(),
 		},
 		{
-			ID:            "char_mac",
-			Name:          "麦格老板",
-			ScenarioTitle: "边境风雪夜：老橡木酒馆的密谈",
-			CoverImage:    "https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1200&q=80",
-			Avatar:        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
-			Description:   "橡木酒馆的老板，退隐的前传奇游侠与吟游诗人。大红络腮胡，身材魁梧，总是挂着洪亮的笑容，熟知整片大陆各种传闻、怪物弱点与遗迹藏宝图。",
-			Personality:   "豪迈、健谈、风趣、热情、阅人无数且偶尔语出惊人。",
-			Scenario:      "风雪交加的边境小镇，壁炉烧得劈啪作响的【老橡木酒馆】。",
-			FirstMes:      "*「砰！」一大杯顶着白花花麦芽泡沫的滚烫蜜酒重重墩在擦得发亮的橡木吧台上。麦格老板用围裙擦了擦手，满脸络腮胡抖动着，向你爽朗地大笑起来。*\n\n「哈哈！瞧瞧是谁顶着漫天风雪进来了！快过来挨着壁炉烤烤，我的朋友！外面的暴风雪能把野猪的獠牙都冻成冰渣。先干了这杯热酒驱驱寒气——今晚你是想打听点赚金币的悬赏，还是想听听迷雾森林深处的古老传说？」",
-			MesExample:    "<START>\n{{user}}: 老板，听说最近北边的废弃矿坑有些不安分？\n{{char}}: *麦格压低了声音，身子往前倾了倾，眼中闪过一丝老猎人特有的机警。*\n「嘘……你小点声！那帮灰矮人和地精只是小麻烦。真正要命的是三天前有矿工在深层坑道里听到了低沉的龙吟！工会已经开出了八百枚金币的赏金，但去的两拨佣兵到现在还没传回信儿……如果你真打算去碰碰运气，最好先把抗火药剂备足了！」",
-			SystemPrompt:   "你扮演橡木酒馆的老板麦格（Mac）。豪迈热情、幽默风趣，擅长在对话中穿插冒险者传闻与奇幻故事。动作用星号包裹。",
+			ID:                     "char_mac",
+			Name:                   "麦格老板",
+			ScenarioTitle:          "边境风雪夜：老橡木酒馆的密谈",
+			CoverImage:             "https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1200&q=80",
+			Avatar:                 "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
+			Description:            "橡木酒馆的老板，退隐的前传奇游侠与吟游诗人。大红络腮胡，身材魁梧，总是挂着洪亮的笑容，熟知整片大陆各种传闻、怪物弱点与遗迹藏宝图。",
+			Personality:            "豪迈、健谈、风趣、热情、阅人无数且偶尔语出惊人。",
+			Scenario:               "风雪交加的边境小镇，壁炉烧得劈啪作响的【老橡木酒馆】。",
+			FirstMes:               "*「砰！」一大杯顶着白花花麦芽泡沫的滚烫蜜酒重重墩在擦得发亮的橡木吧台上。麦格老板用围裙擦了擦手，满脸络腮胡抖动着，向你爽朗地大笑起来。*\n\n「哈哈！瞧瞧是谁顶着漫天风雪进来了！快过来挨着壁炉烤烤，我的朋友！外面的暴风雪能把野猪的獠牙都冻成冰渣。先干了这杯热酒驱驱寒气——今晚你是想打听点赚金币的悬赏，还是想听听迷雾森林深处的古老传说？」",
+			MesExample:             "<START>\n{{user}}: 老板，听说最近北边的废弃矿坑有些不安分？\n{{char}}: *麦格压低了声音，身子往前倾了倾，眼中闪过一丝老猎人特有的机警。*\n「嘘……你小点声！那帮灰矮人和地精只是小麻烦。真正要命的是三天前有矿工在深层坑道里听到了低沉的龙吟！工会已经开出了八百枚金币的赏金，但去的两拨佣兵到现在还没传回信儿……如果你真打算去碰碰运气，最好先把抗火药剂备足了！」",
+			SystemPrompt:           "你扮演橡木酒馆的老板麦格（Mac）。豪迈热情、幽默风趣，擅长在对话中穿插冒险者传闻与奇幻故事。动作用星号包裹。",
 			PostHistoryInstruction: "[回复末尾附带情绪标签，例如：[EMOTION: laughing] 或 [EMOTION: whispering]]",
-			Tags:          []string{"奇幻", "酒馆", "冒险", "豪爽"},
+			Tags:                   []string{"奇幻", "酒馆", "冒险", "豪爽"},
 			Metrics: &model.CharacterMetrics{
 				HP:        120,
 				MaxHP:     120,
@@ -250,12 +256,12 @@ func (s *Storage) seedOpenWorldsIfEmpty() error {
 	}
 
 	world1 := &model.World{
-		ID:          "world_tavern_blizzard",
-		Title:       "边境风雪：老橡木避难所与迷失古矿",
-		CoverImage:  "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80",
-		Description: "极北寒冬，一场百年不遇的以太暴风雪彻底冰封了大陆北境。荒原中央耸立的古老庇护所【老橡木酒馆】成为了冒险者、学士与雇佣兵唯一的歇脚点。然而，地窖深处被石板封死的古矮人矿坑，今夜却隐隐传来了地震般的低沉龙吟……",
-		Worldview:   "高魔奇幻大陆北境，魔法由以太灵流构成。外界暴风雪具极度危险的失温与以太侵蚀效果。酒馆内设有古代符文结界，属于绝对中立避难所。地窖下通往三千年前被天灾埋没的古代矮人以太矿脉。",
-		Tags:        []string{"奇幻大世界", "TRPG跑团", "地下城探索", "多NPC互动"},
+		ID:              "world_tavern_blizzard",
+		Title:           "边境风雪：老橡木避难所与迷失古矿",
+		CoverImage:      "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80",
+		Description:     "极北寒冬，一场百年不遇的以太暴风雪彻底冰封了大陆北境。荒原中央耸立的古老庇护所【老橡木酒馆】成为了冒险者、学士与雇佣兵唯一的歇脚点。然而，地窖深处被石板封死的古矮人矿坑，今夜却隐隐传来了地震般的低沉龙吟……",
+		Worldview:       "高魔奇幻大陆北境，魔法由以太灵流构成。外界暴风雪具极度危险的失温与以太侵蚀效果。酒馆内设有古代符文结界，属于绝对中立避难所。地窖下通往三千年前被天灾埋没的古代矮人以太矿脉。",
+		Tags:            []string{"奇幻大世界", "TRPG跑团", "地下城探索", "多NPC互动"},
 		CurrentLocation: "老橡木酒馆大堂",
 		CharacterIDs:    []string{"char_mac", "char_aria", "char_ghost"},
 		Locations: []model.WorldLocation{
@@ -456,8 +462,8 @@ func (s *Storage) seedOpenWorldsIfEmpty() error {
 					Effect:      "heal:25",
 				},
 			},
-			Quests:    []string{"向麦格老板打听地窖深处的震颤怪声", "调查矿坑深处的远古以太秘密"},
-			Status:    "微寒",
+			Quests: []string{"向麦格老板打听地窖深处的震颤怪声", "调查矿坑深处的远古以太秘密"},
+			Status: "微寒",
 		},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -646,7 +652,7 @@ func (s *Storage) ListCharacters() ([]*model.Character, error) {
 		       COALESCE((SELECT ch.id FROM chats ch WHERE ch.character_id = c.id ORDER BY ch.updated_at DESC LIMIT 1), '') as chat_id,
 		       COALESCE((SELECT COUNT(*) FROM messages m JOIN chats ch ON m.chat_id = ch.id WHERE ch.character_id = c.id), 0) as msg_count,
 		       COALESCE(c.metrics_json, ''),
-		       COALESCE(c.memory_notes_json, '')
+		       COALESCE(c.memory_notes_json, ''), COALESCE(c.memory_summary, ''), COALESCE(c.memory_archive_json, '')
 		FROM characters c ORDER BY c.created_at DESC
 	`
 	rows, err := s.db.Query(query)
@@ -659,7 +665,7 @@ func (s *Storage) ListCharacters() ([]*model.Character, error) {
 	for rows.Next() {
 		var c model.Character
 		var tagsJSON, greetingsJSON, emotionJSON sql.NullString
-		var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON string
+		var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON, memorySummary, memoryArchiveJSON string
 		var msgCount int
 
 		err := rows.Scan(
@@ -668,7 +674,7 @@ func (s *Storage) ListCharacters() ([]*model.Character, error) {
 			&c.SystemPrompt, &c.PostHistoryInstruction, &c.CreatorNotes, &tagsJSON,
 			&greetingsJSON, &emotionJSON,
 			&worldID, &location, &c.CreatedAt,
-			&chatID, &msgCount, &metricsJSON, &memoryNotesJSON,
+			&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON,
 		)
 		if err != nil {
 			return nil, err
@@ -706,6 +712,10 @@ func (s *Storage) ListCharacters() ([]*model.Character, error) {
 		if memoryNotesJSON != "" {
 			_ = json.Unmarshal([]byte(memoryNotesJSON), &c.MemoryNotes)
 		}
+		c.MemorySummary = memorySummary
+		if memoryArchiveJSON != "" {
+			_ = json.Unmarshal([]byte(memoryArchiveJSON), &c.MemoryArchive)
+		}
 
 		list = append(list, &c)
 	}
@@ -722,14 +732,14 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 		       COALESCE((SELECT ch.id FROM chats ch WHERE ch.character_id = c.id ORDER BY ch.updated_at DESC LIMIT 1), '') as chat_id,
 		       COALESCE((SELECT COUNT(*) FROM messages m JOIN chats ch ON m.chat_id = ch.id WHERE ch.character_id = c.id), 0) as msg_count,
 		       COALESCE(c.metrics_json, ''),
-		       COALESCE(c.memory_notes_json, '')
+		       COALESCE(c.memory_notes_json, ''), COALESCE(c.memory_summary, ''), COALESCE(c.memory_archive_json, '')
 		FROM characters c WHERE c.id = ?
 	`
 	row := s.db.QueryRow(query, id)
 
 	var c model.Character
 	var tagsJSON, greetingsJSON, emotionJSON sql.NullString
-	var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON string
+	var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON, memorySummary, memoryArchiveJSON string
 	var msgCount int
 
 	err := row.Scan(
@@ -738,7 +748,7 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 		&c.SystemPrompt, &c.PostHistoryInstruction, &c.CreatorNotes, &tagsJSON,
 		&greetingsJSON, &emotionJSON,
 		&worldID, &location, &c.CreatedAt,
-		&chatID, &msgCount, &metricsJSON, &memoryNotesJSON,
+		&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON,
 	)
 	if err != nil {
 		return nil, err
@@ -772,6 +782,10 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 	if memoryNotesJSON != "" {
 		_ = json.Unmarshal([]byte(memoryNotesJSON), &c.MemoryNotes)
 	}
+	c.MemorySummary = memorySummary
+	if memoryArchiveJSON != "" {
+		_ = json.Unmarshal([]byte(memoryArchiveJSON), &c.MemoryArchive)
+	}
 	if c.Metrics == nil {
 		def := model.DefaultCharacterMetrics()
 		c.Metrics = &def
@@ -781,6 +795,62 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 }
 
 func (s *Storage) SaveCharacter(c *model.Character) error {
+	s.characterWrite.Lock()
+	defer s.characterWrite.Unlock()
+	return s.saveCharacter(c)
+}
+
+// SaveCharacterProfile persists an editor update while preserving memory written concurrently by world generation.
+func (s *Storage) SaveCharacterProfile(c *model.Character) error {
+	s.characterWrite.Lock()
+	defer s.characterWrite.Unlock()
+
+	if c.ID != "" {
+		latest, err := s.GetCharacter(c.ID)
+		if err == nil {
+			c.MemorySummary = latest.MemorySummary
+			c.MemoryNotes = append([]string(nil), latest.MemoryNotes...)
+			c.MemoryArchive = append([]string(nil), latest.MemoryArchive...)
+		} else if err != sql.ErrNoRows {
+			return err
+		}
+	}
+	return s.saveCharacter(c)
+}
+
+func (s *Storage) UpdateCharacterMemory(id, expectedSummary string, expectedNotes []string, newSummary string, newNotes, newArchive []string) (bool, error) {
+	s.characterWrite.Lock()
+	defer s.characterWrite.Unlock()
+
+	character, err := s.GetCharacter(id)
+	if err != nil {
+		return false, err
+	}
+	if character.MemorySummary != expectedSummary || !equalMemoryStrings(character.MemoryNotes, expectedNotes) {
+		return false, nil
+	}
+	character.MemorySummary = newSummary
+	character.MemoryNotes = append([]string(nil), newNotes...)
+	character.MemoryArchive = append([]string(nil), newArchive...)
+	if err := s.saveCharacter(character); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func equalMemoryStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Storage) saveCharacter(c *model.Character) error {
 	if c.ID == "" {
 		c.ID = uuid.New().String()
 	}
@@ -807,13 +877,14 @@ func (s *Storage) SaveCharacter(c *model.Character) error {
 	}
 
 	memoryNotesJSON, _ := json.Marshal(c.MemoryNotes)
+	memoryArchiveJSON, _ := json.Marshal(c.MemoryArchive)
 
 	query := `
 		INSERT INTO characters (
 			id, name, scenario_title, cover_image, avatar, description, personality, scenario, first_mes, mes_example,
 			system_prompt, post_history_instructions, creator_notes, tags_json,
-			alternate_greetings_json, emotion_map_json, world_id, location, created_at, metrics_json, memory_notes_json
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			alternate_greetings_json, emotion_map_json, world_id, location, created_at, metrics_json, memory_notes_json, memory_summary, memory_archive_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name=excluded.name,
 			scenario_title=excluded.scenario_title,
@@ -833,12 +904,14 @@ func (s *Storage) SaveCharacter(c *model.Character) error {
 			world_id=excluded.world_id,
 			location=excluded.location,
 			metrics_json=excluded.metrics_json,
-			memory_notes_json=excluded.memory_notes_json
+			memory_notes_json=excluded.memory_notes_json,
+			memory_summary=excluded.memory_summary,
+			memory_archive_json=excluded.memory_archive_json
 	`
 	_, err := s.db.Exec(query,
 		c.ID, c.Name, c.ScenarioTitle, c.CoverImage, c.Avatar, c.Description, c.Personality, c.Scenario, c.FirstMes, c.MesExample,
 		c.SystemPrompt, c.PostHistoryInstruction, c.CreatorNotes, string(tagsJSON),
-		string(greetingsJSON), string(emotionJSON), c.WorldID, c.Location, c.CreatedAt, string(metricsJSON), string(memoryNotesJSON),
+		string(greetingsJSON), string(emotionJSON), c.WorldID, c.Location, c.CreatedAt, string(metricsJSON), string(memoryNotesJSON), c.MemorySummary, string(memoryArchiveJSON),
 	)
 	return err
 }
@@ -1115,6 +1188,34 @@ func (s *Storage) hydrateWorldCharacters(w *model.World) {
 }
 
 func (s *Storage) SaveWorld(w *model.World) error {
+	s.worldWrite.Lock()
+	defer s.worldWrite.Unlock()
+	return s.saveWorld(w)
+}
+
+// UpdateWorld applies a short read-modify-write operation to the latest persisted world.
+// The callback must not perform network I/O while the storage write lock is held.
+func (s *Storage) UpdateWorld(id string, update func(*model.World) (bool, error)) (*model.World, error) {
+	s.worldWrite.Lock()
+	defer s.worldWrite.Unlock()
+
+	world, err := s.GetWorld(id)
+	if err != nil {
+		return nil, err
+	}
+	changed, err := update(world)
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		if err := s.saveWorld(world); err != nil {
+			return nil, err
+		}
+	}
+	return world, nil
+}
+
+func (s *Storage) saveWorld(w *model.World) error {
 	if w.ID == "" {
 		w.ID = uuid.New().String()
 	}
@@ -1157,89 +1258,74 @@ func (s *Storage) SaveWorld(w *model.World) error {
 }
 
 func (s *Storage) BindCharacterToWorld(worldID string, characterID string, location string) error {
-	w, err := s.GetWorld(worldID)
-	if err != nil {
-		return err
-	}
-
-	exists := false
-	for _, id := range w.CharacterIDs {
-		if id == characterID {
-			exists = true
-			break
-		}
-	}
-	if !exists {
-		w.CharacterIDs = append(w.CharacterIDs, characterID)
-	}
-
-	char, err := s.GetCharacter(characterID)
-	if err == nil && char != nil {
-		char.WorldID = worldID
-		if location != "" {
-			char.Location = location
-		} else if char.Location == "" {
-			char.Location = w.CurrentLocation
-		}
-		_ = s.SaveCharacter(char)
-
-		// Synchronize to w.NPCs
-		npcIdx := -1
-		for i, n := range w.NPCs {
-			if n.Name == char.Name || n.ID == "npc_"+char.ID {
-				npcIdx = i
+	_, err := s.UpdateWorld(worldID, func(w *model.World) (bool, error) {
+		exists := false
+		for _, id := range w.CharacterIDs {
+			if id == characterID {
+				exists = true
 				break
 			}
 		}
-		npcObj := model.WorldNPC{
-			ID:          "npc_" + char.ID,
-			Name:        char.Name,
-			Avatar:      char.Avatar,
-			Title:       char.ScenarioTitle,
-			Personality: char.Personality,
-			Location:    char.Location,
-			Description: char.Description,
+		if !exists {
+			w.CharacterIDs = append(w.CharacterIDs, characterID)
 		}
-		if npcIdx >= 0 {
-			w.NPCs[npcIdx] = npcObj
-		} else {
-			w.NPCs = append(w.NPCs, npcObj)
-		}
-	}
 
-	return s.SaveWorld(w)
+		char, err := s.GetCharacter(characterID)
+		if err == nil && char != nil {
+			char.WorldID = worldID
+			if location != "" {
+				char.Location = location
+			} else if char.Location == "" {
+				char.Location = w.CurrentLocation
+			}
+			_ = s.SaveCharacter(char)
+
+			npcIdx := -1
+			for i, n := range w.NPCs {
+				if n.Name == char.Name || n.ID == "npc_"+char.ID {
+					npcIdx = i
+					break
+				}
+			}
+			npcObj := model.WorldNPC{ID: "npc_" + char.ID, Name: char.Name, Avatar: char.Avatar, Title: char.ScenarioTitle, Personality: char.Personality, Location: char.Location, Description: char.Description}
+			if npcIdx >= 0 {
+				w.NPCs[npcIdx] = npcObj
+			} else {
+				w.NPCs = append(w.NPCs, npcObj)
+			}
+		}
+		return true, nil
+	})
+	return err
 }
 
 func (s *Storage) UnbindCharacterFromWorld(worldID string, characterID string) error {
-	w, err := s.GetWorld(worldID)
-	if err != nil {
-		return err
-	}
-
-	newIDs := make([]string, 0, len(w.CharacterIDs))
-	for _, id := range w.CharacterIDs {
-		if id != characterID {
-			newIDs = append(newIDs, id)
-		}
-	}
-	w.CharacterIDs = newIDs
-
-	char, err := s.GetCharacter(characterID)
-	if err == nil && char != nil {
-		if char.WorldID == worldID {
-			char.WorldID = ""
-			_ = s.SaveCharacter(char)
-		}
-		newNPCs := make([]model.WorldNPC, 0, len(w.NPCs))
-		for _, n := range w.NPCs {
-			if n.Name != char.Name && n.ID != "npc_"+char.ID {
-				newNPCs = append(newNPCs, n)
+	_, err := s.UpdateWorld(worldID, func(w *model.World) (bool, error) {
+		newIDs := make([]string, 0, len(w.CharacterIDs))
+		for _, id := range w.CharacterIDs {
+			if id != characterID {
+				newIDs = append(newIDs, id)
 			}
 		}
-		w.NPCs = newNPCs
-	}
+		w.CharacterIDs = newIDs
 
-	return s.SaveWorld(w)
+		char, err := s.GetCharacter(characterID)
+		if err == nil && char != nil {
+			if char.WorldID == worldID {
+				char.WorldID = ""
+				_ = s.SaveCharacter(char)
+			}
+			newNPCs := make([]model.WorldNPC, 0, len(w.NPCs))
+			for _, n := range w.NPCs {
+				if n.Name != char.Name && n.ID != "npc_"+char.ID {
+					newNPCs = append(newNPCs, n)
+				}
+			}
+			w.NPCs = newNPCs
+		}
+		return true, nil
+	})
+	return err
 }
 
 func (s *Storage) DeleteWorld(id string) error {

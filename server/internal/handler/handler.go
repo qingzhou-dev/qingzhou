@@ -1,19 +1,22 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"strings"
+	"time"
+
 	"qingzhou/server/internal/model"
 	"qingzhou/server/internal/service"
 	"qingzhou/server/internal/storage"
 	"qingzhou/server/pkg/cardparser"
-	"regexp"
-	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -171,13 +174,22 @@ func (h *Handler) SaveCharacter(c *gin.Context) {
 			if len(char.EmotionMap) == 0 {
 				char.EmotionMap = existing.EmotionMap
 			}
+			if len(char.MemoryNotes) == 0 {
+				char.MemoryNotes = existing.MemoryNotes
+			}
+			if char.MemorySummary == "" {
+				char.MemorySummary = existing.MemorySummary
+			}
+			if len(char.MemoryArchive) == 0 {
+				char.MemoryArchive = existing.MemoryArchive
+			}
 		}
 	}
 	if char.Name == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Character name is required"})
 		return
 	}
-	if err := h.store.SaveCharacter(&char); err != nil {
+	if err := h.store.SaveCharacterProfile(&char); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -794,12 +806,12 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 	}
 
 	newWorld := &model.World{
-		ID:          worldID,
-		Title:       fmt.Sprintf("《%s 的奇幻世界》", char.Name),
-		CoverImage:  avatarURL,
-		Description: char.Description,
-		Worldview:   fmt.Sprintf("围绕【%s】展开的开放世界。人设背景：%s。场景设定：%s", char.Name, char.Personality, char.Scenario),
-		Tags:        append(char.Tags, "自定义世界", "酒馆卡导入"),
+		ID:              worldID,
+		Title:           fmt.Sprintf("《%s 的奇幻世界》", char.Name),
+		CoverImage:      avatarURL,
+		Description:     char.Description,
+		Worldview:       fmt.Sprintf("围绕【%s】展开的开放世界。人设背景：%s。场景设定：%s", char.Name, char.Personality, char.Scenario),
+		Tags:            append(char.Tags, "自定义世界", "酒馆卡导入"),
 		CurrentLocation: locName,
 		Locations: []model.WorldLocation{
 			{
@@ -986,6 +998,19 @@ func (h *Handler) ListWorldMessages(c *gin.Context) {
 	c.JSON(http.StatusOK, messages)
 }
 
+func (h *Handler) executeWorldTool(worldID string, execute func(*model.World) (*service.ToolResult, error)) (*model.World, *service.ToolResult, error) {
+	var result *service.ToolResult
+	world, err := h.store.UpdateWorld(worldID, func(world *model.World) (bool, error) {
+		var err error
+		result, err = execute(world)
+		if err != nil {
+			return false, err
+		}
+		return result != nil && result.Success, nil
+	})
+	return world, result, err
+}
+
 // ================= Deterministic Tool Handlers =================
 
 func (h *Handler) UseInventoryItem(c *gin.Context) {
@@ -1004,14 +1029,15 @@ func (h *Handler) UseInventoryItem(c *gin.Context) {
 		return
 	}
 
-	result, err := h.toolEngine.ExecuteUseItem(world, req.ItemName)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteUseItem(latest, req.ItemName)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1060,14 +1086,15 @@ func (h *Handler) DropInventoryItem(c *gin.Context) {
 		req.Count = 1
 	}
 
-	result, err := h.toolEngine.ExecuteDropItem(world, req.ItemName, req.Count)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteDropItem(latest, req.ItemName, req.Count)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1122,14 +1149,15 @@ func (h *Handler) BuyShopItem(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Item identifier is required"})
 		return
 	}
-	result, err := h.toolEngine.ExecuteBuyItem(world, target, req.Count)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteBuyItem(latest, target, req.Count)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1178,14 +1206,15 @@ func (h *Handler) SellShopItem(c *gin.Context) {
 		req.Count = 1
 	}
 
-	result, err := h.toolEngine.ExecuteSellItem(world, req.ItemName, req.Count)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteSellItem(latest, req.ItemName, req.Count)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1230,14 +1259,15 @@ func (h *Handler) BankDeposit(c *gin.Context) {
 		return
 	}
 
-	result, err := h.toolEngine.ExecuteBankDeposit(world, req.Amount)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteBankDeposit(latest, req.Amount)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1282,14 +1312,15 @@ func (h *Handler) BankWithdraw(c *gin.Context) {
 		return
 	}
 
-	result, err := h.toolEngine.ExecuteBankWithdraw(world, req.Amount)
+	world, result, err := h.executeWorldTool(worldID, func(latest *model.World) (*service.ToolResult, error) {
+		return h.toolEngine.ExecuteBankWithdraw(latest, req.Amount)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if result.Success {
-		_ = h.store.SaveWorld(world)
 		sysMsg := &model.WorldMessage{
 			ID:            uuid.New().String(),
 			WorldID:       world.ID,
@@ -1379,6 +1410,119 @@ func (h *Handler) RegenerateWorldAction(c *gin.Context) {
 	h.streamAction(c, world, lastUserMsg.Content, "", "", mode, true)
 }
 
+func (h *Handler) compactPersonalMemory(settings *model.Settings, modelName string, memory service.PersonalMemory) (service.PersonalMemory, bool) {
+	plan, ok := service.PlanMemoryCompaction(memory)
+	if !ok {
+		return memory, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	summary, err := h.llm.SummarizeMemory(ctx, settings, modelName, plan.PreviousSummary, plan.ArchiveNotes)
+	if err != nil {
+		return memory, false
+	}
+	return plan.Apply(memory, summary)
+}
+
+func equalNotes(a, b []string) bool {
+	return reflect.DeepEqual(a, b)
+}
+
+func (h *Handler) compactWorldMemories(worldID, modelName string, settings *model.Settings) {
+	world, err := h.store.GetWorld(worldID)
+	if err != nil {
+		return
+	}
+
+	for _, character := range world.Characters {
+		if character == nil {
+			continue
+		}
+		original := service.PersonalMemory{Summary: character.MemorySummary, Notes: append([]string(nil), character.MemoryNotes...), Archive: append([]string(nil), character.MemoryArchive...)}
+		compacted, changed := h.compactPersonalMemory(settings, modelName, original)
+		if !changed {
+			continue
+		}
+		saved, err := h.store.UpdateCharacterMemory(character.ID, original.Summary, original.Notes, compacted.Summary, compacted.Notes, compacted.Archive)
+		if err != nil || !saved {
+			continue
+		}
+
+		_, _ = h.store.UpdateWorld(worldID, func(latest *model.World) (bool, error) {
+			for i := range latest.NPCs {
+				npc := &latest.NPCs[i]
+				if npc.ID != "npc_"+character.ID && npc.Name != character.Name {
+					continue
+				}
+				if npc.MemorySummary != original.Summary || !equalNotes(npc.MemoryNotes, original.Notes) || !equalNotes(npc.MemoryArchive, original.Archive) {
+					return false, nil
+				}
+				npc.MemorySummary = compacted.Summary
+				npc.MemoryNotes = append([]string(nil), compacted.Notes...)
+				npc.MemoryArchive = append([]string(nil), compacted.Archive...)
+				return true, nil
+			}
+			return false, nil
+		})
+	}
+
+	world, err = h.store.GetWorld(worldID)
+	if err != nil {
+		return
+	}
+	for _, npc := range world.NPCs {
+		bound := false
+		for _, character := range world.Characters {
+			if character != nil && (npc.ID == "npc_"+character.ID || npc.Name == character.Name) {
+				bound = true
+				break
+			}
+		}
+		if bound {
+			continue
+		}
+		original := service.PersonalMemory{Summary: npc.MemorySummary, Notes: append([]string(nil), npc.MemoryNotes...), Archive: append([]string(nil), npc.MemoryArchive...)}
+		compacted, changed := h.compactPersonalMemory(settings, modelName, original)
+		if !changed {
+			continue
+		}
+		_, _ = h.store.UpdateWorld(worldID, func(latest *model.World) (bool, error) {
+			for i := range latest.NPCs {
+				current := &latest.NPCs[i]
+				if current.ID != npc.ID {
+					continue
+				}
+				if current.MemorySummary != original.Summary || !equalNotes(current.MemoryNotes, original.Notes) || !equalNotes(current.MemoryArchive, original.Archive) {
+					return false, nil
+				}
+				current.MemorySummary = compacted.Summary
+				current.MemoryNotes = append([]string(nil), compacted.Notes...)
+				current.MemoryArchive = append([]string(nil), compacted.Archive...)
+				return true, nil
+			}
+			return false, nil
+		})
+	}
+}
+
+func preservePlayerChanges(snapshot, latest *model.World, update *service.StateUpdate) *service.StateUpdate {
+	merged := *update
+	if latest.Player.Gold != snapshot.Player.Gold {
+		merged.GoldDelta = 0
+	}
+	if latest.Player.HP != snapshot.Player.HP {
+		merged.HPDelta = 0
+	}
+	if !reflect.DeepEqual(latest.Player.Inventory, snapshot.Player.Inventory) || !reflect.DeepEqual(latest.Player.InventoryItems, snapshot.Player.InventoryItems) {
+		merged.ItemAdd = ""
+		merged.ItemRemove = ""
+	}
+	if latest.CurrentLocation != snapshot.CurrentLocation {
+		merged.Location = ""
+	}
+	return &merged
+}
+
 func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, targetNPC, moveTo, mode string, isRegenerate bool) {
 	worldID := world.ID
 	settings, _ := h.store.GetSettings()
@@ -1402,18 +1546,26 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	var hasTool bool
 	var toolRes *service.ToolResult
 	if !isDirector {
-		destLoc, isMove := h.toolEngine.ResolveMovementIntent(world, actionText, moveTo)
-		if isMove && destLoc != "" {
-			moveTo = destLoc
-			world.CurrentLocation = destLoc
-			_ = h.store.SaveWorld(world)
-		}
+		var updateErr error
+		world, updateErr = h.store.UpdateWorld(worldID, func(latest *model.World) (bool, error) {
+			changed := false
+			destLoc, isMove := h.toolEngine.ResolveMovementIntent(latest, actionText, moveTo)
+			if isMove && destLoc != "" {
+				moveTo = destLoc
+				latest.CurrentLocation = destLoc
+				changed = true
+			}
 
-		// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
-		h.toolEngine.EnsureStructuredInventory(world)
-		toolRes, hasTool = h.toolEngine.ParseAndExecuteNaturalIntent(world, actionText)
-		if hasTool {
-			_ = h.store.SaveWorld(world)
+			// Deterministic Tool Intent Pre-execution (Anti-Hallucination)
+			h.toolEngine.EnsureStructuredInventory(latest)
+			var executed bool
+			toolRes, executed = h.toolEngine.ParseAndExecuteNaturalIntent(latest, actionText)
+			hasTool = executed
+			return changed || executed, nil
+		})
+		if updateErr != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": updateErr.Error()})
+			return
 		}
 	}
 
@@ -1506,268 +1658,288 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	}
 
 	if finalStateUp != nil {
-		if finalStateUp.Location != "" {
-			for _, loc := range world.Locations {
-				if loc.Name == finalStateUp.Location || strings.Contains(loc.Name, finalStateUp.Location) || strings.Contains(finalStateUp.Location, loc.Name) {
-					world.CurrentLocation = loc.Name
-					break
-				}
-			}
-		}
-		// If a deterministic tool was executed, don't let LLM double apply gold delta
-		if !hasTool && finalStateUp.GoldDelta != 0 {
-			world.Player.Gold += finalStateUp.GoldDelta
-			if world.Player.Gold < 0 {
-				world.Player.Gold = 0
-			}
-		}
-		if finalStateUp.HPDelta != 0 {
-			world.Player.HP += finalStateUp.HPDelta
-			if world.Player.HP > world.Player.MaxHP {
-				world.Player.HP = world.Player.MaxHP
-			}
-		}
-		if !hasTool && finalStateUp.ItemAdd != "" {
-			world.Player.Inventory = append(world.Player.Inventory, finalStateUp.ItemAdd)
-		}
-		if !hasTool && finalStateUp.ItemRemove != "" {
-			var newInv []string
-			for _, it := range world.Player.Inventory {
-				if it != finalStateUp.ItemRemove {
-					newInv = append(newInv, it)
-				}
-			}
-			world.Player.Inventory = newInv
-		}
-
-		if finalStateUp.NPCDelta != nil {
-			targetName := strings.TrimSpace(finalStateUp.NPCDelta.NPCName)
-			if targetName == "" {
-				targetName = strings.TrimSpace(targetNPC)
-			}
-			if targetName == "" {
-				// Fall back to characters present in current location
-				for _, ch := range world.Characters {
-					if ch.Location == world.CurrentLocation || ch.Location == "" {
-						targetName = ch.Name
+		snapshot := world
+		var updateErr error
+		world, updateErr = h.store.UpdateWorld(worldID, func(latest *model.World) (bool, error) {
+			finalStateUp = preservePlayerChanges(snapshot, latest, finalStateUp)
+			world = latest
+			if finalStateUp.Location != "" {
+				for _, loc := range world.Locations {
+					if loc.Name == finalStateUp.Location || strings.Contains(loc.Name, finalStateUp.Location) || strings.Contains(finalStateUp.Location, loc.Name) {
+						world.CurrentLocation = loc.Name
 						break
 					}
 				}
+			}
+			// If a deterministic tool was executed, don't let LLM double apply gold delta
+			if !hasTool && finalStateUp.GoldDelta != 0 {
+				world.Player.Gold += finalStateUp.GoldDelta
+				if world.Player.Gold < 0 {
+					world.Player.Gold = 0
+				}
+			}
+			if finalStateUp.HPDelta != 0 {
+				world.Player.HP += finalStateUp.HPDelta
+				if world.Player.HP > world.Player.MaxHP {
+					world.Player.HP = world.Player.MaxHP
+				}
+			}
+			if !hasTool && finalStateUp.ItemAdd != "" {
+				world.Player.Inventory = append(world.Player.Inventory, finalStateUp.ItemAdd)
+			}
+			if !hasTool && finalStateUp.ItemRemove != "" {
+				var newInv []string
+				for _, it := range world.Player.Inventory {
+					if it != finalStateUp.ItemRemove {
+						newInv = append(newInv, it)
+					}
+				}
+				world.Player.Inventory = newInv
+			}
+
+			if finalStateUp.NPCDelta != nil {
+				targetName := strings.TrimSpace(finalStateUp.NPCDelta.NPCName)
 				if targetName == "" {
-					for _, npc := range world.NPCs {
-						if npc.Location == world.CurrentLocation || npc.Location == "" {
-							targetName = npc.Name
+					targetName = strings.TrimSpace(targetNPC)
+				}
+				if targetName == "" {
+					// Fall back to characters present in current location
+					for _, ch := range world.Characters {
+						if ch.Location == world.CurrentLocation || ch.Location == "" {
+							targetName = ch.Name
 							break
 						}
 					}
-				}
-			}
-			finalStateUp.NPCDelta.NPCName = targetName
-			clamp := func(val, min, max int) int {
-				if val < min {
-					return min
-				}
-				if val > max {
-					return max
-				}
-				return val
-			}
-
-			// 1. Delta damping: limit single-turn delta to [-8, +8] to eliminate wild roller-coaster swings
-			dampDelta := func(delta int) int {
-				if delta > 8 {
-					return 8
-				}
-				if delta < -8 {
-					return -8
-				}
-				return delta
-			}
-
-			// 2. Hostile action detector: only legitimate betrayal/violence/insult can drop trust/affection when high
-			isHostileAction := func(act string) bool {
-				lower := strings.ToLower(act)
-				hostileKeywords := []string{
-					"杀", "打", "刺", "砍", "偷", "抢", "骗", "背叛", "毒", "辱", "骂",
-					"撕", "滚", "绑", "威胁", "勒索", "出卖", "诬陷", "嘲讽", "侮辱",
-				}
-				for _, kw := range hostileKeywords {
-					if strings.Contains(lower, kw) {
-						return true
-					}
-				}
-				return false
-			}
-
-			hostile := isHostileAction(actionText)
-
-			trustDelta := dampDelta(finalStateUp.NPCDelta.TrustDelta)
-			affecDelta := dampDelta(finalStateUp.NPCDelta.AffectionDelta)
-			fearDelta := dampDelta(finalStateUp.NPCDelta.FearDelta)
-			obedDelta := dampDelta(finalStateUp.NPCDelta.ObedienceDelta)
-
-			applyMetrics := func(m *model.CharacterMetrics) {
-				if m == nil {
-					return
-				}
-				if m.MaxHP <= 0 {
-					m.MaxHP = 100
-				}
-
-				curTrustDelta := trustDelta
-				curAffecDelta := affecDelta
-				curObedDelta := obedDelta
-
-				// 3. High Trust Shield: when Trust >= 70, peaceful interactions NEVER decay trust
-				if m.Trust >= 70 && curTrustDelta < 0 && !hostile {
-					curTrustDelta = 0
-				}
-				// 4. High Affection Shield: when Affection >= 70, peaceful interactions NEVER decay affection
-				if m.Affection >= 70 && curAffecDelta < 0 && !hostile {
-					curAffecDelta = 0
-				}
-				// 5. High Obedience Shield: when Obedience >= 70, peaceful interactions preserve obedience
-				if m.Obedience >= 70 && curObedDelta < 0 && !hostile {
-					curObedDelta = 0
-				}
-
-				m.Affection = clamp(m.Affection+curAffecDelta, 0, 100)
-				m.Fear = clamp(m.Fear+fearDelta, 0, 100)
-				m.Obedience = clamp(m.Obedience+curObedDelta, 0, 100)
-				m.Trust = clamp(m.Trust+curTrustDelta, 0, 100)
-
-				if finalStateUp.NPCDelta.HPDelta != 0 {
-					m.HP = clamp(m.HP+finalStateUp.NPCDelta.HPDelta, 0, m.MaxHP)
-				}
-				if strings.TrimSpace(finalStateUp.NPCDelta.Mood) != "" {
-					m.Mood = strings.TrimSpace(finalStateUp.NPCDelta.Mood)
-				}
-			}
-
-			// Apply to world.NPCs
-			for i := range world.NPCs {
-				if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
-					if world.NPCs[i].Metrics == nil {
-						def := model.DefaultCharacterMetrics()
-						world.NPCs[i].Metrics = &def
-					}
-					applyMetrics(world.NPCs[i].Metrics)
-				}
-			}
-
-			// Apply to world.Characters
-			for _, ch := range world.Characters {
-				if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
-					if ch.Metrics == nil {
-						def := model.DefaultCharacterMetrics()
-						ch.Metrics = &def
-					}
-					applyMetrics(ch.Metrics)
-					_ = h.store.SaveCharacter(ch)
-				}
-			}
-		}
-
-		// Handle NPC Personal Memory Notes (专属记忆与信息差沉淀)
-		var npcMemories []service.NPCMemoryUpdate
-		if finalStateUp.NPCMemory != nil {
-			npcMemories = append(npcMemories, *finalStateUp.NPCMemory)
-		}
-		if len(finalStateUp.NPCMemories) > 0 {
-			npcMemories = append(npcMemories, finalStateUp.NPCMemories...)
-		}
-		for _, mem := range npcMemories {
-			targetName := strings.TrimSpace(mem.NPCName)
-			note := strings.TrimSpace(mem.Memory)
-			if targetName == "" || note == "" {
-				continue
-			}
-
-			// Apply to world.NPCs
-			for i := range world.NPCs {
-				if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
-					exists := false
-					for _, existing := range world.NPCs[i].MemoryNotes {
-						if existing == note {
-							exists = true
-							break
+					if targetName == "" {
+						for _, npc := range world.NPCs {
+							if npc.Location == world.CurrentLocation || npc.Location == "" {
+								targetName = npc.Name
+								break
+							}
 						}
 					}
-					if !exists {
-						world.NPCs[i].MemoryNotes = append(world.NPCs[i].MemoryNotes, note)
-					}
 				}
-			}
+				finalStateUp.NPCDelta.NPCName = targetName
+				clamp := func(val, min, max int) int {
+					if val < min {
+						return min
+					}
+					if val > max {
+						return max
+					}
+					return val
+				}
 
-			// Apply to world.Characters & persist
-			for _, ch := range world.Characters {
-				if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
-					exists := false
-					for _, existing := range ch.MemoryNotes {
-						if existing == note {
-							exists = true
-							break
+				// 1. Delta damping: limit single-turn delta to [-8, +8] to eliminate wild roller-coaster swings
+				dampDelta := func(delta int) int {
+					if delta > 8 {
+						return 8
+					}
+					if delta < -8 {
+						return -8
+					}
+					return delta
+				}
+
+				// 2. Hostile action detector: only legitimate betrayal/violence/insult can drop trust/affection when high
+				isHostileAction := func(act string) bool {
+					lower := strings.ToLower(act)
+					hostileKeywords := []string{
+						"杀", "打", "刺", "砍", "偷", "抢", "骗", "背叛", "毒", "辱", "骂",
+						"撕", "滚", "绑", "威胁", "勒索", "出卖", "诬陷", "嘲讽", "侮辱",
+					}
+					for _, kw := range hostileKeywords {
+						if strings.Contains(lower, kw) {
+							return true
 						}
 					}
-					if !exists {
-						ch.MemoryNotes = append(ch.MemoryNotes, note)
-					}
-					_ = h.store.SaveCharacter(ch)
-				}
-			}
-		}
-
-		// Handle Location Memories / Persistent Notes
-		if strings.TrimSpace(finalStateUp.LocationNote) != "" {
-			note := strings.TrimSpace(finalStateUp.LocationNote)
-			for i := range world.Locations {
-				if world.Locations[i].Name == sceneLoc {
-					exists := false
-					for _, existing := range world.Locations[i].MemoryNotes {
-						if existing == note {
-							exists = true
-							break
-						}
-					}
-					if !exists {
-						world.Locations[i].MemoryNotes = append(world.Locations[i].MemoryNotes, note)
-					}
-					break
-				}
-			}
-		}
-
-		// Handle Dynamic NPC Relocations & Companion Following
-		if len(finalStateUp.NPCMoves) > 0 {
-			for _, move := range finalStateUp.NPCMoves {
-				npcName := strings.TrimSpace(move.NPCName)
-				if npcName == "" {
-					continue
-				}
-				destLoc := strings.TrimSpace(move.NewLocation)
-				if destLoc == "跟随玩家" || destLoc == "follow_player" || destLoc == "" {
-					destLoc = world.CurrentLocation
+					return false
 				}
 
-				// Update in world.NPCs
+				hostile := isHostileAction(actionText)
+
+				trustDelta := dampDelta(finalStateUp.NPCDelta.TrustDelta)
+				affecDelta := dampDelta(finalStateUp.NPCDelta.AffectionDelta)
+				fearDelta := dampDelta(finalStateUp.NPCDelta.FearDelta)
+				obedDelta := dampDelta(finalStateUp.NPCDelta.ObedienceDelta)
+
+				applyMetrics := func(m *model.CharacterMetrics) {
+					if m == nil {
+						return
+					}
+					if m.MaxHP <= 0 {
+						m.MaxHP = 100
+					}
+
+					curTrustDelta := trustDelta
+					curAffecDelta := affecDelta
+					curObedDelta := obedDelta
+
+					// 3. High Trust Shield: when Trust >= 70, peaceful interactions NEVER decay trust
+					if m.Trust >= 70 && curTrustDelta < 0 && !hostile {
+						curTrustDelta = 0
+					}
+					// 4. High Affection Shield: when Affection >= 70, peaceful interactions NEVER decay affection
+					if m.Affection >= 70 && curAffecDelta < 0 && !hostile {
+						curAffecDelta = 0
+					}
+					// 5. High Obedience Shield: when Obedience >= 70, peaceful interactions preserve obedience
+					if m.Obedience >= 70 && curObedDelta < 0 && !hostile {
+						curObedDelta = 0
+					}
+
+					m.Affection = clamp(m.Affection+curAffecDelta, 0, 100)
+					m.Fear = clamp(m.Fear+fearDelta, 0, 100)
+					m.Obedience = clamp(m.Obedience+curObedDelta, 0, 100)
+					m.Trust = clamp(m.Trust+curTrustDelta, 0, 100)
+
+					if finalStateUp.NPCDelta.HPDelta != 0 {
+						m.HP = clamp(m.HP+finalStateUp.NPCDelta.HPDelta, 0, m.MaxHP)
+					}
+					if strings.TrimSpace(finalStateUp.NPCDelta.Mood) != "" {
+						m.Mood = strings.TrimSpace(finalStateUp.NPCDelta.Mood)
+					}
+				}
+
+				// Apply to world.NPCs
 				for i := range world.NPCs {
-					if world.NPCs[i].Name == npcName || strings.Contains(world.NPCs[i].Name, npcName) || strings.Contains(npcName, world.NPCs[i].Name) {
-						world.NPCs[i].Location = destLoc
+					if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
+						if world.NPCs[i].Metrics == nil {
+							def := model.DefaultCharacterMetrics()
+							world.NPCs[i].Metrics = &def
+						}
+						applyMetrics(world.NPCs[i].Metrics)
 					}
 				}
 
-				// Update in world.Characters & persist
+				// Apply to world.Characters
 				for _, ch := range world.Characters {
-					if ch.Name == npcName || strings.Contains(ch.Name, npcName) || strings.Contains(npcName, ch.Name) {
-						ch.Location = destLoc
+					if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
+						if ch.Metrics == nil {
+							def := model.DefaultCharacterMetrics()
+							ch.Metrics = &def
+						}
+						applyMetrics(ch.Metrics)
 						_ = h.store.SaveCharacter(ch)
 					}
 				}
 			}
-		}
 
-		h.toolEngine.EnsureStructuredInventory(world)
-		_ = h.store.SaveWorld(world)
+			// Handle NPC Personal Memory Notes (专属记忆与信息差沉淀)
+			var npcMemories []service.NPCMemoryUpdate
+			if finalStateUp.NPCMemory != nil {
+				npcMemories = append(npcMemories, *finalStateUp.NPCMemory)
+			}
+			if len(finalStateUp.NPCMemories) > 0 {
+				npcMemories = append(npcMemories, finalStateUp.NPCMemories...)
+			}
+			for _, mem := range npcMemories {
+				targetName := strings.TrimSpace(mem.NPCName)
+				note := strings.TrimSpace(mem.Memory)
+				if targetName == "" || note == "" {
+					continue
+				}
+
+				// Apply to world.NPCs
+				for i := range world.NPCs {
+					if world.NPCs[i].Name == targetName || strings.Contains(world.NPCs[i].Name, targetName) || strings.Contains(targetName, world.NPCs[i].Name) {
+						exists := false
+						for _, existing := range world.NPCs[i].MemoryNotes {
+							if existing == note {
+								exists = true
+								break
+							}
+						}
+						if !exists {
+							world.NPCs[i].MemoryNotes = append(world.NPCs[i].MemoryNotes, note)
+						}
+					}
+				}
+
+				// Apply to world.Characters & persist
+				for _, ch := range world.Characters {
+					if ch.Name == targetName || strings.Contains(ch.Name, targetName) || strings.Contains(targetName, ch.Name) {
+						exists := false
+						for _, existing := range ch.MemoryNotes {
+							if existing == note {
+								exists = true
+								break
+							}
+						}
+						if !exists {
+							ch.MemoryNotes = append(ch.MemoryNotes, note)
+						}
+						_ = h.store.SaveCharacter(ch)
+					}
+				}
+			}
+
+			// Handle Location Memories / Persistent Notes
+			if strings.TrimSpace(finalStateUp.LocationNote) != "" {
+				note := strings.TrimSpace(finalStateUp.LocationNote)
+				for i := range world.Locations {
+					if world.Locations[i].Name == sceneLoc {
+						exists := false
+						for _, existing := range world.Locations[i].MemoryNotes {
+							if existing == note {
+								exists = true
+								break
+							}
+						}
+						if !exists {
+							world.Locations[i].MemoryNotes = append(world.Locations[i].MemoryNotes, note)
+						}
+						break
+					}
+				}
+			}
+
+			// Handle Dynamic NPC Relocations & Companion Following
+			if len(finalStateUp.NPCMoves) > 0 {
+				for _, move := range finalStateUp.NPCMoves {
+					npcName := strings.TrimSpace(move.NPCName)
+					if npcName == "" {
+						continue
+					}
+					destLoc := strings.TrimSpace(move.NewLocation)
+					if destLoc == "跟随玩家" || destLoc == "follow_player" || destLoc == "" {
+						destLoc = world.CurrentLocation
+					}
+
+					// Update in world.NPCs
+					for i := range world.NPCs {
+						if world.NPCs[i].Name == npcName || strings.Contains(world.NPCs[i].Name, npcName) || strings.Contains(npcName, world.NPCs[i].Name) {
+							world.NPCs[i].Location = destLoc
+						}
+					}
+
+					// Update in world.Characters & persist
+					for _, ch := range world.Characters {
+						if ch.Name == npcName || strings.Contains(ch.Name, npcName) || strings.Contains(npcName, ch.Name) {
+							ch.Location = destLoc
+							_ = h.store.SaveCharacter(ch)
+						}
+					}
+				}
+			}
+
+			h.toolEngine.EnsureStructuredInventory(world)
+			return true, nil
+		})
+		if updateErr != nil {
+			data, _ := json.Marshal(gin.H{"error": updateErr.Error()})
+			fmt.Fprintf(c.Writer, "event: error\ndata: %s\n\n", data)
+			c.Writer.Flush()
+			return
+		}
+	} else {
+		if latest, err := h.store.GetWorld(worldID); err == nil {
+			world = latest
+		}
+	}
+	h.compactWorldMemories(worldID, world.Model, settings)
+	if latest, err := h.store.GetWorld(worldID); err == nil {
+		world = latest
 	}
 
 	dmMsg := &model.WorldMessage{
@@ -1801,14 +1973,14 @@ func (h *Handler) ResetWorld(c *gin.Context) {
 	worldID := c.Param("id")
 	_ = h.store.ClearWorldMessages(worldID)
 
-	world, err := h.store.GetWorld(worldID)
-	if err == nil {
+	world, err := h.store.UpdateWorld(worldID, func(world *model.World) (bool, error) {
 		if len(world.Locations) > 0 {
 			world.CurrentLocation = world.Locations[0].Name
 		}
 		world.Player.HP = world.Player.MaxHP
-		_ = h.store.SaveWorld(world)
-
+		return true, nil
+	})
+	if err == nil {
 		openingText := fmt.Sprintf("*时间回溯，宿命重置。你重新回到了【%s】。*\n\n世界等待着你崭新的抉择。", world.CurrentLocation)
 		initChoices := service.GenerateDynamicFallbackChoices(world, "")
 

@@ -42,3 +42,20 @@
   margin: 0.5rem 0;
   color: #abb2bf;
 }
+
+/* Ensure inputs and textareas are always selectable, focusable and interactable */
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* Prevent iOS Safari font-size auto-zoom on mobile inputs */
+@media (max-width: 767px) {
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

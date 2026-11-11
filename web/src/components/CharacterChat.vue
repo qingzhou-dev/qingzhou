@@ -422,16 +422,16 @@ function handleExportCharacter() {
     </div>
 
     <!-- Bottom Input Dock -->
-    <div class="p-3 md:p-4 bg-[#0f121b]/95 border-t border-gray-800/80 backdrop-blur-md">
+    <div class="shrink-0 p-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0f121b]/95 border-t border-gray-800/80 backdrop-blur-md shadow-2xl">
       <div class="max-w-4xl mx-auto flex items-end gap-2.5">
-        <div class="flex-1 bg-[#171a27] border border-gray-800 focus-within:border-rose-500/70 rounded-2xl p-2.5 shadow-inner transition-colors">
+        <div class="flex-1 bg-[#171a27] border border-gray-800 focus-within:border-rose-500/70 rounded-2xl p-2.5 shadow-inner transition-colors select-text">
           <textarea
             v-model="inputMessage"
             @keydown="handleKeydown"
             rows="2"
             :disabled="isGenerating"
             :placeholder="`以【${settings?.user_persona || '旅行者'}】的身份与 ${character.name} 对话 (Enter发送，Shift+Enter换行)...`"
-            class="w-full bg-transparent resize-none text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+            class="w-full bg-transparent resize-none text-base sm:text-sm text-gray-100 placeholder-gray-500 focus:outline-none select-text"
           ></textarea>
         </div>
 

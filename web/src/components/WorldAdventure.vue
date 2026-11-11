@@ -71,6 +71,7 @@ const emit = defineEmits<{
 }>()
 
 const inputAction = ref('')
+const actionInputRef = ref<HTMLInputElement | null>(null)
 const interactionMode = ref<'player' | 'director'>('player')
 const selectedNPC = ref<string>('')
 const messagesContainer = ref<HTMLDivElement | null>(null)
@@ -80,6 +81,24 @@ const showChoices = ref(false)
 function updateMobileState() {
   if (typeof window !== 'undefined') {
     isMobile.value = window.innerWidth < 768
+  }
+}
+
+function handleInputFocus() {
+  if (isMobile.value) {
+    showChoices.value = false
+  }
+  setTimeout(() => {
+    scrollToBottom()
+    if (actionInputRef.value) {
+      actionInputRef.value.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  }, 150)
+}
+
+function handleViewportResize() {
+  if (isMobile.value) {
+    scrollToBottom()
   }
 }
 
@@ -509,6 +528,8 @@ onMounted(() => {
   updateMobileState()
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', updateMobileState)
+    window.visualViewport?.addEventListener('resize', handleViewportResize)
+    window.visualViewport?.addEventListener('scroll', handleViewportResize)
     showChoices.value = window.innerWidth >= 768
   }
   const cached = localStorage.getItem('qingzhou_available_models')
@@ -525,6 +546,8 @@ onMounted(() => {
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('resize', updateMobileState)
+    window.visualViewport?.removeEventListener('resize', handleViewportResize)
+    window.visualViewport?.removeEventListener('scroll', handleViewportResize)
   }
 })
 
@@ -969,7 +992,7 @@ function handleExportWorld() {
 <template>
   <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
     <!-- Top Adventure Header -->
-    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20">
+    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20 shrink-0">
       <!-- Left: Back Button & Location / Mobile HUD Trigger -->
       <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
         <button
@@ -1129,7 +1152,7 @@ function handleExportWorld() {
     </header>
 
     <!-- Main Workspace Layout: Left World HUD Panel + Right Narrative & Action Stream -->
-    <div class="flex-1 flex overflow-hidden">
+    <div class="flex-1 flex min-h-0 overflow-hidden">
       <!-- Left World HUD Sidebar (可折叠或固定) -->
       <aside class="w-80 border-r border-gray-800/80 bg-[#0d1018]/95 overflow-y-auto p-4 flex flex-col space-y-4 hidden lg:flex select-text">
         <!-- 1. Location Card & Teleportation / Movement -->
@@ -1573,11 +1596,11 @@ function handleExportWorld() {
       </aside>
 
       <!-- Center & Right: DM Narrative Stream & Action Dock -->
-      <main class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12]">
+      <main class="flex-1 flex flex-col min-h-0 h-full overflow-hidden bg-[#0a0c12]">
         <!-- Messages Narrative Scroll -->
         <div
           ref="messagesContainer"
-          class="flex-1 overflow-y-auto px-3 sm:px-6 md:px-8 pt-3 sm:pt-6 pb-24 sm:pb-36 space-y-4 sm:space-y-6 select-text scroll-smooth"
+          class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 md:px-8 py-3 sm:py-6 space-y-4 sm:space-y-6 select-text scroll-smooth"
         >
           <!-- Message Turns -->
           <div
@@ -1748,7 +1771,7 @@ function handleExportWorld() {
         </div>
 
         <!-- Bottom Action Dock -->
-        <div class="p-2 sm:p-4 bg-[#0e111a]/95 border-t border-gray-800/90 backdrop-blur-md">
+        <div class="shrink-0 z-30 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0e111a]/98 border-t border-gray-800/90 backdrop-blur-md shadow-2xl">
           <div class="max-w-3xl mx-auto space-y-2 sm:space-y-2.5">
             <!-- Compact Single-Line Control Toolbar -->
             <div class="flex items-center justify-between gap-1.5 px-0.5">
@@ -1838,7 +1861,7 @@ function handleExportWorld() {
                     收起 ✕
                   </button>
                 </div>
-                <div class="max-h-44 sm:max-h-56 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin">
+                <div class="max-h-32 sm:max-h-56 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin">
                   <button
                     v-for="(choice, cIdx) in latestChoices"
                     :key="cIdx"
@@ -1898,8 +1921,8 @@ function handleExportWorld() {
               <div
                 :class="interactionMode === 'director'
                   ? 'bg-[#181512] border-amber-500/50 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-500/30'
-                  : 'bg-[#151825] border-gray-800 focus-within:border-purple-500'"
-                class="flex-1 border rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center space-x-2 shadow-inner transition-all"
+                  : 'bg-[#151825] border-gray-800 focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500/30'"
+                class="flex-1 border rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center space-x-2 shadow-inner transition-all select-text min-w-0"
               >
                 <!-- Leading badge for director mode -->
                 <div
@@ -1911,15 +1934,17 @@ function handleExportWorld() {
                 </div>
 
                 <input
+                  ref="actionInputRef"
                   v-model="inputAction"
                   @keydown.enter="handleSend"
+                  @focus="handleInputFocus"
                   type="text"
                   :disabled="isGenerating"
                   :placeholder="interactionMode === 'director'
                     ? '🎬 设定剧情：如【镜头切到隔壁，推演配角密谈】...'
                     : '描述行动或对话 (支持 @NPC)...'"
                   :class="interactionMode === 'director' ? 'text-amber-100 placeholder-amber-400/40' : 'text-gray-100 placeholder-gray-500'"
-                  class="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none"
+                  class="flex-1 bg-transparent text-base sm:text-sm focus:outline-none select-text min-w-0"
                 />
               </div>
 
@@ -1953,7 +1978,7 @@ function handleExportWorld() {
                 :class="interactionMode === 'director'
                   ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-900/40'
                   : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-900/40'"
-                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shadow-lg transition-all shrink-0"
+                class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shadow-lg transition-all shrink-0 active:scale-95"
                 :title="interactionMode === 'director' ? '下达导演调度分镜' : '执行主角行动'"
               >
                 <component :is="interactionMode === 'director' ? Clapperboard : Send" class="w-3.5 h-3.5" />

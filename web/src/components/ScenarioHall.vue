@@ -98,7 +98,7 @@ function handleExportCharacter(char: Character, e: Event) {
 </script>
 
 <template>
-  <div class="flex-1 overflow-y-auto bg-[#0a0c12] text-gray-100 flex flex-col select-none">
+  <div class="flex-1 min-h-0 overflow-y-auto bg-[#0a0c12] text-gray-100 flex flex-col select-none">
     <!-- Top Header in Hall -->
     <header class="border-b border-gray-800/80 px-4 md:px-6 py-2.5 md:py-0 h-auto md:h-16 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0e111a]/85 backdrop-blur-md sticky top-0 z-20">
       <div class="flex items-center justify-between w-full md:w-auto">

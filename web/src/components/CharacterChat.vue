@@ -267,7 +267,7 @@ function handleExportCharacter() {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0c0e14] select-none text-gray-100">
+  <div class="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#0c0e14] select-none text-gray-100">
     <!-- Top Header -->
     <header class="h-14 border-b border-gray-800 bg-[#10131d]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
       <div class="flex items-center space-x-3">

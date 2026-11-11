@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { Check, AlertCircle, X } from 'lucide-vue-next'
 import type { World, Character, Settings, WorldMessage, NPCDelta } from './types'
 import * as api from './api'
@@ -34,6 +34,19 @@ const editingCharacter = ref<Character | null>(null)
 const isWorldGenerating = ref(false)
 const worldAbortController = ref<AbortController | null>(null)
 
+// Dynamic Viewport Height for Mobile Browser & Virtual Keyboard
+const appHeight = ref('100%')
+
+function updateAppHeight() {
+  if (typeof window !== 'undefined') {
+    if (window.visualViewport) {
+      appHeight.value = `${window.visualViewport.height}px`
+    } else {
+      appHeight.value = `${window.innerHeight}px`
+    }
+  }
+}
+
 // Global Top Toast Notification State
 const appToast = ref<{ message: string; type: 'success' | 'error' | 'info' } | null>(null)
 let toastTimer: any = null
@@ -49,7 +62,21 @@ function showAppToast(message: string, type: 'success' | 'error' | 'info' = 'inf
 }
 
 onMounted(async () => {
+  updateAppHeight()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', updateAppHeight)
+    window.visualViewport?.addEventListener('resize', updateAppHeight)
+    window.visualViewport?.addEventListener('scroll', updateAppHeight)
+  }
   await loadInitialData()
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateAppHeight)
+    window.visualViewport?.removeEventListener('resize', updateAppHeight)
+    window.visualViewport?.removeEventListener('scroll', updateAppHeight)
+  }
 })
 
 async function loadInitialData() {
@@ -436,7 +463,7 @@ async function handleSaveSettings(newSettings: Settings) {
 </script>
 
 <template>
-  <div class="h-screen h-[100dvh] w-screen flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
+  <div :style="{ height: appHeight }" class="fixed inset-0 w-full flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
     <!-- View 1: 大世界与独立角色大厅 (Hall) -->
     <ScenarioHall
       v-if="currentView === 'hall'"

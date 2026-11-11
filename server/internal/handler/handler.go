@@ -1122,10 +1122,6 @@ func (h *Handler) BuyShopItem(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Item identifier is required"})
 		return
 	}
-	if req.Count <= 0 {
-		req.Count = 1
-	}
-
 	result, err := h.toolEngine.ExecuteBuyItem(world, target, req.Count)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

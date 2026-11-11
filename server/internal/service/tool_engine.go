@@ -162,82 +162,74 @@ func (te *ToolEngine) ExecuteUseItem(world *model.World, itemName string) (*Tool
 
 // ExecuteBuyItem buys an item from the current location / merchant deterministically
 func (te *ToolEngine) ExecuteBuyItem(world *model.World, itemIdentifier string, count int) (*ToolResult, error) {
-	te.EnsureStructuredInventory(world)
+	failure := func(name, message string) (*ToolResult, error) {
+		return &ToolResult{Success: false, ActionType: "buy", ItemName: name, Message: message}, nil
+	}
 	if count <= 0 {
-		count = 1
+		return failure(itemIdentifier, "购买失败！购买数量必须大于零。")
 	}
 
-	// Find the item in current location's shop items or all locations
-	var matchedShopItem *model.ShopItem
+	// Do not normalize inventory until all validation has succeeded.
 	cleanIdent := strings.TrimSpace(itemIdentifier)
-
-	for _, loc := range world.Locations {
-		for _, si := range loc.ShopItems {
-			if si.ID == cleanIdent || strings.EqualFold(si.Name, cleanIdent) || strings.Contains(si.Name, cleanIdent) || strings.Contains(cleanIdent, si.Name) {
-				cp := si
-				matchedShopItem = &cp
+	locIndex, itemIndex := -1, -1
+	for li := range world.Locations {
+		for si := range world.Locations[li].ShopItems {
+			item := world.Locations[li].ShopItems[si]
+			if item.ID == cleanIdent || strings.EqualFold(item.Name, cleanIdent) || strings.Contains(item.Name, cleanIdent) || strings.Contains(cleanIdent, item.Name) {
+				locIndex, itemIndex = li, si
 				break
 			}
 		}
-		if matchedShopItem != nil {
+		if locIndex >= 0 {
 			break
 		}
 	}
-
-	if matchedShopItem == nil {
-		return &ToolResult{
-			Success:    false,
-			ActionType: "buy",
-			ItemName:   itemIdentifier,
-			Message:    fmt.Sprintf("购买失败！周围货架或商人处没有名为【%s】的商品。", itemIdentifier),
-		}, nil
+	if locIndex < 0 {
+		return failure(itemIdentifier, fmt.Sprintf("购买失败！周围货架或商人处没有名为【%s】的商品。", itemIdentifier))
 	}
-
-	totalPrice := matchedShopItem.Price * count
+	item := world.Locations[locIndex].ShopItems[itemIndex]
+	if item.Price < 0 {
+		return failure(item.Name, "购买失败！商品价格无效。")
+	}
+	if item.Stock < -1 {
+		return failure(item.Name, "购买失败！商品库存无效。")
+	}
+	if item.Stock >= 0 && item.Stock < count {
+		return failure(item.Name, fmt.Sprintf("购买失败！【%s】库存不足。", item.Name))
+	}
+	maxInt := int(^uint(0) >> 1)
+	if item.Price != 0 && count > maxInt/item.Price {
+		return failure(item.Name, "购买失败！订单金额超出有效范围。")
+	}
+	totalPrice := item.Price * count
 	if world.Player.Gold < totalPrice {
-		return &ToolResult{
-			Success:    false,
-			ActionType: "buy",
-			ItemName:   matchedShopItem.Name,
-			Message:    fmt.Sprintf("购买失败！购买 %d 件【%s】需支付 %d 金币，但您随身仅有 %d 金币，资金不足！", count, matchedShopItem.Name, totalPrice, world.Player.Gold),
-		}, nil
+		return failure(item.Name, fmt.Sprintf("购买失败！购买 %d 件【%s】需支付 %d 金币，但您随身仅有 %d 金币，资金不足！", count, item.Name, totalPrice, world.Player.Gold))
 	}
 
-	// Deduct gold
-	world.Player.Gold -= totalPrice
-
-	// Add to inventory
+	inventory := append([]model.InventoryItem(nil), world.Player.InventoryItems...)
 	foundInInventory := false
-	for i := range world.Player.InventoryItems {
-		if strings.EqualFold(world.Player.InventoryItems[i].Name, matchedShopItem.Name) {
-			world.Player.InventoryItems[i].Count += count
+	for i := range inventory {
+		if strings.EqualFold(inventory[i].Name, item.Name) {
+			if inventory[i].Count > maxInt-count {
+				return failure(item.Name, "购买失败！物品堆叠数量超出有效范围。")
+			}
+			inventory[i].Count += count
 			foundInInventory = true
 			break
 		}
 	}
 	if !foundInInventory {
-		world.Player.InventoryItems = append(world.Player.InventoryItems, model.InventoryItem{
-			ID:          "item_bought_" + matchedShopItem.ID,
-			Name:        matchedShopItem.Name,
-			Count:       count,
-			Type:        matchedShopItem.Type,
-			Price:       matchedShopItem.Price,
-			Description: matchedShopItem.Description,
-			Effect:      matchedShopItem.Effect,
-		})
+		inventory = append(inventory, model.InventoryItem{ID: "item_bought_" + item.ID, Name: item.Name, Count: count, Type: item.Type, Price: item.Price, Description: item.Description, Effect: item.Effect})
+	}
+
+	world.Player.Gold -= totalPrice
+	world.Player.InventoryItems = inventory
+	if item.Stock >= 0 {
+		world.Locations[locIndex].ShopItems[itemIndex].Stock -= count
 	}
 	te.SyncStringInventory(world)
-
-	msg := fmt.Sprintf("【系统交易回执】成功购买【%s】x%d，扣除 %d 金币。当前随身金币: %d G，银行储蓄: %d G。",
-		matchedShopItem.Name, count, totalPrice, world.Player.Gold, world.Player.BankGold)
-
-	return &ToolResult{
-		Success:    true,
-		ActionType: "buy",
-		ItemName:   matchedShopItem.Name,
-		Message:    msg,
-		DeltaGold:  -totalPrice,
-	}, nil
+	msg := fmt.Sprintf("【系统交易回执】成功购买【%s】x%d，扣除 %d 金币。当前随身金币: %d G，银行储蓄: %d G。", item.Name, count, totalPrice, world.Player.Gold, world.Player.BankGold)
+	return &ToolResult{Success: true, ActionType: "buy", ItemName: item.Name, Message: msg, DeltaGold: -totalPrice}, nil
 }
 
 // ExecuteSellItem sells an item from player inventory for gold

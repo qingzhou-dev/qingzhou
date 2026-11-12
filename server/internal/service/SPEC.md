@@ -16,6 +16,8 @@ parent: qingzhou-architecture
 
 叙事回显也在此处理：当模型把玩家行动原样重复到正文末尾时，最终正文会去掉该行（正文内部的引用不受影响）。
 
+外貌与造型属于会随剧情变化的事实：角色与世界 NPC 各有 `current_look`（当前外貌、着装与身体改造），非空时注入提示词且优先于最初的外观描述。模型在换装、造型变化或身体改造时通过 `<state_update>` 的 `appearance_updates` 登记完整新外观；没有变化时不输出。单角色聊天与开放世界都按此规则写回，且标签内容不会出现在展示与保存的正文里。
+
 提示词对角色卡字段的使用：单角色聊天与开放世界都注入在场角色的 `system_prompt`、`description`、`personality`、`scenario`、`mes_example`（对话风格范例）与 `post_history_instructions`（历史后指令），并统一展开 `{{char}}`/`{{user}}`/`{{time}}`/`{{date}}` 宏。`creator_notes`、`emotion_map` 与 `alternate_greetings` 不参与生成；备用开场白目前只随卡片保留与导出。
 
 模型流式输出由一个累积缓冲按块增量搜索结构化标签，只保留跨分块所需的尾部重叠，因此已在手文本不会被反复全量扫描；发现标签后停止向用户推送后续内容，但完整原文仍用于解析选项与状态。模块不定义 HTTP 路由、不负责 SQLite 读写，也不实现角色卡文件编码。

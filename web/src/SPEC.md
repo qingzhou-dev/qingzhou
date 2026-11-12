@@ -18,4 +18,4 @@ parent: qingzhou-architecture
 
 世界编辑器额外展示“无角色卡的世界 NPC”，可调整驻留区域或删除；删除只影响世界数据，不动角色库。
 
-角色编辑器可编辑角色卡的提示词相关字段：`mes_example`、`post_history_instructions`、`alternate_greetings`（可增删，目前仅保留与导出）与 `creator_notes`。
+角色编辑器可编辑「当前外貌与着装」，世界编辑器展示无卡 NPC 的当前外观。角色编辑器可编辑角色卡的提示词相关字段：`mes_example`、`post_history_instructions`、`alternate_greetings`（可增删，目前仅保留与导出）与 `creator_notes`。

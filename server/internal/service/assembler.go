@@ -851,6 +851,7 @@ type StateUpdate struct {
 	NPCMoves     []model.NPCMove   `json:"npc_moves,omitempty"`
 	NPCMemories  []NPCMemoryUpdate `json:"npc_memories,omitempty"`
 	NPCMemory    *NPCMemoryUpdate  `json:"npc_memory,omitempty"`
+	NPCAdds      []NPCAdd          `json:"npc_adds,omitempty"`
 }
 
 func ParseStateUpdate(text string) *StateUpdate {

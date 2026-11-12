@@ -1914,6 +1914,10 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 				}
 			}
 
+			if len(finalStateUp.NPCAdds) > 0 {
+				service.AppendNewNPCs(world, finalStateUp.NPCAdds, sceneLoc)
+			}
+
 			h.toolEngine.EnsureStructuredInventory(world)
 			return true, nil
 		})

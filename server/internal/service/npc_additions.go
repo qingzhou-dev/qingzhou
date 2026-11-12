@@ -84,6 +84,11 @@ func StripEchoedAction(content, action string) string {
 		return content
 	}
 
+	candidates := map[string]bool{action: true}
+	if first := strings.TrimSpace(strings.SplitN(action, "\n\n", 2)[0]); first != "" {
+		candidates[first] = true
+	}
+
 	lines := strings.Split(strings.TrimRight(content, " \t\n\r"), "\n")
 	lastIndex := -1
 	for i := len(lines) - 1; i >= 0; i-- {
@@ -92,7 +97,7 @@ func StripEchoedAction(content, action string) string {
 			break
 		}
 	}
-	if lastIndex < 0 || strings.TrimSpace(lines[lastIndex]) != action {
+	if lastIndex < 0 || !candidates[strings.TrimSpace(lines[lastIndex])] {
 		return content
 	}
 

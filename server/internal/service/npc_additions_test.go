@@ -82,4 +82,9 @@ func TestStripEchoedActionRemovesTrailingPlayerLine(t *testing.T) {
 	if got := StripEchoedAction("只有正文。", "无关行动"); got != "只有正文。" {
 		t.Fatalf("unrelated action changed content: %q", got)
 	}
+
+	toolAction := "向管家询问入住率\n\n【系统结算】好感 +1"
+	if got := StripEchoedAction("她抬手按下电梯键。\n\n向管家询问入住率", toolAction); got != "她抬手按下电梯键。" {
+		t.Fatalf("tool receipt action not stripped: %q", got)
+	}
 }

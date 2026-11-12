@@ -295,7 +295,7 @@ func (s *LLMService) StreamWorldResponse(
 		return
 	}
 
-	s.streamOpenAIWorld(ctx, settings, world, messages, targetNPC, eventChan)
+	s.streamOpenAIWorld(ctx, settings, world, messages, newAction, targetNPC, eventChan)
 }
 
 func (s *LLMService) streamOpenAIWorld(
@@ -303,6 +303,7 @@ func (s *LLMService) streamOpenAIWorld(
 	settings *model.Settings,
 	world *model.World,
 	messages []LLMMessage,
+	newAction string,
 	targetNPC string,
 	eventChan chan<- WorldStreamEvent,
 ) {
@@ -414,7 +415,7 @@ func (s *LLMService) streamOpenAIWorld(
 	}
 
 	rawText := stream.Text()
-	cleanContent := CleanDisplayNarrative(rawText)
+	cleanContent := StripEchoedAction(CleanDisplayNarrative(rawText), newAction)
 	if strings.TrimSpace(cleanContent) == "" {
 		eventChan <- WorldStreamEvent{
 			Type:  "error",

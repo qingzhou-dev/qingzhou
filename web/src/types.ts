@@ -39,6 +39,7 @@ export interface Character {
   world_id?: string
   location?: string
   metrics?: CharacterMetrics
+  current_look?: string
   memory_notes?: string[]
   created_at?: string
   chat_id?: string
@@ -105,6 +106,7 @@ export interface WorldNPC {
   personality: string
   location: string
   description: string
+  current_look?: string
   metrics?: CharacterMetrics
   memory_notes?: string[]
 }

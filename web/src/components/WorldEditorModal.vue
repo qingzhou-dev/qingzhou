@@ -1110,6 +1110,9 @@ function handleSave() {
                   <span class="text-[10px] text-gray-400 truncate block">
                     {{ npc.title || npc.personality || '世界 NPC' }}
                   </span>
+                  <span v-if="npc.current_look" class="text-[10px] text-rose-300/80 truncate block" :title="npc.current_look">
+                    当前外观：{{ npc.current_look }}
+                  </span>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">

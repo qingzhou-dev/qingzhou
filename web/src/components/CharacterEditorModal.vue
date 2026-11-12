@@ -43,6 +43,7 @@ const form = reactive<{
   description: string
   scenario: string
   first_mes: string
+  current_look: string
   mes_example: string
   system_prompt: string
   post_history_instructions: string
@@ -59,6 +60,7 @@ const form = reactive<{
   description: '',
   scenario: '',
   first_mes: '',
+  current_look: '',
   mes_example: '',
   system_prompt: '',
   post_history_instructions: '',
@@ -80,6 +82,7 @@ watch(
       form.description = val.description || ''
       form.scenario = val.scenario || ''
       form.first_mes = val.first_mes || ''
+      form.current_look = val.current_look || ''
       form.mes_example = val.mes_example || ''
       form.system_prompt = val.system_prompt || ''
       form.post_history_instructions = val.post_history_instructions || ''
@@ -95,6 +98,7 @@ watch(
       form.personality = '温柔、神秘、富有洞察力'
       form.description = '一位身披星纹斗篷的年轻学者，目光清澈，随身携带一本写满古文字的笔记。'
       form.scenario = '你在安静的图书室角落遇见了正在查阅古卷的TA。窗外细雨霏霏，室内只有翻书的沙沙声。'
+      form.current_look = ''
       form.first_mes = '（轻轻合上厚重的皮质古籍，抬起眼眸看向你）\n……你也是被这本古卷上的星轨记录吸引过来的吗？'
       form.mes_example = ''
       form.system_prompt = '你扮演这位角色，严格遵从设定的性格特征，使用第一人称与用户自然交互。善于通过括号描写细腻的神态与动作。'
@@ -128,6 +132,7 @@ function handleSave() {
     description: form.description.trim(),
     scenario: form.scenario.trim(),
     first_mes: form.first_mes.trim(),
+    current_look: form.current_look.trim(),
     mes_example: form.mes_example.trim(),
     system_prompt: form.system_prompt.trim(),
     post_history_instructions: form.post_history_instructions.trim(),
@@ -330,6 +335,23 @@ function removeAlternateGreeting(index: number) {
             placeholder="（艾莉亚轻轻吹熄羽毛笔上的微光，抬头冷冷看了你一眼）
 ……外面的以太风暴已经刮到镇口了吗？坐下吧，不过别碰我的星图。"
           ></textarea>
+        </div>
+
+        <!-- Current Look -->
+        <div>
+          <label class="block text-xs font-semibold text-rose-200 mb-1.5 flex items-center gap-1.5">
+            <Sparkles class="w-3.5 h-3.5 text-rose-300" />
+            当前外貌与着装 (Current Look)
+          </label>
+          <textarea
+            v-model="form.current_look"
+            rows="3"
+            class="w-full bg-gray-900/90 border border-rose-900/50 focus:border-rose-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+            placeholder="留空则沿用上面的外貌设定。游玩中换装、换造型或身体改造后会自动写在这里，作为最新外观优先于最初设定。"
+          ></textarea>
+          <p class="text-[11px] text-gray-500 mt-1">
+            剧情里改动的服装、发型、妆造、义肢或改造会记录在此；与「外貌与背景身世」冲突时以本项为准。
+          </p>
         </div>
 
         <!-- System Prompt -->

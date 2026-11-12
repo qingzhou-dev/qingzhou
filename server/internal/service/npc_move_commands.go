@@ -19,16 +19,18 @@ type NPCMoveIntent struct {
 
 var (
 	followMarkers     = []string{"跟着我", "跟随我", "跟上我", "随我", "跟我走", "跟我来", "一起走", "同行"}
+	companionMarkers  = []string{"陪我", "带我", "随我", "跟我", "带上", "一起", "同行", "陪同"}
 	followStopMarkers = []string{
 		"别跟着", "不要跟着", "不用跟着", "别跟了", "不用跟了", "留下", "留在原地", "别来了", "不用来了", "在这里等",
 	}
 	summonMarkers = []string{"过来", "来见我", "到我这里", "到我这儿", "来一趟", "来一趟见我", "召见", "传唤", "请来"}
 )
 
-// ResolveNPCMoveIntent recognises player commands that move an NPC:
-// dispatch to a known location, summon to the player, start or stop following.
-// It only fires when the command names a person already present in the world.
-func (te *ToolEngine) ResolveNPCMoveIntent(world *model.World, actionText string) (*NPCMoveIntent, bool) {
+// ResolveNPCMoveIntent recognises player commands that move an NPC: dispatch to a known
+// location, summon to the player, accompany the player's move, start or stop following.
+// The target may be an explicit name, the focused NPC from an @mention, or a pronoun that
+// resolves to the only person in the current scene.
+func (te *ToolEngine) ResolveNPCMoveIntent(world *model.World, actionText, targetNPC, playerDestination string) (*NPCMoveIntent, bool) {
 	if world == nil {
 		return nil, false
 	}
@@ -37,7 +39,7 @@ func (te *ToolEngine) ResolveNPCMoveIntent(world *model.World, actionText string
 		return nil, false
 	}
 
-	name, ok := findPersonName(world, action)
+	name, ok := findMoveTarget(world, action, targetNPC)
 	if !ok {
 		return nil, false
 	}
@@ -63,6 +65,15 @@ func (te *ToolEngine) ResolveNPCMoveIntent(world *model.World, actionText string
 				Receipt: fmt.Sprintf("【系统裁决】%s 已开始跟随你，你移动到新地点时会同行。", name),
 			}, true
 		}
+	}
+
+	// Accompany the player's own move: "让她陪我前往…", "带上她一起去…".
+	if playerDestination != "" && containsAny(rest, companionMarkers) {
+		return &NPCMoveIntent{
+			NPCName:  name,
+			Location: playerDestination,
+			Receipt:  fmt.Sprintf("【系统裁决】%s 已随你一同前往【%s】。", name, playerDestination),
+		}, true
 	}
 
 	// Dispatch to a named location: "让 X 去 Y".
@@ -174,6 +185,67 @@ func FollowingNames(world *model.World) []string {
 		}
 	}
 	sort.Strings(names)
+	return names
+}
+
+func containsAny(text string, markers []string) bool {
+	for _, marker := range markers {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+// findMoveTarget resolves who the command refers to: an explicit name, the focused @NPC,
+// or a pronoun pointing at the only person in the current scene.
+func findMoveTarget(world *model.World, action, targetNPC string) (string, bool) {
+	if name, ok := findPersonName(world, action); ok {
+		return name, true
+	}
+	if targetNPC != "" {
+		for _, npc := range world.NPCs {
+			if matchesPersonName(npc.Name, targetNPC) {
+				return npc.Name, true
+			}
+		}
+		for _, character := range world.Characters {
+			if character != nil && matchesPersonName(character.Name, targetNPC) {
+				return character.Name, true
+			}
+		}
+	}
+	if !containsAny(action, []string{"她", "他", "TA", "ta", "对方"}) {
+		return "", false
+	}
+	present := presentPeople(world)
+	if len(present) == 1 {
+		return present[0], true
+	}
+	return "", false
+}
+
+// presentPeople lists names currently in the player's scene, including followers.
+func presentPeople(world *model.World) []string {
+	seen := make(map[string]bool)
+	var names []string
+	add := func(name, location string, following bool) {
+		if name == "" || seen[name] {
+			return
+		}
+		if location == world.CurrentLocation || following {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	for _, npc := range world.NPCs {
+		add(npc.Name, npc.Location, npc.FollowingPlayer)
+	}
+	for _, character := range world.Characters {
+		if character != nil {
+			add(character.Name, character.Location, character.FollowingPlayer)
+		}
+	}
 	return names
 }
 

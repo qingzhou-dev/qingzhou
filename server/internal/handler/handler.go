@@ -1583,7 +1583,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 			}
 
 			// Deterministic NPC move commands ("让冴子去车库", "叫冴子过来", "跟着我").
-			if intent, ok := h.toolEngine.ResolveNPCMoveIntent(latest, actionText); ok {
+			if intent, ok := h.toolEngine.ResolveNPCMoveIntent(latest, actionText, targetNPC, destLoc); ok {
 				for _, characterID := range service.ApplyNPCMoveIntent(latest, intent) {
 					for _, character := range latest.Characters {
 						if character != nil && character.ID == characterID {

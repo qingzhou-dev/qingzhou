@@ -29,25 +29,25 @@ func TestResolveNPCMoveIntentDispatchSummonFollowAndStop(t *testing.T) {
 	te := NewToolEngine()
 
 	world := testMoveWorld()
-	intent, ok := te.ResolveNPCMoveIntent(world, "让冴子去地下车库看看")
+	intent, ok := te.ResolveNPCMoveIntent(world, "让冴子去地下车库看看", "", "")
 	if !ok || intent.NPCName != "西园寺冴子" || intent.Location != "地下车库" || intent.Follow || intent.Stop {
 		t.Fatalf("dispatch intent=%+v ok=%v", intent, ok)
 	}
 
 	world = testMoveWorld()
-	intent, ok = te.ResolveNPCMoveIntent(world, "叫冴子过来")
+	intent, ok = te.ResolveNPCMoveIntent(world, "叫冴子过来", "", "")
 	if !ok || intent.Location != "顶层会所" || intent.Follow || intent.Stop {
 		t.Fatalf("summon intent=%+v ok=%v", intent, ok)
 	}
 
 	world = testMoveWorld()
-	intent, ok = te.ResolveNPCMoveIntent(world, "冴子跟着我")
+	intent, ok = te.ResolveNPCMoveIntent(world, "冴子跟着我", "", "")
 	if !ok || !intent.Follow || intent.Stop || intent.Location != "" {
 		t.Fatalf("follow intent=%+v ok=%v", intent, ok)
 	}
 
 	world = testMoveWorld()
-	intent, ok = te.ResolveNPCMoveIntent(world, "让冴子别跟着了")
+	intent, ok = te.ResolveNPCMoveIntent(world, "让冴子别跟着了", "", "")
 	if !ok || !intent.Stop {
 		t.Fatalf("stop intent=%+v ok=%v", intent, ok)
 	}
@@ -57,13 +57,13 @@ func TestResolveNPCMoveIntentIgnoresUnknownPersonOrLocation(t *testing.T) {
 	te := NewToolEngine()
 	world := testMoveWorld()
 
-	if _, ok := te.ResolveNPCMoveIntent(world, "让郝师傅去地下车库"); ok {
+	if _, ok := te.ResolveNPCMoveIntent(world, "让郝师傅去地下车库", "", ""); ok {
 		t.Fatal("unknown person should not produce an intent")
 	}
-	if _, ok := te.ResolveNPCMoveIntent(world, "让冴子去火星基地"); ok {
+	if _, ok := te.ResolveNPCMoveIntent(world, "让冴子去火星基地", "", ""); ok {
 		t.Fatal("unknown location should not produce an intent")
 	}
-	if _, ok := te.ResolveNPCMoveIntent(world, "四处看看"); ok {
+	if _, ok := te.ResolveNPCMoveIntent(world, "四处看看", "", ""); ok {
 		t.Fatal("unrelated action should not produce an intent")
 	}
 }
@@ -118,7 +118,7 @@ func TestMoveFollowersToRelocatesOnlyFollowers(t *testing.T) {
 
 func TestResolveNPCMoveIntentReceiptIsPromptReady(t *testing.T) {
 	te := NewToolEngine()
-	intent, ok := te.ResolveNPCMoveIntent(testMoveWorld(), "叫冴子过来")
+	intent, ok := te.ResolveNPCMoveIntent(testMoveWorld(), "叫冴子过来", "", "")
 	if !ok {
 		t.Fatal("expected a summon intent")
 	}
@@ -138,5 +138,80 @@ func TestWorldPromptListsFollowers(t *testing.T) {
 	prompt := NewWorldContextAssembler().AssembleWorldPrompt(world, nil, "四处看看", "", "", "player")[0].Content
 	if !strings.Contains(prompt, "持续跟随玩家的人物") || !strings.Contains(prompt, "西园寺冴子") {
 		t.Fatalf("follower not surfaced in prompt:\n%s", prompt)
+	}
+}
+
+func penthouseWorld() *model.World {
+	return &model.World{
+		CurrentLocation: "幸福小区 · 挑空艺术大堂与管家接待中心",
+		Locations: []model.WorldLocation{
+			{Name: "幸福小区 · 挑空艺术大堂与管家接待中心"},
+			{Name: "幸福小区 · 顶层33F天际奢华复式私邸 (Penthouse)"},
+			{Name: "幸福小区 · 701室【长谷川母女雅致和风寓所】"},
+		},
+		NPCs: []model.WorldNPC{{ID: "npc-saeko", Name: "西园寺冴子", Location: "幸福小区 · 挑空艺术大堂与管家接待中心"}},
+		Characters: []*model.Character{
+			{ID: "char-saeko", Name: "西园寺冴子", Location: "幸福小区 · 挑空艺术大堂与管家接待中心"},
+			{ID: "char-miki", Name: "长谷川美纪", Location: "幸福小区 · 701室【长谷川母女雅致和风寓所】"},
+		},
+	}
+}
+
+func TestResolveNPCMoveIntentResolvesPronounToOnlyPresentPerson(t *testing.T) {
+	te := NewToolEngine()
+	intent, ok := te.ResolveNPCMoveIntent(penthouseWorld(), "叫冴子过来", "", "")
+	if !ok || intent.NPCName != "西园寺冴子" {
+		t.Fatalf("explicit name intent=%+v ok=%v", intent, ok)
+	}
+
+	// Only 西园寺冴子 is in the hall, so "让她过来" must resolve to her.
+	intent, ok = te.ResolveNPCMoveIntent(penthouseWorld(), "让她过来一下", "", "")
+	if !ok || intent.NPCName != "西园寺冴子" || intent.Location != "幸福小区 · 挑空艺术大堂与管家接待中心" {
+		t.Fatalf("pronoun intent=%+v ok=%v", intent, ok)
+	}
+}
+
+func TestResolveNPCMoveIntentAccompaniesPlayerToLooseLocationName(t *testing.T) {
+	te := NewToolEngine()
+	world := penthouseWorld()
+	destination := matchWorldLocation(world, "顶层33F私人Penthouse")
+	if destination == "" {
+		t.Fatal("keyword match failed for 顶层33F私人Penthouse")
+	}
+
+	intent, ok := te.ResolveNPCMoveIntent(
+		world,
+		"笑着调侃她‘想我到什么程度’，并让她陪你立刻前往顶层33F私人Penthouse继续深谈",
+		"",
+		destination,
+	)
+	if !ok {
+		t.Fatal("companion command was not recognised")
+	}
+	if intent.NPCName != "西园寺冴子" || intent.Location != destination || intent.Follow {
+		t.Fatalf("companion intent=%+v", intent)
+	}
+}
+
+func TestResolveNPCMoveIntentUsesFocusedNPCWhenNoNameOrPronoun(t *testing.T) {
+	te := NewToolEngine()
+	intent, ok := te.ResolveNPCMoveIntent(penthouseWorld(), "让她陪我去顶层", "西园寺冴子", "")
+	if !ok || intent.NPCName != "西园寺冴子" {
+		t.Fatalf("focused npc intent=%+v ok=%v", intent, ok)
+	}
+}
+
+func TestMatchWorldLocationHandlesLooseFloorReferences(t *testing.T) {
+	world := penthouseWorld()
+	for _, query := range []string{"顶层33F私人Penthouse", "33F", "penthouse", "顶层"} {
+		if got := matchWorldLocation(world, query); got != "幸福小区 · 顶层33F天际奢华复式私邸 (Penthouse)" {
+			t.Fatalf("query %q matched %q", query, got)
+		}
+	}
+	if got := matchWorldLocation(world, "701"); got != "幸福小区 · 701室【长谷川母女雅致和风寓所】" {
+		t.Fatalf("701 matched %q", got)
+	}
+	if got := matchWorldLocation(world, "火星基地"); got != "" {
+		t.Fatalf("unknown place matched %q", got)
 	}
 }

@@ -578,5 +578,103 @@ func matchWorldLocation(world *model.World, query string) string {
 			}
 		}
 	}
+	// 5. Keyword and number match: "顶层33F私人Penthouse" vs "顶层33F天际奢华复式私邸 (Penthouse)"
+	if matched := matchLocationByKeywords(world, query); matched != "" {
+		return matched
+	}
 	return ""
+}
+
+// matchLocationByKeywords scores locations by shared keywords and room/floor numbers so that
+// loose player phrasing still lands on the intended place.
+func matchLocationByKeywords(world *model.World, query string) string {
+	tokens := locationKeywords(query)
+	if len(tokens) == 0 {
+		return ""
+	}
+
+	best := ""
+	bestScore := 0
+	for _, loc := range world.Locations {
+		name := normalizeForMatch(loc.Name)
+		score := 0
+		for _, token := range tokens {
+			if strings.Contains(name, token) {
+				score += len([]rune(token))
+			}
+		}
+		if score > bestScore {
+			bestScore = score
+			best = loc.Name
+		}
+	}
+	// Require a reasonably specific hit: either a number or at least a 2-rune keyword.
+	if bestScore < 2 {
+		return ""
+	}
+	return best
+}
+
+// locationKeywords extracts alphanumeric tokens (floors, room numbers) and CJK keywords.
+func locationKeywords(query string) []string {
+	normalized := normalizeForMatch(query)
+	if normalized == "" {
+		return nil
+	}
+
+	seen := make(map[string]bool)
+	var tokens []string
+	add := func(token string) {
+		if len([]rune(token)) < 2 || seen[token] {
+			return
+		}
+		seen[token] = true
+		tokens = append(tokens, token)
+	}
+
+	// Numbers / floors: 33f, 701, 1202.
+	current := ""
+	for _, r := range normalized {
+		if (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') {
+			current += string(r)
+			continue
+		}
+		add(current)
+		current = ""
+	}
+	add(current)
+
+	// CJK runs of 2+ runes (skip stop words).
+	for _, part := range strings.FieldsFunc(normalized, func(r rune) bool {
+		return r < 0x4e00 || r > 0x9fff
+	}) {
+		runes := []rune(part)
+		if len(runes) < 2 {
+			continue
+		}
+		if locationStopWords[part] {
+			continue
+		}
+		add(part)
+	}
+	return tokens
+}
+
+var locationStopWords = map[string]bool{
+	"前往": true, "立刻": true, "马上": true, "现在": true, "我们": true, "你们": true,
+	"他们": true, "她们": true, "一起": true, "继续": true, "深谈": true, "私人": false,
+}
+
+func normalizeForMatch(text string) string {
+	text = strings.ToLower(text)
+	var b strings.Builder
+	for _, r := range text {
+		switch {
+		case r >= '0' && r <= '9', r >= 'a' && r <= 'z', r >= 0x4e00 && r <= 0x9fff:
+			b.WriteRune(r)
+		default:
+			b.WriteRune(' ')
+		}
+	}
+	return b.String()
 }

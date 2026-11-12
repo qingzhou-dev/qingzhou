@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import type { Character, Chat, Message, Settings } from '../types'
 import * as api from '../api'
 import ChatBubble from './ChatBubble.vue'
@@ -34,12 +34,19 @@ const emit = defineEmits<{
 
 const activeChat = ref<Chat | null>(null)
 const messages = ref<Message[]>([])
+const hasOlderMessages = ref(false)
+const olderMessageCursor = ref('')
+const isLoadingOlderMessages = ref(false)
+const olderMessagesError = ref<string | null>(null)
 const inputMessage = ref('')
 const isChatLoading = ref(false)
 const chatLoadError = ref<string | null>(null)
 const isGenerating = ref(false)
 const abortController = ref<AbortController | null>(null)
 const messagesContainer = ref<HTMLDivElement | null>(null)
+const shouldFollowBottom = ref(true)
+const nearBottomThreshold = 96
+let scrollFrame: number | null = null
 
 onMounted(async () => {
   await loadChat()
@@ -51,8 +58,12 @@ async function loadChat() {
   try {
     const chat = await api.getOrCreateChat(props.character.id)
     activeChat.value = chat
-    messages.value = await api.fetchMessages(chat.id)
-    scrollToBottom()
+    const page = await api.fetchMessagePage(chat.id, 50)
+    messages.value = page.messages
+    hasOlderMessages.value = page.has_more
+    olderMessageCursor.value = page.next_cursor
+    olderMessagesError.value = null
+    scrollToBottom(true)
   } catch (error) {
     console.error('Failed to load character chat:', error)
     const message = error instanceof Error ? error.message : ''
@@ -64,13 +75,56 @@ async function loadChat() {
   }
 }
 
-function scrollToBottom() {
-  nextTick(() => {
-    if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+async function loadOlderMessages() {
+  if (!activeChat.value || !hasOlderMessages.value || isLoadingOlderMessages.value) return
+  const container = messagesContainer.value
+  const oldHeight = container?.scrollHeight ?? 0
+  const oldTop = container?.scrollTop ?? 0
+  isLoadingOlderMessages.value = true
+  olderMessagesError.value = null
+  try {
+    const page = await api.fetchMessagePage(activeChat.value.id, 50, olderMessageCursor.value)
+    if (page.messages.length === 0) {
+      hasOlderMessages.value = false
+      olderMessageCursor.value = ''
+      return
     }
+    messages.value = [...page.messages, ...messages.value]
+    hasOlderMessages.value = page.has_more
+    olderMessageCursor.value = page.next_cursor
+    await nextTick()
+    if (container) container.scrollTop = oldTop + (container.scrollHeight - oldHeight)
+  } catch (error) {
+    console.error('Failed to load older messages:', error)
+    olderMessagesError.value = error instanceof Error ? error.message : '更早的聊天记录加载失败，请重试'
+  } finally {
+    isLoadingOlderMessages.value = false
+  }
+}
+
+function isNearBottom(element: HTMLDivElement): boolean {
+  return element.scrollHeight - element.scrollTop - element.clientHeight <= nearBottomThreshold
+}
+
+function handleMessageScroll() {
+  const element = messagesContainer.value
+  if (element) shouldFollowBottom.value = isNearBottom(element)
+}
+
+function scrollToBottom(force = false) {
+  if (force) shouldFollowBottom.value = true
+  if (!shouldFollowBottom.value || scrollFrame !== null) return
+
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = null
+    const element = messagesContainer.value
+    if (element && shouldFollowBottom.value) element.scrollTop = element.scrollHeight
   })
 }
+
+onUnmounted(() => {
+  if (scrollFrame !== null) cancelAnimationFrame(scrollFrame)
+})
 
 watch(
   () => messages.value.length,
@@ -97,7 +151,7 @@ async function handleSend(customText?: string) {
       created_at: new Date().toISOString(),
     }
     messages.value.push(optimisticUserMsg)
-    scrollToBottom()
+    scrollToBottom(true)
   }
 
   const tempAssistantMsg: Message = {
@@ -110,7 +164,7 @@ async function handleSend(customText?: string) {
     created_at: new Date().toISOString(),
   }
   messages.value.push(tempAssistantMsg)
-  scrollToBottom()
+  scrollToBottom(true)
 
   try {
     await api.streamGenerate(
@@ -134,9 +188,6 @@ async function handleSend(customText?: string) {
           tempAssistantMsg.emotion = data.emotion
           isGenerating.value = false
           abortController.value = null
-          if (activeChat.value) {
-            api.fetchMessages(activeChat.value.id).then((m) => (messages.value = m))
-          }
         },
         onError: (err: string) => {
           console.error('Generation stream error:', err)
@@ -402,8 +453,21 @@ function handleExportCharacter() {
     <!-- Message Bubbles Scroll Area -->
     <div
       ref="messagesContainer"
+      @scroll="handleMessageScroll"
       class="flex-1 overflow-y-auto px-2 md:px-6 py-4 space-y-2 select-text"
     >
+      <div v-if="hasOlderMessages || isLoadingOlderMessages || olderMessagesError" class="mx-auto my-2 flex max-w-3xl flex-col items-center gap-2">
+        <button
+          v-if="hasOlderMessages && !isLoadingOlderMessages"
+          @click="loadOlderMessages"
+          class="rounded-xl border border-purple-800/60 bg-purple-950/50 px-4 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-900/70"
+        >
+          {{ olderMessagesError ? '重试加载更早消息' : '加载更早消息' }}
+        </button>
+        <span v-if="isLoadingOlderMessages" class="text-xs text-gray-400">正在加载更早消息…</span>
+        <span v-if="olderMessagesError" role="alert" class="text-xs text-rose-300">{{ olderMessagesError }}</span>
+      </div>
+
       <!-- Opening Scenario Banner -->
       <div v-if="character.scenario" class="max-w-3xl mx-auto my-3 p-4 rounded-2xl bg-[#141824]/80 border border-rose-900/30 shadow-lg text-xs space-y-1.5">
         <div class="flex items-center space-x-2 text-rose-300 font-bold">

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -265,12 +266,39 @@ func (h *Handler) GetOrCreateChat(c *gin.Context) {
 
 func (h *Handler) ListMessages(c *gin.Context) {
 	chatID := c.Param("id")
-	messages, err := h.store.ListMessages(chatID)
+	if c.Query("limit") == "" && c.Query("before") == "" {
+		messages, err := h.store.ListMessages(chatID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, messages)
+		return
+	}
+
+	pageSize := 50
+	if rawLimit := c.Query("limit"); rawLimit != "" {
+		parsed, err := strconv.Atoi(rawLimit)
+		if err != nil || parsed < 1 || parsed > 100 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be between 1 and 100"})
+			return
+		}
+		pageSize = parsed
+	}
+	messages, hasMore, err := h.store.ListMessagePage(chatID, pageSize, c.Query("before"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, messages)
+	cursor := ""
+	if hasMore && len(messages) > 0 {
+		cursor = messages[0].ID
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"messages":    messages,
+		"has_more":    hasMore,
+		"next_cursor": cursor,
+	})
 }
 
 func (h *Handler) UpdateMessage(c *gin.Context) {
@@ -285,20 +313,8 @@ func (h *Handler) UpdateMessage(c *gin.Context) {
 	}
 
 	chatID := c.Param("id")
-	messages, err := h.store.ListMessages(chatID)
+	target, err := h.store.GetMessage(chatID, msgID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	var target *model.Message
-	for _, m := range messages {
-		if m.ID == msgID {
-			target = m
-			break
-		}
-	}
-	if target == nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Message not found"})
 		return
 	}
@@ -389,7 +405,7 @@ func (h *Handler) GenerateCharacterResponse(c *gin.Context) {
 		}
 	}
 
-	history, err := h.store.ListMessages(chatID)
+	history, _, err := h.store.ListMessagePage(chatID, 30, "")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -421,28 +437,16 @@ func (h *Handler) SwipeCharacterMessage(c *gin.Context) {
 		return
 	}
 
-	history, err := h.store.ListMessages(chatID)
+	targetMsg, err := h.store.GetMessage(chatID, msgID)
+	if err != nil || targetMsg.Role != "assistant" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Assistant message not found for swipe"})
+		return
+	}
+	priorHistory, _, err := h.store.ListMessagePage(chatID, 30, msgID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
-	var targetMsg *model.Message
-	targetIndex := -1
-	for i, m := range history {
-		if m.ID == msgID {
-			targetMsg = m
-			targetIndex = i
-			break
-		}
-	}
-
-	if targetMsg == nil || targetMsg.Role != "assistant" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Assistant message not found for swipe"})
-		return
-	}
-
-	priorHistory := history[:targetIndex]
 	settings, _ := h.store.GetSettings()
 	assembled := h.charAssembler.AssemblePrompt(char, settings.UserPersona, settings.UserDesc, priorHistory, "")
 
@@ -1375,29 +1379,16 @@ func (h *Handler) RegenerateWorldAction(c *gin.Context) {
 		return
 	}
 
-	history, err := h.store.ListWorldMessages(worldID)
-	if err != nil || len(history) == 0 {
+	latest, err := h.store.GetLatestWorldMessage(worldID, "")
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "暂无可重新推演的历史记录"})
 		return
 	}
-
-	// 1. If the last message is from DM (even if empty or failed), delete it from DB
-	lastIdx := len(history) - 1
-	if history[lastIdx].Role == "dm" {
-		_ = h.store.DeleteWorldMessage(history[lastIdx].ID)
-		history = history[:lastIdx]
+	if latest.Role == "dm" {
+		_ = h.store.DeleteWorldMessage(latest.ID)
 	}
-
-	// 2. Find the last user message to re-execute
-	var lastUserMsg *model.WorldMessage
-	for i := len(history) - 1; i >= 0; i-- {
-		if history[i].Role == "user" {
-			lastUserMsg = history[i]
-			break
-		}
-	}
-
-	if lastUserMsg == nil {
+	lastUserMsg, err := h.store.GetLatestWorldMessage(worldID, "user")
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "未找到需要重新推演的玩家行动"})
 		return
 	}
@@ -1606,7 +1597,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 		promptAction = fmt.Sprintf("%s\n\n%s", actionText, toolRes.Message)
 	}
 
-	history, _ := h.store.ListWorldMessages(worldID)
+	history, _ := h.store.ListRecentWorldMessages(worldID, 16)
 	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, targetNPC, moveTo, mode)
 
 	c.Writer.Header().Set("Content-Type", "text/event-stream")

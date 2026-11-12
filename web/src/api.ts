@@ -59,9 +59,17 @@ export async function getOrCreateChat(characterId: string): Promise<Chat> {
   return res.json()
 }
 
-export async function fetchMessages(chatId: string): Promise<Message[]> {
-  const res = await fetch(`${API_BASE}/chats/${chatId}/messages`)
-  if (!res.ok) throw new Error('Failed to fetch messages')
+export type MessagePage = {
+  messages: Message[]
+  has_more: boolean
+  next_cursor: string
+}
+
+export async function fetchMessagePage(chatId: string, limit = 50, before?: string): Promise<MessagePage> {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (before) params.set('before', before)
+  const res = await fetch(`${API_BASE}/chats/${chatId}/messages?${params.toString()}`)
+  if (!res.ok) throw new Error('Failed to fetch message page')
   return res.json()
 }
 

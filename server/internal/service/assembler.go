@@ -218,6 +218,9 @@ func formatCharacterMetrics(m *model.CharacterMetrics) string {
 		m.HP, m.MaxHP, m.Affection, affecTitle, m.Fear, fearTitle, m.Obedience, obedTitle, m.Trust, trustTitle, mood, directiveText)
 }
 
+// directorSpotRegex matches room numbers and common spots used for director cut-scene resolution.
+var directorSpotRegex = regexp.MustCompile(`(701|1202|1503|402|33F|30F|泳池|会所|大堂|私银|董事长|办公室|画室)`)
+
 // ResolveDirectorSceneLocation determines the focused location of a director cut-scene
 func ResolveDirectorSceneLocation(world *model.World, actionText, targetNPC, moveTo string) string {
 	if moveTo != "" {
@@ -239,8 +242,7 @@ func ResolveDirectorSceneLocation(world *model.World, actionText, targetNPC, mov
 			}
 		}
 		// Match room numbers like 701, 1202, 1503, 402, 33F, 30F, or common spots
-		reSpot := regexp.MustCompile(`(701|1202|1503|402|33F|30F|泳池|会所|大堂|私银|董事长|办公室|画室)`)
-		if m := reSpot.FindString(actionText); m != "" {
+		if m := directorSpotRegex.FindString(actionText); m != "" {
 			if strings.Contains(l.Name, m) {
 				return l.Name
 			}

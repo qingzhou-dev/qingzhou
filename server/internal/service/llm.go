@@ -365,9 +365,7 @@ func (s *LLMService) streamOpenAIWorld(
 	}
 
 	reader := bufio.NewReader(resp.Body)
-	var fullText strings.Builder
-	streamedLen := 0
-	stopStreaming := false
+	stream := &contentTagStream{}
 
 	for {
 		select {
@@ -379,7 +377,7 @@ func (s *LLMService) streamOpenAIWorld(
 		line, err := reader.ReadString('\n')
 		if err != nil {
 			if err != io.EOF && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, context.Canceled) {
-				if fullText.Len() == 0 {
+				if stream.Len() == 0 {
 					eventChan <- WorldStreamEvent{Type: "error", Error: err.Error()}
 				}
 			}
@@ -408,36 +406,14 @@ func (s *LLMService) streamOpenAIWorld(
 		if err := json.Unmarshal([]byte(data), &chunk); err == nil && len(chunk.Choices) > 0 {
 			content := chunk.Choices[0].Delta.Content
 			if content != "" {
-				fullText.WriteString(content)
-				if !stopStreaming {
-					cur := fullText.String()
-					tagPos := -1
-					if idx := strings.Index(cur, "<choices>"); idx != -1 {
-						tagPos = idx
-					}
-					if idx := strings.Index(cur, "<state_update>"); idx != -1 {
-						if tagPos == -1 || idx < tagPos {
-							tagPos = idx
-						}
-					}
-
-					if tagPos != -1 {
-						stopStreaming = true
-						if tagPos > streamedLen {
-							deltaPart := cur[streamedLen:tagPos]
-							eventChan <- WorldStreamEvent{Type: "delta", Content: deltaPart}
-							streamedLen = tagPos
-						}
-					} else {
-						eventChan <- WorldStreamEvent{Type: "delta", Content: content}
-						streamedLen += len(content)
-					}
+				if delta, _ := stream.Write(content); delta != "" {
+					eventChan <- WorldStreamEvent{Type: "delta", Content: delta}
 				}
 			}
 		}
 	}
 
-	rawText := fullText.String()
+	rawText := stream.Text()
 	cleanContent := CleanDisplayNarrative(rawText)
 	if strings.TrimSpace(cleanContent) == "" {
 		eventChan <- WorldStreamEvent{

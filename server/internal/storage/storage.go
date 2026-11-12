@@ -97,6 +97,7 @@ func (s *Storage) initTables() error {
 		created_at DATETIME,
 		FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE
 	);
+	CREATE INDEX IF NOT EXISTS idx_messages_chat_created_id ON messages(chat_id, created_at, id);
 
 	CREATE TABLE IF NOT EXISTS worlds (
 		id TEXT PRIMARY KEY,
@@ -127,6 +128,7 @@ func (s *Storage) initTables() error {
 		created_at DATETIME,
 		FOREIGN KEY (world_id) REFERENCES worlds(id) ON DELETE CASCADE
 	);
+	CREATE INDEX IF NOT EXISTS idx_world_messages_world_created_id ON world_messages(world_id, created_at, id);
 
 	CREATE TABLE IF NOT EXISTS settings (
 		id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -643,6 +645,10 @@ func (s *Storage) seedXingfuXiaoquWorldIfMissing() {
 // ================= Character 1-on-1 Operations =================
 
 func (s *Storage) ListCharacters() ([]*model.Character, error) {
+	return s.listCharactersFiltered("", nil)
+}
+
+func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*model.Character, error) {
 	query := `
 		SELECT c.id, c.name, COALESCE(c.scenario_title, ''), COALESCE(c.cover_image, ''),
 		       c.avatar, c.description, c.personality, c.scenario, c.first_mes, c.mes_example,
@@ -653,9 +659,9 @@ func (s *Storage) ListCharacters() ([]*model.Character, error) {
 		       COALESCE((SELECT COUNT(*) FROM messages m JOIN chats ch ON m.chat_id = ch.id WHERE ch.character_id = c.id), 0) as msg_count,
 		       COALESCE(c.metrics_json, ''),
 		       COALESCE(c.memory_notes_json, ''), COALESCE(c.memory_summary, ''), COALESCE(c.memory_archive_json, '')
-		FROM characters c ORDER BY c.created_at DESC
+		FROM characters c` + where + ` ORDER BY c.created_at DESC
 	`
-	rows, err := s.db.Query(query)
+	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -965,12 +971,76 @@ func (s *Storage) GetOrCreateChat(characterID string) (*model.Chat, error) {
 }
 
 func (s *Storage) ListMessages(chatID string) ([]*model.Message, error) {
-	rows, err := s.db.Query("SELECT id, chat_id, role, content, swipes_json, current_swipe_index, emotion, created_at FROM messages WHERE chat_id = ? ORDER BY created_at ASC", chatID)
+	rows, err := s.db.Query("SELECT id, chat_id, role, content, swipes_json, current_swipe_index, emotion, created_at FROM messages WHERE chat_id = ? ORDER BY created_at ASC, id ASC", chatID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	return scanMessages(rows)
+}
 
+func (s *Storage) ListMessagePage(chatID string, pageSize int, beforeID string) ([]*model.Message, bool, error) {
+	if pageSize < 1 {
+		pageSize = 50
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+
+	query := "SELECT id, chat_id, role, content, swipes_json, current_swipe_index, emotion, created_at FROM messages WHERE chat_id = ?"
+	args := []interface{}{chatID}
+	if beforeID != "" {
+		var cursorTime time.Time
+		var cursorID string
+		if err := s.db.QueryRow("SELECT created_at, id FROM messages WHERE chat_id = ? AND id = ?", chatID, beforeID).Scan(&cursorTime, &cursorID); err != nil {
+			if err == sql.ErrNoRows {
+				return []*model.Message{}, false, nil
+			}
+			return nil, false, err
+		}
+		query += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+		args = append(args, cursorTime, cursorTime, cursorID)
+	}
+	query += " ORDER BY created_at DESC, id DESC LIMIT ?"
+	args = append(args, pageSize+1)
+
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	messages, err := scanMessages(rows)
+	if err != nil {
+		return nil, false, err
+	}
+
+	hasMore := len(messages) > pageSize
+	if hasMore {
+		messages = messages[:pageSize]
+	}
+	for left, right := 0, len(messages)-1; left < right; left, right = left+1, right-1 {
+		messages[left], messages[right] = messages[right], messages[left]
+	}
+	return messages, hasMore, nil
+}
+
+func (s *Storage) GetMessage(chatID, messageID string) (*model.Message, error) {
+	rows, err := s.db.Query("SELECT id, chat_id, role, content, swipes_json, current_swipe_index, emotion, created_at FROM messages WHERE chat_id = ? AND id = ?", chatID, messageID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	messages, err := scanMessages(rows)
+	if err != nil {
+		return nil, err
+	}
+	if len(messages) == 0 {
+		return nil, sql.ErrNoRows
+	}
+	return messages[0], nil
+}
+
+func scanMessages(rows *sql.Rows) ([]*model.Message, error) {
 	var list []*model.Message
 	for rows.Next() {
 		var m model.Message
@@ -989,6 +1059,9 @@ func (s *Storage) ListMessages(chatID string) ([]*model.Message, error) {
 			m.Emotion = emotion.String
 		}
 		list = append(list, &m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -1075,8 +1148,13 @@ func (s *Storage) ListWorlds() ([]*model.World, error) {
 		if charIDsJSON.Valid && charIDsJSON.String != "" {
 			_ = json.Unmarshal([]byte(charIDsJSON.String), &w.CharacterIDs)
 		}
-		s.hydrateWorldCharacters(&w)
 		list = append(list, &w)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.hydrateWorldCharactersBatch(list); err != nil {
+		return nil, err
 	}
 	return list, nil
 }
@@ -1123,7 +1201,9 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	if charIDsJSON.Valid && charIDsJSON.String != "" {
 		_ = json.Unmarshal([]byte(charIDsJSON.String), &w.CharacterIDs)
 	}
-	s.hydrateWorldCharacters(&w)
+	if err := s.hydrateWorldCharactersBatch([]*model.World{&w}); err != nil {
+		return nil, err
+	}
 	for _, c := range w.Characters {
 		if c.Metrics == nil {
 			for _, npc := range w.NPCs {
@@ -1142,49 +1222,113 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	return &w, nil
 }
 
-func (s *Storage) hydrateWorldCharacters(w *model.World) {
-	w.Characters = make([]*model.Character, 0)
-	seen := make(map[string]bool)
+func (s *Storage) hydrateWorldCharactersBatch(worlds []*model.World) error {
+	if len(worlds) == 0 {
+		return nil
+	}
 
-	// 1. Fetch by CharacterIDs
-	for _, cid := range w.CharacterIDs {
-		if cid == "" || seen[cid] {
+	characterIDs := make([]string, 0)
+	worldIDs := make([]string, 0, len(worlds))
+	seenIDs := make(map[string]bool)
+	for _, world := range worlds {
+		if world == nil {
 			continue
 		}
-		if char, err := s.GetCharacter(cid); err == nil && char != nil {
-			seen[cid] = true
-			w.Characters = append(w.Characters, char)
+		world.Characters = make([]*model.Character, 0)
+		worldIDs = append(worldIDs, world.ID)
+		for _, id := range world.CharacterIDs {
+			if id != "" && !seenIDs[id] {
+				seenIDs[id] = true
+				characterIDs = append(characterIDs, id)
+			}
 		}
 	}
 
-	// 2. Also match characters where world_id == w.ID
-	allChars, err := s.ListCharacters()
-	if err == nil {
-		for _, c := range allChars {
-			if c.WorldID == w.ID && !seen[c.ID] {
-				seen[c.ID] = true
-				w.Characters = append(w.Characters, c)
-				w.CharacterIDs = append(w.CharacterIDs, c.ID)
+	conditions := make([]string, 0, 2)
+	args := make([]interface{}, 0, len(characterIDs)+len(worldIDs))
+	if len(characterIDs) > 0 {
+		conditions = append(conditions, "c.id IN ("+placeholders(len(characterIDs))+")")
+		for _, id := range characterIDs {
+			args = append(args, id)
+		}
+	}
+	if len(worldIDs) > 0 {
+		conditions = append(conditions, "c.world_id IN ("+placeholders(len(worldIDs))+")")
+		for _, id := range worldIDs {
+			args = append(args, id)
+		}
+	}
+
+	var characters []*model.Character
+	if len(conditions) > 0 {
+		where := " WHERE (" + strings.Join(conditions, " OR ") + ")"
+		var err error
+		characters, err = s.listCharactersFiltered(where, args)
+		if err != nil {
+			return err
+		}
+	}
+	charactersByID := make(map[string]*model.Character, len(characters))
+	charactersByWorldID := make(map[string][]*model.Character)
+	for _, character := range characters {
+		charactersByID[character.ID] = character
+		if character.WorldID != "" {
+			charactersByWorldID[character.WorldID] = append(charactersByWorldID[character.WorldID], character)
+		}
+	}
+
+	fallbackWorlds := make([]*model.World, 0)
+	for _, world := range worlds {
+		if world == nil {
+			continue
+		}
+		seen := make(map[string]bool)
+		for _, id := range world.CharacterIDs {
+			if character := charactersByID[id]; character != nil && !seen[id] {
+				seen[id] = true
+				world.Characters = append(world.Characters, character)
 			}
 		}
+		for _, character := range charactersByWorldID[world.ID] {
+			if !seen[character.ID] {
+				seen[character.ID] = true
+				world.Characters = append(world.Characters, character)
+				world.CharacterIDs = append(world.CharacterIDs, character.ID)
+			}
+		}
+		if len(world.Characters) == 0 && len(world.NPCs) > 0 {
+			fallbackWorlds = append(fallbackWorlds, world)
+		}
+	}
 
-		// 3. Fallback matching against w.NPCs by name (for presets)
-		if len(w.Characters) == 0 && len(w.NPCs) > 0 {
-			for _, npc := range w.NPCs {
-				for _, c := range allChars {
-					if !seen[c.ID] && (c.Name == npc.Name || strings.Contains(c.Name, npc.Name) || strings.Contains(npc.Name, c.Name)) {
-						seen[c.ID] = true
-						if c.Location == "" {
-							c.Location = npc.Location
-						}
-						w.Characters = append(w.Characters, c)
-						w.CharacterIDs = append(w.CharacterIDs, c.ID)
-						break
+	if len(fallbackWorlds) == 0 {
+		return nil
+	}
+	allCharacters, err := s.ListCharacters()
+	if err != nil {
+		return err
+	}
+	for _, world := range fallbackWorlds {
+		seen := make(map[string]bool)
+		for _, npc := range world.NPCs {
+			for _, character := range allCharacters {
+				if !seen[character.ID] && (character.Name == npc.Name || strings.Contains(character.Name, npc.Name) || strings.Contains(npc.Name, character.Name)) {
+					seen[character.ID] = true
+					if character.Location == "" {
+						character.Location = npc.Location
 					}
+					world.Characters = append(world.Characters, character)
+					world.CharacterIDs = append(world.CharacterIDs, character.ID)
+					break
 				}
 			}
 		}
 	}
+	return nil
+}
+
+func placeholders(count int) string {
+	return strings.TrimRight(strings.Repeat("?,", count), ",")
 }
 
 func (s *Storage) SaveWorld(w *model.World) error {
@@ -1336,27 +1480,78 @@ func (s *Storage) DeleteWorld(id string) error {
 func (s *Storage) ListWorldMessages(worldID string) ([]*model.WorldMessage, error) {
 	rows, err := s.db.Query(`
 		SELECT id, world_id, role, speaker_name, speaker_avatar, content, location, choices_json, created_at
-		FROM world_messages WHERE world_id = ? ORDER BY created_at ASC
+		FROM world_messages WHERE world_id = ? ORDER BY created_at ASC, id ASC
 	`, worldID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	return scanWorldMessages(rows)
+}
 
+func (s *Storage) ListRecentWorldMessages(worldID string, limit int) ([]*model.WorldMessage, error) {
+	if limit < 1 {
+		limit = 16
+	}
+	rows, err := s.db.Query(`
+		SELECT id, world_id, role, speaker_name, speaker_avatar, content, location, choices_json, created_at
+		FROM world_messages WHERE world_id = ? ORDER BY created_at DESC, id DESC LIMIT ?
+	`, worldID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	messages, err := scanWorldMessages(rows)
+	if err != nil {
+		return nil, err
+	}
+	for left, right := 0, len(messages)-1; left < right; left, right = left+1, right-1 {
+		messages[left], messages[right] = messages[right], messages[left]
+	}
+	return messages, nil
+}
+
+func (s *Storage) GetLatestWorldMessage(worldID, role string) (*model.WorldMessage, error) {
+	query := `SELECT id, world_id, role, speaker_name, speaker_avatar, content, location, choices_json, created_at FROM world_messages WHERE world_id = ?`
+	args := []interface{}{worldID}
+	if role != "" {
+		query += " AND role = ?"
+		args = append(args, role)
+	}
+	query += " ORDER BY created_at DESC, id DESC LIMIT 1"
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	messages, err := scanWorldMessages(rows)
+	if err != nil {
+		return nil, err
+	}
+	if len(messages) == 0 {
+		return nil, sql.ErrNoRows
+	}
+	return messages[0], nil
+}
+
+func scanWorldMessages(rows *sql.Rows) ([]*model.WorldMessage, error) {
 	var list []*model.WorldMessage
 	for rows.Next() {
-		var m model.WorldMessage
+		var message model.WorldMessage
 		var choicesJSON sql.NullString
 		if err := rows.Scan(
-			&m.ID, &m.WorldID, &m.Role, &m.SpeakerName, &m.SpeakerAvatar,
-			&m.Content, &m.Location, &choicesJSON, &m.CreatedAt,
+			&message.ID, &message.WorldID, &message.Role, &message.SpeakerName, &message.SpeakerAvatar,
+			&message.Content, &message.Location, &choicesJSON, &message.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
 		if choicesJSON.Valid && choicesJSON.String != "" {
-			_ = json.Unmarshal([]byte(choicesJSON.String), &m.Choices)
+			_ = json.Unmarshal([]byte(choicesJSON.String), &message.Choices)
 		}
-		list = append(list, &m)
+		list = append(list, &message)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return list, nil
 }

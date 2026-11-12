@@ -16,6 +16,15 @@ type LLMMessage struct {
 
 // ================= Single Character Context Assembler =================
 
+// replacePromptMacros expands the SillyTavern-style placeholders supported in card text.
+func replacePromptMacros(text, charName, userName string) string {
+	t := strings.ReplaceAll(text, "{{char}}", charName)
+	t = strings.ReplaceAll(t, "{{user}}", userName)
+	t = strings.ReplaceAll(t, "{{time}}", time.Now().Format("15:04"))
+	t = strings.ReplaceAll(t, "{{date}}", time.Now().Format("2006-01-02"))
+	return t
+}
+
 type ContextAssembler struct{}
 
 func NewContextAssembler() *ContextAssembler {
@@ -34,11 +43,7 @@ func (ca *ContextAssembler) AssemblePrompt(
 	}
 
 	replaceMacros := func(text string) string {
-		t := strings.ReplaceAll(text, "{{char}}", char.Name)
-		t = strings.ReplaceAll(t, "{{user}}", userPersona)
-		t = strings.ReplaceAll(t, "{{time}}", time.Now().Format("15:04"))
-		t = strings.ReplaceAll(t, "{{date}}", time.Now().Format("2006-01-02"))
-		return t
+		return replacePromptMacros(text, char.Name, userPersona)
 	}
 
 	var messages []LLMMessage
@@ -441,7 +446,13 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 				sys.WriteString("  - 🧠 个人专属已知记忆: 暂无特殊隐秘过往，【严守认知边界，绝不知晓主角与他人在别处的私密对话与未公开事件】\n")
 			}
 			if c.SystemPrompt != "" {
-				sys.WriteString(fmt.Sprintf("  - 人设提示词: %s\n", c.SystemPrompt))
+				sys.WriteString(fmt.Sprintf("  - 人设提示词: %s\n", replacePromptMacros(c.SystemPrompt, c.Name, world.Player.Name)))
+			}
+			if c.MesExample != "" {
+				sys.WriteString(fmt.Sprintf("  - 对话风格范例:\n%s\n", replacePromptMacros(c.MesExample, c.Name, world.Player.Name)))
+			}
+			if c.PostHistoryInstruction != "" {
+				sys.WriteString(fmt.Sprintf("  - 历史后指令: %s\n", replacePromptMacros(c.PostHistoryInstruction, c.Name, world.Player.Name)))
 			}
 		}
 	}

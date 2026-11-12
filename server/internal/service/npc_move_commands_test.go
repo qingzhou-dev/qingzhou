@@ -126,3 +126,17 @@ func TestResolveNPCMoveIntentReceiptIsPromptReady(t *testing.T) {
 		t.Fatalf("receipt=%q", intent.Receipt)
 	}
 }
+
+func TestWorldPromptListsFollowers(t *testing.T) {
+	world := &model.World{
+		Title:           "跟随",
+		CurrentLocation: "顶层会所",
+		Player:          model.PlayerState{Name: "陆沉"},
+		Locations:       []model.WorldLocation{{Name: "顶层会所"}},
+		Characters:      []*model.Character{{Name: "西园寺冴子", Location: "顶层会所", FollowingPlayer: true}},
+	}
+	prompt := NewWorldContextAssembler().AssembleWorldPrompt(world, nil, "四处看看", "", "", "player")[0].Content
+	if !strings.Contains(prompt, "持续跟随玩家的人物") || !strings.Contains(prompt, "西园寺冴子") {
+		t.Fatalf("follower not surfaced in prompt:\n%s", prompt)
+	}
+}

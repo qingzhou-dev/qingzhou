@@ -1562,6 +1562,7 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	// 2. Resolve Movement Intent deterministically from natural action text or explicit moveTo (only in player mode)
 	var hasTool bool
 	var toolRes *service.ToolResult
+	var npcMoveReceipt string
 	if !isDirector {
 		var updateErr error
 		world, updateErr = h.store.UpdateWorld(worldID, func(latest *model.World) (bool, error) {
@@ -1570,6 +1571,28 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 			if isMove && destLoc != "" {
 				moveTo = destLoc
 				latest.CurrentLocation = destLoc
+				changed = true
+				for _, characterID := range service.MoveFollowersTo(latest, destLoc) {
+					for _, character := range latest.Characters {
+						if character != nil && character.ID == characterID {
+							_ = h.store.SaveCharacter(character)
+							break
+						}
+					}
+				}
+			}
+
+			// Deterministic NPC move commands ("让冴子去车库", "叫冴子过来", "跟着我").
+			if intent, ok := h.toolEngine.ResolveNPCMoveIntent(latest, actionText); ok {
+				for _, characterID := range service.ApplyNPCMoveIntent(latest, intent) {
+					for _, character := range latest.Characters {
+						if character != nil && character.ID == characterID {
+							_ = h.store.SaveCharacter(character)
+							break
+						}
+					}
+				}
+				npcMoveReceipt = intent.Receipt
 				changed = true
 			}
 
@@ -1621,6 +1644,9 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 	promptAction := actionText
 	if !isDirector && hasTool && toolRes != nil {
 		promptAction = fmt.Sprintf("%s\n\n%s", actionText, toolRes.Message)
+	}
+	if npcMoveReceipt != "" {
+		promptAction = fmt.Sprintf("%s\n\n%s\n（位置变动已由系统生效，叙事必须与之一致，不要重复移动或忽略。）", promptAction, npcMoveReceipt)
 	}
 
 	history, _ := h.store.ListRecentWorldMessages(worldID, 16)
@@ -1923,10 +1949,16 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 						destLoc = world.CurrentLocation
 					}
 
+					// Explicit reassignment ends any persistent follow state.
+					endsFollow := destLoc != world.CurrentLocation
+
 					// Update in world.NPCs
 					for i := range world.NPCs {
 						if world.NPCs[i].Name == npcName || strings.Contains(world.NPCs[i].Name, npcName) || strings.Contains(npcName, world.NPCs[i].Name) {
 							world.NPCs[i].Location = destLoc
+							if endsFollow {
+								world.NPCs[i].FollowingPlayer = false
+							}
 						}
 					}
 
@@ -1934,6 +1966,9 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 					for _, ch := range world.Characters {
 						if ch.Name == npcName || strings.Contains(ch.Name, npcName) || strings.Contains(npcName, ch.Name) {
 							ch.Location = destLoc
+							if endsFollow {
+								ch.FollowingPlayer = false
+							}
 							_ = h.store.SaveCharacter(ch)
 						}
 					}

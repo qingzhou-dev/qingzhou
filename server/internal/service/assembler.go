@@ -435,6 +435,10 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		sys.WriteString("\n")
 	}
 
+	if followers := FollowingNames(world); len(followers) > 0 {
+		sys.WriteString(fmt.Sprintf("【持续跟随玩家的人物（与玩家同行，即使不在以上的地点名单中也视为在场）】: %s\n", strings.Join(followers, "、")))
+	}
+
 	sys.WriteString("【当前场景中在场的角色与重要人物（量化状态与个人记忆）】:\n")
 	hasCharactersOrNPCs := false
 	if len(presentChars) > 0 {

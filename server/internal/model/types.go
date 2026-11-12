@@ -25,6 +25,7 @@ type Character struct {
 	WorldID                string            `json:"world_id,omitempty"`     // bound world ID
 	Location               string            `json:"location,omitempty"`     // resident location in the world
 	Metrics                *CharacterMetrics `json:"metrics,omitempty"`      // psychological & relationship metrics
+	CurrentLook            string            `json:"current_look,omitempty"` // 当前外貌、着装与身体改造（会随剧情改变）
 	MemoryNotes            []string          `json:"memory_notes,omitempty"` // 活动中的个人记忆
 	MemorySummary          string            `json:"memory_summary,omitempty"`
 	MemoryArchive          []string          `json:"memory_archive,omitempty"`
@@ -102,6 +103,12 @@ type NPCMove struct {
 	NewLocation string `json:"new_location"` // e.g. "酒馆地窖密道" 或 "跟随玩家"
 }
 
+// AppearanceUpdate records a character's new look, outfit or body modification.
+type AppearanceUpdate struct {
+	NPCName    string `json:"npc_name,omitempty"` // empty in single-character chat
+	Appearance string `json:"appearance"`
+}
+
 // CharacterMetrics tracks quantitative psychological, relationship, and health metrics
 type CharacterMetrics struct {
 	HP        int    `json:"hp"`        // 当前生命值 (0-MaxHP, default 100)
@@ -134,6 +141,7 @@ type WorldNPC struct {
 	Personality   string            `json:"personality"`
 	Location      string            `json:"location"`
 	Description   string            `json:"description"`
+	CurrentLook   string            `json:"current_look,omitempty"`
 	Metrics       *CharacterMetrics `json:"metrics,omitempty"`
 	MemoryNotes   []string          `json:"memory_notes,omitempty"`
 	MemorySummary string            `json:"memory_summary,omitempty"`

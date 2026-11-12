@@ -91,3 +91,32 @@ func TestWorldNPCMemorySummaryAndArchivePersistInWorldJSON(t *testing.T) {
 		t.Fatalf("NPC memory did not round-trip: %+v", got.NPCs)
 	}
 }
+
+func TestCharacterCurrentLookPersists(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "qingzhou.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+
+	character := &model.Character{ID: "look-character", Name: "Alice", CurrentLook: "深灰管家裙，黑色长直发，左臂换了义肢"}
+	if err := store.SaveCharacter(character); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.GetCharacter(character.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CurrentLook != character.CurrentLook {
+		t.Fatalf("current look=%q, want %q", got.CurrentLook, character.CurrentLook)
+	}
+	listed, err := store.ListCharacters()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range listed {
+		if item.ID == character.ID && item.CurrentLook != character.CurrentLook {
+			t.Fatalf("list current look=%q", item.CurrentLook)
+		}
+	}
+}

@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import type { World, WorldMessage, Settings, InventoryItem, ShopItem, CharacterMetrics, NPCDelta } from '../types'
 import * as api from '../api'
+import { confirmAction } from '../confirm'
 import {
   ArrowLeft,
   RotateCcw,
@@ -355,7 +356,13 @@ async function handleUseItem(item: InventoryItem) {
 
 async function handleDropItem(item: InventoryItem) {
   if (toolLoading.value) return
-  if (!confirm(`确定要从行囊中丢弃【${item.name}】吗？`)) return
+  const confirmed = await confirmAction({
+    title: '丢弃物品',
+    detail: item.name,
+    message: `确定要从行囊中丢弃【${item.name}】吗？丢弃后该物品会留在当前场景。`,
+    confirmLabel: '确认丢弃',
+  })
+  if (!confirmed) return
   toolLoading.value = true
   try {
     const res = await api.dropInventoryItem(props.world.id, item.name, 1)

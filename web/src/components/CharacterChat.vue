@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import type { Character, Chat, Message, Settings } from '../types'
 import * as api from '../api'
 import ChatBubble from './ChatBubble.vue'
+import { confirmAction } from '../confirm'
 import {
   ArrowLeft,
   Settings as SettingsIcon,
@@ -297,7 +298,14 @@ async function handleDeleteMessage(msgId: string) {
 
 async function handleResetChat() {
   if (!activeChat.value) return
-  if (!confirm(`确定要重置与【${props.character.name}】的全部历史记忆与剧情吗？`)) return
+  const confirmed = await confirmAction({
+    title: '重置当前对话',
+    detail: `${props.character.name} · 不可撤销`,
+    message: '将清空与该角色的全部历史记录并回到开场白，角色设定与记忆不受影响。',
+    warning: '此操作无法撤销。',
+    confirmLabel: '确认重置',
+  })
+  if (!confirmed) return
   try {
     await api.resetChat(activeChat.value.id, props.character.id)
     await loadChat()

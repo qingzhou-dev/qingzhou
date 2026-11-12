@@ -9,6 +9,8 @@ import CharacterChat from './components/CharacterChat.vue'
 import SettingsModal from './components/SettingsModal.vue'
 import WorldEditorModal from './components/WorldEditorModal.vue'
 import CharacterEditorModal from './components/CharacterEditorModal.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import { confirmAction } from './confirm'
 
 // State
 const worlds = ref<World[]>([])
@@ -377,7 +379,14 @@ function handleWorldUpdated(newWorld: World, newMsg?: WorldMessage) {
 async function handleResetWorld(targetWorld?: World) {
   const w = targetWorld || activeWorld.value
   if (!w) return
-  if (!confirm(`确定要重置开放大世界【${w.title}】的所有探索记录吗？`)) return
+  const confirmed = await confirmAction({
+    title: '重置开放大世界',
+    detail: `${w.title} · 不可撤销`,
+    message: '将清空该世界的全部探索记录，世界回到初始场景与初始人物状态。角色卡与人物库不受影响。',
+    warning: '此操作无法撤销：已产生的叙事、选项与状态变化都会消失。',
+    confirmLabel: '确认重置',
+  })
+  if (!confirmed) return
   try {
     await api.resetWorld(w.id)
     if (activeWorld.value && activeWorld.value.id === w.id) {
@@ -391,7 +400,13 @@ async function handleResetWorld(targetWorld?: World) {
 }
 
 async function handleDeleteWorld(worldId: string) {
-  if (!confirm('确定要删除此开放大世界吗？')) return
+  const confirmed = await confirmAction({
+    title: '删除开放大世界',
+    message: '该世界及其探索记录会从列表移除，无法恢复。绑定的角色卡会保留在人物库中。',
+    warning: '此操作无法撤销。',
+    confirmLabel: '确认删除',
+  })
+  if (!confirmed) return
   try {
     await api.deleteWorld(worldId)
     await refreshAll()
@@ -407,7 +422,14 @@ async function handleDeleteWorld(worldId: string) {
 // ================= Character Handlers =================
 
 async function handleResetCharacter(char: Character) {
-  if (!confirm(`确定要重置与【${char.name}】的所有对话记忆吗？`)) return
+  const confirmed = await confirmAction({
+    title: '重置角色对话',
+    detail: `${char.name} · 不可撤销`,
+    message: '将清空与该角色的全部对话记录，并回到开场白。角色设定、外貌与记忆摘要不受影响。',
+    warning: '此操作无法撤销：聊天历史会消失。',
+    confirmLabel: '确认重置',
+  })
+  if (!confirmed) return
   try {
     const chat = await api.getOrCreateChat(char.id)
     await api.resetChat(chat.id, char.id)
@@ -418,7 +440,13 @@ async function handleResetCharacter(char: Character) {
 }
 
 async function handleDeleteCharacter(charId: string) {
-  if (!confirm('确定要删除此角色卡吗？')) return
+  const confirmed = await confirmAction({
+    title: '删除角色卡',
+    message: '该角色会从人物库与所有绑定世界中移除，相关对话记录一并失效。',
+    warning: '此操作无法撤销。',
+    confirmLabel: '确认删除',
+  })
+  if (!confirmed) return
   try {
     await api.deleteCharacter(charId)
     await refreshAll()
@@ -588,6 +616,9 @@ async function handleSaveSettings(newSettings: Settings) {
       @close="showSettingsModal = false"
       @save="handleSaveSettings"
     />
+
+    <!-- Global Confirm Dialog -->
+    <ConfirmDialog />
 
     <!-- Global Top Toast Notification (Top-center z-[110]) -->
     <transition

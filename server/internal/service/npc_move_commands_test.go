@@ -215,3 +215,19 @@ func TestMatchWorldLocationHandlesLooseFloorReferences(t *testing.T) {
 		t.Fatalf("unknown place matched %q", got)
 	}
 }
+
+func TestResolveNPCMoveIntentPronounWithLooseLocationWithoutPlayerMove(t *testing.T) {
+	te := NewToolEngine()
+	intent, ok := te.ResolveNPCMoveIntent(
+		penthouseWorld(),
+		"让她陪你立刻前往顶层33F私人Penthouse继续深谈",
+		"",
+		"",
+	)
+	if !ok {
+		t.Fatal("expected the pronoun command to resolve even without a player destination")
+	}
+	if intent.NPCName != "西园寺冴子" || intent.Location != "幸福小区 · 顶层33F天际奢华复式私邸 (Penthouse)" {
+		t.Fatalf("intent=%+v", intent)
+	}
+}

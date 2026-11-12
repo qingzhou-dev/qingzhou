@@ -120,68 +120,82 @@ func (h *Handler) GetCharacter(c *gin.Context) {
 }
 
 func (h *Handler) SaveCharacter(c *gin.Context) {
-	var char model.Character
-	if err := c.ShouldBindJSON(&char); err != nil {
+	body, err := io.ReadAll(io.LimitReader(c.Request.Body, maxCharacterPayloadBytes))
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	var char model.Character
+	if err := json.Unmarshal(body, &char); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	var provided map[string]json.RawMessage
+	_ = json.Unmarshal(body, &provided)
+	hasField := func(name string) bool {
+		_, ok := provided[name]
+		return ok
+	}
+
 	if id := c.Param("id"); id != "" {
 		char.ID = id
 	}
 	if char.ID != "" {
 		if existing, err := h.store.GetCharacter(char.ID); err == nil && existing != nil {
-			if char.Name == "" {
+			// Only fields omitted from the request inherit the stored value, so an explicit
+			// empty string from an editor actually clears the field.
+			if !hasField("name") {
 				char.Name = existing.Name
 			}
-			if char.ScenarioTitle == "" {
+			if !hasField("scenario_title") {
 				char.ScenarioTitle = existing.ScenarioTitle
 			}
-			if char.CoverImage == "" {
+			if !hasField("cover_image") {
 				char.CoverImage = existing.CoverImage
 			}
-			if char.Avatar == "" {
+			if !hasField("avatar") {
 				char.Avatar = existing.Avatar
 			}
-			if char.Description == "" {
+			if !hasField("description") {
 				char.Description = existing.Description
 			}
-			if char.Personality == "" {
+			if !hasField("personality") {
 				char.Personality = existing.Personality
 			}
-			if char.Scenario == "" {
+			if !hasField("scenario") {
 				char.Scenario = existing.Scenario
 			}
-			if char.FirstMes == "" {
+			if !hasField("first_mes") {
 				char.FirstMes = existing.FirstMes
 			}
-			if char.MesExample == "" {
+			if !hasField("mes_example") {
 				char.MesExample = existing.MesExample
 			}
-			if char.SystemPrompt == "" {
+			if !hasField("system_prompt") {
 				char.SystemPrompt = existing.SystemPrompt
 			}
-			if char.PostHistoryInstruction == "" {
+			if !hasField("post_history_instructions") {
 				char.PostHistoryInstruction = existing.PostHistoryInstruction
 			}
-			if char.CreatorNotes == "" {
+			if !hasField("creator_notes") {
 				char.CreatorNotes = existing.CreatorNotes
 			}
-			if len(char.Tags) == 0 {
+			if !hasField("tags") {
 				char.Tags = existing.Tags
 			}
-			if len(char.AlternateGreetings) == 0 {
+			if !hasField("alternate_greetings") {
 				char.AlternateGreetings = existing.AlternateGreetings
 			}
-			if len(char.EmotionMap) == 0 {
+			if !hasField("emotion_map") {
 				char.EmotionMap = existing.EmotionMap
 			}
-			if len(char.MemoryNotes) == 0 {
+			if !hasField("memory_notes") {
 				char.MemoryNotes = existing.MemoryNotes
 			}
-			if char.MemorySummary == "" {
+			if !hasField("memory_summary") {
 				char.MemorySummary = existing.MemorySummary
 			}
-			if len(char.MemoryArchive) == 0 {
+			if !hasField("memory_archive") {
 				char.MemoryArchive = existing.MemoryArchive
 			}
 		}
@@ -897,6 +911,8 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 }
 
 var filenameRegex = regexp.MustCompile(`[\\/:*?"<>|\r\n\t]`)
+
+const maxCharacterPayloadBytes = 4 << 20
 
 func sanitizeFilename(name string) string {
 	cleaned := filenameRegex.ReplaceAllString(name, "_")

@@ -16,4 +16,6 @@ parent: qingzhou-architecture
 
 叙事回显也在此处理：当模型把玩家行动原样重复到正文末尾时，最终正文会去掉该行（正文内部的引用不受影响）。
 
+提示词对角色卡字段的使用：单角色聊天与开放世界都注入在场角色的 `system_prompt`、`description`、`personality`、`scenario`、`mes_example`（对话风格范例）与 `post_history_instructions`（历史后指令），并统一展开 `{{char}}`/`{{user}}`/`{{time}}`/`{{date}}` 宏。`creator_notes`、`emotion_map` 与 `alternate_greetings` 不参与生成；备用开场白目前只随卡片保留与导出。
+
 模型流式输出由一个累积缓冲按块增量搜索结构化标签，只保留跨分块所需的尾部重叠，因此已在手文本不会被反复全量扫描；发现标签后停止向用户推送后续内容，但完整原文仍用于解析选项与状态。模块不定义 HTTP 路由、不负责 SQLite 读写，也不实现角色卡文件编码。

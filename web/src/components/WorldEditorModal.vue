@@ -314,6 +314,22 @@ const unbondedCharacters = computed(() => {
   return props.availableCharacters.filter((c) => !ids.has(c.id))
 })
 
+// Computed: world NPCs that do not correspond to any bound character card,
+// including NPCs the world model registered on the player's request during play.
+const standaloneNPCs = computed(() => {
+  const boundNames = new Set(boundCharacters.value.map((c) => c.name))
+  const boundIDs = new Set(boundCharacters.value.map((c) => 'npc_' + c.id))
+  return form.npcs.filter((npc) => !boundNames.has(npc.name) && !boundIDs.has(npc.id))
+})
+
+function handleUpdateNPCLocation(npc: WorldNPC, locName: string) {
+  npc.location = locName
+}
+
+function handleDeleteNPC(npc: WorldNPC) {
+  form.npcs = form.npcs.filter((n) => n.id !== npc.id)
+}
+
 // Ensure character has initialized metrics
 function ensureCharMetrics(char: Character): CharacterMetrics {
   if (!char.metrics) {
@@ -1069,6 +1085,53 @@ function handleSave() {
               <Link2 class="w-3.5 h-3.5" />
               <span>立即从角色库挑选角色绑定入驻</span>
             </button>
+          </div>
+
+          <!-- World NPCs without a character card -->
+          <div v-if="standaloneNPCs.length > 0" class="p-4 rounded-2xl bg-gray-900/60 border border-gray-800 space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                <Users class="w-4 h-4 text-indigo-400" />
+                其他世界 NPC（无角色卡）({{ standaloneNPCs.length }})
+              </h3>
+              <p class="text-xs text-gray-400 mt-0.5">
+                这些人物只存在于本世界，不占用角色库；其中可能包含你在游玩中要求新增的常驻人物。
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div
+                v-for="npc in standaloneNPCs"
+                :key="npc.id"
+                class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#161a29] border border-gray-800"
+              >
+                <div class="min-w-0">
+                  <span class="text-xs font-bold text-white truncate block">{{ npc.name }}</span>
+                  <span class="text-[10px] text-gray-400 truncate block">
+                    {{ npc.title || npc.personality || '世界 NPC' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <select
+                    :value="npc.location || form.current_location"
+                    @change="(e: any) => handleUpdateNPCLocation(npc, e.target.value)"
+                    class="bg-gray-950/80 text-[11px] text-indigo-300 font-semibold border border-gray-800 rounded-lg px-2 py-1 focus:outline-none"
+                  >
+                    <option v-for="l in form.locations" :key="l.name" :value="l.name" class="bg-gray-900 text-gray-200">
+                      {{ l.name }}
+                    </option>
+                  </select>
+                  <button
+                    @click="handleDeleteNPC(npc)"
+                    class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors"
+                    title="从世界移除该 NPC"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -148,6 +148,7 @@ func (s *Storage) initTables() error {
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN memory_summary TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN memory_archive_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN current_look TEXT;")
+	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN following_player INTEGER DEFAULT 0;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN character_ids_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN model TEXT DEFAULT '';")
 
@@ -660,7 +661,7 @@ func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*m
 		       COALESCE((SELECT COUNT(*) FROM messages m JOIN chats ch ON m.chat_id = ch.id WHERE ch.character_id = c.id), 0) as msg_count,
 		       COALESCE(c.metrics_json, ''),
 		       COALESCE(c.memory_notes_json, ''), COALESCE(c.memory_summary, ''), COALESCE(c.memory_archive_json, ''),
-		       COALESCE(c.current_look, '')
+		       COALESCE(c.current_look, ''), COALESCE(c.following_player, 0)
 		FROM characters c` + where + ` ORDER BY c.created_at DESC
 	`
 	rows, err := s.db.Query(query, args...)
@@ -674,7 +675,7 @@ func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*m
 		var c model.Character
 		var tagsJSON, greetingsJSON, emotionJSON sql.NullString
 		var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON, memorySummary, memoryArchiveJSON, currentLook string
-		var msgCount int
+		var msgCount, followingPlayer int
 
 		err := rows.Scan(
 			&c.ID, &c.Name, &scenarioTitle, &coverImage,
@@ -682,7 +683,7 @@ func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*m
 			&c.SystemPrompt, &c.PostHistoryInstruction, &c.CreatorNotes, &tagsJSON,
 			&greetingsJSON, &emotionJSON,
 			&worldID, &location, &c.CreatedAt,
-			&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON, &currentLook,
+			&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON, &currentLook, &followingPlayer,
 		)
 		if err != nil {
 			return nil, err
@@ -725,6 +726,7 @@ func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*m
 			_ = json.Unmarshal([]byte(memoryArchiveJSON), &c.MemoryArchive)
 		}
 		c.CurrentLook = currentLook
+		c.FollowingPlayer = followingPlayer == 1
 
 		list = append(list, &c)
 	}
@@ -742,7 +744,7 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 		       COALESCE((SELECT COUNT(*) FROM messages m JOIN chats ch ON m.chat_id = ch.id WHERE ch.character_id = c.id), 0) as msg_count,
 		       COALESCE(c.metrics_json, ''),
 		       COALESCE(c.memory_notes_json, ''), COALESCE(c.memory_summary, ''), COALESCE(c.memory_archive_json, ''),
-		       COALESCE(c.current_look, '')
+		       COALESCE(c.current_look, ''), COALESCE(c.following_player, 0)
 		FROM characters c WHERE c.id = ?
 	`
 	row := s.db.QueryRow(query, id)
@@ -750,7 +752,7 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 	var c model.Character
 	var tagsJSON, greetingsJSON, emotionJSON sql.NullString
 	var scenarioTitle, coverImage, worldID, location, chatID, metricsJSON, memoryNotesJSON, memorySummary, memoryArchiveJSON, currentLook string
-	var msgCount int
+	var msgCount, followingPlayer int
 
 	err := row.Scan(
 		&c.ID, &c.Name, &scenarioTitle, &coverImage,
@@ -758,7 +760,7 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 		&c.SystemPrompt, &c.PostHistoryInstruction, &c.CreatorNotes, &tagsJSON,
 		&greetingsJSON, &emotionJSON,
 		&worldID, &location, &c.CreatedAt,
-		&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON, &currentLook,
+		&chatID, &msgCount, &metricsJSON, &memoryNotesJSON, &memorySummary, &memoryArchiveJSON, &currentLook, &followingPlayer,
 	)
 	if err != nil {
 		return nil, err
@@ -797,6 +799,7 @@ func (s *Storage) GetCharacter(id string) (*model.Character, error) {
 		_ = json.Unmarshal([]byte(memoryArchiveJSON), &c.MemoryArchive)
 	}
 	c.CurrentLook = currentLook
+	c.FollowingPlayer = followingPlayer == 1
 	if c.Metrics == nil {
 		def := model.DefaultCharacterMetrics()
 		c.Metrics = &def
@@ -895,8 +898,8 @@ func (s *Storage) saveCharacter(c *model.Character) error {
 			id, name, scenario_title, cover_image, avatar, description, personality, scenario, first_mes, mes_example,
 			system_prompt, post_history_instructions, creator_notes, tags_json,
 			alternate_greetings_json, emotion_map_json, world_id, location, created_at, metrics_json, memory_notes_json, memory_summary, memory_archive_json,
-			current_look
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			current_look, following_player
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name=excluded.name,
 			scenario_title=excluded.scenario_title,
@@ -919,13 +922,14 @@ func (s *Storage) saveCharacter(c *model.Character) error {
 			memory_notes_json=excluded.memory_notes_json,
 			memory_summary=excluded.memory_summary,
 			memory_archive_json=excluded.memory_archive_json,
-			current_look=excluded.current_look
+			current_look=excluded.current_look,
+			following_player=excluded.following_player
 	`
 	_, err := s.db.Exec(query,
 		c.ID, c.Name, c.ScenarioTitle, c.CoverImage, c.Avatar, c.Description, c.Personality, c.Scenario, c.FirstMes, c.MesExample,
 		c.SystemPrompt, c.PostHistoryInstruction, c.CreatorNotes, string(tagsJSON),
 		string(greetingsJSON), string(emotionJSON), c.WorldID, c.Location, c.CreatedAt, string(metricsJSON), string(memoryNotesJSON), c.MemorySummary, string(memoryArchiveJSON),
-		c.CurrentLook,
+		c.CurrentLook, boolToInt(c.FollowingPlayer),
 	)
 	return err
 }
@@ -1642,4 +1646,11 @@ func (s *Storage) SaveSettings(st *model.Settings) error {
 	`
 	_, err = s.db.Exec(query, string(dataJSON))
 	return err
+}
+
+func boolToInt(value bool) int {
+	if value {
+		return 1
+	}
+	return 0
 }

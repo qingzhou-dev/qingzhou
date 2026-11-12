@@ -21,12 +21,13 @@ type Character struct {
 	CreatorNotes           string            `json:"creator_notes"`
 	Tags                   []string          `json:"tags"`
 	AlternateGreetings     []string          `json:"alternate_greetings"`
-	EmotionMap             map[string]string `json:"emotion_map"`            // emotion -> image/sprite url
-	WorldID                string            `json:"world_id,omitempty"`     // bound world ID
-	Location               string            `json:"location,omitempty"`     // resident location in the world
-	Metrics                *CharacterMetrics `json:"metrics,omitempty"`      // psychological & relationship metrics
-	CurrentLook            string            `json:"current_look,omitempty"` // 当前外貌、着装与身体改造（会随剧情改变）
-	MemoryNotes            []string          `json:"memory_notes,omitempty"` // 活动中的个人记忆
+	EmotionMap             map[string]string `json:"emotion_map"`                // emotion -> image/sprite url
+	WorldID                string            `json:"world_id,omitempty"`         // bound world ID
+	Location               string            `json:"location,omitempty"`         // resident location in the world
+	Metrics                *CharacterMetrics `json:"metrics,omitempty"`          // psychological & relationship metrics
+	CurrentLook            string            `json:"current_look,omitempty"`     // 当前外貌、着装与身体改造（会随剧情改变）
+	FollowingPlayer        bool              `json:"following_player,omitempty"` // 是否奉命持续跟随玩家
+	MemoryNotes            []string          `json:"memory_notes,omitempty"`     // 活动中的个人记忆
 	MemorySummary          string            `json:"memory_summary,omitempty"`
 	MemoryArchive          []string          `json:"memory_archive,omitempty"`
 	CreatedAt              time.Time         `json:"created_at"`
@@ -134,18 +135,19 @@ func DefaultCharacterMetrics() CharacterMetrics {
 
 // WorldNPC represents an inhabitant of the open world
 type WorldNPC struct {
-	ID            string            `json:"id"`
-	Name          string            `json:"name"`
-	Avatar        string            `json:"avatar"`
-	Title         string            `json:"title"`
-	Personality   string            `json:"personality"`
-	Location      string            `json:"location"`
-	Description   string            `json:"description"`
-	CurrentLook   string            `json:"current_look,omitempty"`
-	Metrics       *CharacterMetrics `json:"metrics,omitempty"`
-	MemoryNotes   []string          `json:"memory_notes,omitempty"`
-	MemorySummary string            `json:"memory_summary,omitempty"`
-	MemoryArchive []string          `json:"memory_archive,omitempty"`
+	ID              string            `json:"id"`
+	Name            string            `json:"name"`
+	Avatar          string            `json:"avatar"`
+	Title           string            `json:"title"`
+	Personality     string            `json:"personality"`
+	Location        string            `json:"location"`
+	Description     string            `json:"description"`
+	CurrentLook     string            `json:"current_look,omitempty"`
+	FollowingPlayer bool              `json:"following_player,omitempty"`
+	Metrics         *CharacterMetrics `json:"metrics,omitempty"`
+	MemoryNotes     []string          `json:"memory_notes,omitempty"`
+	MemorySummary   string            `json:"memory_summary,omitempty"`
+	MemoryArchive   []string          `json:"memory_archive,omitempty"`
 }
 
 // PlayerState tracks player RPG attributes, inventory, and quests in Open World

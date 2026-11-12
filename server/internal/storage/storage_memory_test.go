@@ -120,3 +120,35 @@ func TestCharacterCurrentLookPersists(t *testing.T) {
 		}
 	}
 }
+
+func TestCharacterFollowingPlayerPersists(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "qingzhou.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+
+	character := &model.Character{ID: "follow-character", Name: "冴子", FollowingPlayer: true}
+	if err := store.SaveCharacter(character); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.GetCharacter(character.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.FollowingPlayer {
+		t.Fatal("following flag was not persisted")
+	}
+
+	got.FollowingPlayer = false
+	if err := store.SaveCharacter(got); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := store.GetCharacter(character.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.FollowingPlayer {
+		t.Fatal("following flag was not cleared")
+	}
+}

@@ -59,6 +59,9 @@ func (ca *ContextAssembler) AssemblePrompt(
 	if char.Description != "" {
 		sysBuilder.WriteString("【角色外貌与背景】:\n" + replaceMacros(char.Description) + "\n\n")
 	}
+	if char.CurrentLook != "" {
+		sysBuilder.WriteString("【当前外貌与着装】（以此为准，与背景设定冲突时以本项为准）:\n" + replaceMacros(char.CurrentLook) + "\n\n")
+	}
 	if char.Personality != "" {
 		sysBuilder.WriteString("【角色性格特征】:\n" + replaceMacros(char.Personality) + "\n\n")
 	}
@@ -121,6 +124,13 @@ func (ca *ContextAssembler) AssemblePrompt(
 	messages = append(messages, LLMMessage{
 		Role:    "system",
 		Content: postInstruction,
+	})
+
+	messages = append(messages, LLMMessage{
+		Role: "system",
+		Content: fmt.Sprintf("[外观记忆: 若本轮剧情中%s更换了服装、造型、发型、妆造，或进行了身体改造，请在回复最末尾附加 "+
+			"<state_update>{\"appearance_updates\": [{\"appearance\": \"...变化后的完整外观...\"}]}</state_update>，系统会自动记住并持续生效；"+
+			"外观没有变化时不要输出。该标签不会显示给用户。]", char.Name),
 	})
 
 	return messages
@@ -448,6 +458,9 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			if c.SystemPrompt != "" {
 				sys.WriteString(fmt.Sprintf("  - 人设提示词: %s\n", replacePromptMacros(c.SystemPrompt, c.Name, world.Player.Name)))
 			}
+			if c.CurrentLook != "" {
+				sys.WriteString(fmt.Sprintf("  - 当前外貌与着装（以此为准，与最初设定冲突时以本项为准）: %s\n", replacePromptMacros(c.CurrentLook, c.Name, world.Player.Name)))
+			}
 			if c.MesExample != "" {
 				sys.WriteString(fmt.Sprintf("  - 对话风格范例:\n%s\n", replacePromptMacros(c.MesExample, c.Name, world.Player.Name)))
 			}
@@ -475,6 +488,9 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 				for _, mem := range npc.MemoryNotes {
 					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
 				}
+			}
+			if npc.CurrentLook != "" {
+				sys.WriteString(fmt.Sprintf("  - 当前外貌与着装（以此为准）: %s\n", npc.CurrentLook))
 			}
 		}
 	}
@@ -588,6 +604,9 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
    - ⚠️ 正文只写叙事与角色言行，禁止把玩家的行动、指令或说话内容原样重复到正文首尾（不需要任何“你说/你去…”的回显）。
    - 在叙事正文结尾，输出 3~4 个符合当前具体情境的全新可行动选项，包裹在 <choices> 标签中：
      <choices>["...", "..."]</choices>
+   - 外貌与造型变化：若本轮剧情中角色更换了服装、改变了造型、发型、妆造，或进行了身体改造（义肢、纹身、伤痕、改造等），必须把变化后的【完整当前外观】写入 <state_update> 的 appearance_updates，系统会记住并在后续持续生效：
+     <state_update>{"appearance_updates": [{"npc_name": "西园寺冴子", "appearance": "深灰修身管家裙，黑色长直发束成低马尾，左耳戴一枚银质耳钉"}]}</state_update>
+     若外观没有变化，不要输出该字段；不要只在正文里描述而不登记。
    - 在选项之后，如果触发了角色心理量化变动、地点位移、物品或金币变化，附带 <state_update>：
      <state_update>{"location": "潇湘馆", "npc_delta": {"npc_name": "林黛玉", "affection_delta": 3, "fear_delta": 0, "obedience_delta": 2, "trust_delta": 2, "mood": "心怀感激、深感体贴"}}</state_update>
 `)
@@ -860,17 +879,18 @@ type NPCMemoryUpdate struct {
 }
 
 type StateUpdate struct {
-	Location     string            `json:"location,omitempty"`
-	LocationNote string            `json:"location_note,omitempty"`
-	HPDelta      int               `json:"hp_delta,omitempty"`
-	GoldDelta    int               `json:"gold_delta,omitempty"`
-	ItemAdd      string            `json:"item_add,omitempty"`
-	ItemRemove   string            `json:"item_remove,omitempty"`
-	NPCDelta     *NPCDelta         `json:"npc_delta,omitempty"`
-	NPCMoves     []model.NPCMove   `json:"npc_moves,omitempty"`
-	NPCMemories  []NPCMemoryUpdate `json:"npc_memories,omitempty"`
-	NPCMemory    *NPCMemoryUpdate  `json:"npc_memory,omitempty"`
-	NPCAdds      []NPCAdd          `json:"npc_adds,omitempty"`
+	Location          string                   `json:"location,omitempty"`
+	LocationNote      string                   `json:"location_note,omitempty"`
+	HPDelta           int                      `json:"hp_delta,omitempty"`
+	GoldDelta         int                      `json:"gold_delta,omitempty"`
+	ItemAdd           string                   `json:"item_add,omitempty"`
+	ItemRemove        string                   `json:"item_remove,omitempty"`
+	NPCDelta          *NPCDelta                `json:"npc_delta,omitempty"`
+	NPCMoves          []model.NPCMove          `json:"npc_moves,omitempty"`
+	NPCMemories       []NPCMemoryUpdate        `json:"npc_memories,omitempty"`
+	NPCMemory         *NPCMemoryUpdate         `json:"npc_memory,omitempty"`
+	NPCAdds           []NPCAdd                 `json:"npc_adds,omitempty"`
+	AppearanceUpdates []model.AppearanceUpdate `json:"appearance_updates,omitempty"`
 }
 
 func ParseStateUpdate(text string) *StateUpdate {

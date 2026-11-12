@@ -198,6 +198,9 @@ func (h *Handler) SaveCharacter(c *gin.Context) {
 			if !hasField("memory_archive") {
 				char.MemoryArchive = existing.MemoryArchive
 			}
+			if !hasField("current_look") {
+				char.CurrentLook = existing.CurrentLook
+			}
 		}
 	}
 	if char.Name == "" {
@@ -524,6 +527,13 @@ func (h *Handler) streamCharacterToClient(
 	if finalText == "" && len(msg.Swipes) > msg.CurrentSwipeIndex {
 		finalText = msg.Swipes[msg.CurrentSwipeIndex]
 	}
+
+	if stateUp := service.ParseStateUpdate(finalText); stateUp != nil && len(stateUp.AppearanceUpdates) > 0 {
+		if service.ApplyAppearanceToCharacter(char, stateUp.AppearanceUpdates) {
+			_ = h.store.SaveCharacterProfile(char)
+		}
+	}
+	finalText = service.CleanDisplayNarrative(finalText)
 
 	msg.Content = finalText
 	if len(msg.Swipes) > msg.CurrentSwipeIndex {
@@ -1932,6 +1942,17 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 
 			if len(finalStateUp.NPCAdds) > 0 {
 				service.AppendNewNPCs(world, finalStateUp.NPCAdds, sceneLoc)
+			}
+
+			if len(finalStateUp.AppearanceUpdates) > 0 {
+				for _, characterID := range service.ApplyAppearanceUpdates(world, finalStateUp.AppearanceUpdates) {
+					for _, character := range world.Characters {
+						if character != nil && character.ID == characterID {
+							_ = h.store.SaveCharacter(character)
+							break
+						}
+					}
+				}
 			}
 
 			h.toolEngine.EnsureStructuredInventory(world)

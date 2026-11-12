@@ -90,10 +90,7 @@ function handleInputFocus() {
   }
   setTimeout(() => {
     scrollToBottom()
-    if (actionInputRef.value) {
-      actionInputRef.value.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    }
-  }, 150)
+  }, 100)
 }
 
 function handleViewportResize() {
@@ -990,7 +987,7 @@ function handleExportWorld() {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
+  <div class="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
     <!-- Top Adventure Header -->
     <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20 shrink-0">
       <!-- Left: Back Button & Location / Mobile HUD Trigger -->
@@ -1152,7 +1149,7 @@ function handleExportWorld() {
     </header>
 
     <!-- Main Workspace Layout: Left World HUD Panel + Right Narrative & Action Stream -->
-    <div class="flex-1 flex min-h-0 overflow-hidden">
+    <div class="flex-1 flex min-h-0 min-w-0 w-full overflow-hidden">
       <!-- Left World HUD Sidebar (可折叠或固定) -->
       <aside class="w-80 border-r border-gray-800/80 bg-[#0d1018]/95 overflow-y-auto p-4 flex flex-col space-y-4 hidden lg:flex select-text">
         <!-- 1. Location Card & Teleportation / Movement -->
@@ -1596,7 +1593,7 @@ function handleExportWorld() {
       </aside>
 
       <!-- Center & Right: DM Narrative Stream & Action Dock -->
-      <main class="flex-1 flex flex-col min-h-0 h-full overflow-hidden bg-[#0a0c12]">
+      <main class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-[#0a0c12]">
         <!-- Messages Narrative Scroll -->
         <div
           ref="messagesContainer"
@@ -1771,7 +1768,7 @@ function handleExportWorld() {
         </div>
 
         <!-- Bottom Action Dock -->
-        <div class="shrink-0 z-30 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0e111a]/98 border-t border-gray-800/90 backdrop-blur-md shadow-2xl">
+        <div class="shrink-0 relative z-30 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0e111a]/98 border-t border-gray-800/90 backdrop-blur-md shadow-2xl">
           <div class="max-w-3xl mx-auto space-y-2 sm:space-y-2.5">
             <!-- Compact Single-Line Control Toolbar -->
             <div class="flex items-center justify-between gap-1.5 px-0.5">
@@ -1831,8 +1828,8 @@ function handleExportWorld() {
                   title="退避帘后，观摩在场配角私下对谈"
                 >
                   <Eye class="w-3.5 h-3.5 text-violet-400" />
-                  <span class="hidden xs:inline">旁观私语</span>
-                  <span class="xs:hidden">旁观</span>
+                  <span class="hidden sm:inline">旁观私语</span>
+                  <span class="sm:hidden">旁观</span>
                 </button>
               </div>
             </div>
@@ -1930,7 +1927,7 @@ function handleExportWorld() {
                   class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] sm:text-[11px] font-bold flex items-center gap-1 shadow-sm"
                 >
                   <Clapperboard class="w-3 h-3 text-amber-400" />
-                  <span class="hidden xs:inline">导演</span>
+                  <span class="hidden sm:inline">导演</span>
                 </div>
 
                 <input

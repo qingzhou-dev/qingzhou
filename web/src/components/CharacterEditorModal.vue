@@ -43,7 +43,11 @@ const form = reactive<{
   description: string
   scenario: string
   first_mes: string
+  mes_example: string
   system_prompt: string
+  post_history_instructions: string
+  creator_notes: string
+  alternateGreetings: string[]
   tagsInput: string
 }>({
   id: '',
@@ -55,7 +59,11 @@ const form = reactive<{
   description: '',
   scenario: '',
   first_mes: '',
+  mes_example: '',
   system_prompt: '',
+  post_history_instructions: '',
+  creator_notes: '',
+  alternateGreetings: [],
   tagsInput: ''
 })
 
@@ -72,7 +80,11 @@ watch(
       form.description = val.description || ''
       form.scenario = val.scenario || ''
       form.first_mes = val.first_mes || ''
+      form.mes_example = val.mes_example || ''
       form.system_prompt = val.system_prompt || ''
+      form.post_history_instructions = val.post_history_instructions || ''
+      form.creator_notes = val.creator_notes || ''
+      form.alternateGreetings = [...(val.alternate_greetings || [])]
       form.tagsInput = (val.tags || []).join(', ')
     } else {
       form.id = ''
@@ -84,7 +96,11 @@ watch(
       form.description = '一位身披星纹斗篷的年轻学者，目光清澈，随身携带一本写满古文字的笔记。'
       form.scenario = '你在安静的图书室角落遇见了正在查阅古卷的TA。窗外细雨霏霏，室内只有翻书的沙沙声。'
       form.first_mes = '（轻轻合上厚重的皮质古籍，抬起眼眸看向你）\n……你也是被这本古卷上的星轨记录吸引过来的吗？'
+      form.mes_example = ''
       form.system_prompt = '你扮演这位角色，严格遵从设定的性格特征，使用第一人称与用户自然交互。善于通过括号描写细腻的神态与动作。'
+      form.post_history_instructions = ''
+      form.creator_notes = ''
+      form.alternateGreetings = []
       form.tagsInput = '单人专属, 奇幻, 羁绊'
     }
   },
@@ -112,16 +128,24 @@ function handleSave() {
     description: form.description.trim(),
     scenario: form.scenario.trim(),
     first_mes: form.first_mes.trim(),
-    mes_example: props.character?.mes_example || '',
+    mes_example: form.mes_example.trim(),
     system_prompt: form.system_prompt.trim(),
-    post_history_instructions: props.character?.post_history_instructions || '',
-    creator_notes: props.character?.creator_notes || '',
+    post_history_instructions: form.post_history_instructions.trim(),
+    creator_notes: form.creator_notes.trim(),
     tags,
-    alternate_greetings: props.character?.alternate_greetings || [],
+    alternate_greetings: form.alternateGreetings.map((g) => g.trim()).filter(Boolean),
     emotion_map: props.character?.emotion_map || {}
   }
 
   emit('save', result)
+}
+
+function addAlternateGreeting() {
+  form.alternateGreetings.push('')
+}
+
+function removeAlternateGreeting(index: number) {
+  form.alternateGreetings.splice(index, 1)
 }
 </script>
 
@@ -319,6 +343,96 @@ function handleSave() {
             rows="4"
             class="w-full bg-gray-900/90 border border-purple-900/50 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
             placeholder="你将扮演该角色与 {{user}} 展开角色扮演。保持人物性格鲜明，对话富有生动细节与心理描写。"
+          ></textarea>
+        </div>
+
+        <!-- Dialogue Style Example -->
+        <div>
+          <label class="block text-xs font-semibold text-indigo-300 mb-1.5 flex items-center gap-1.5">
+            <MessageSquare class="w-3.5 h-3.5 text-indigo-400" />
+            对话风格范例 (Dialogue Example)
+          </label>
+          <textarea
+            v-model="form.mes_example"
+            rows="4"
+            class="w-full bg-gray-900/90 border border-indigo-900/50 focus:border-indigo-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
+            placeholder="<START>
+{{user}}: （推开酒馆大门）外面风雪太大了。
+{{char}}: *她头也不抬，只是将一杯热酒推到你面前* “先暖手，别急着说话。”"
+          ></textarea>
+          <p class="text-[11px] text-gray-500 mt-1">
+            提供给模型的语气与描写范例，单角色聊天与开放世界都会注入；支持 &lt;START&gt;、{{char}}、{{user}} 写法。
+          </p>
+        </div>
+
+        <!-- Post History Instructions -->
+        <div>
+          <label class="block text-xs font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5">
+            <AlertCircle class="w-3.5 h-3.5 text-amber-400" />
+            历史后指令 (Post-History Instructions)
+          </label>
+          <textarea
+            v-model="form.post_history_instructions"
+            rows="3"
+            class="w-full bg-gray-900/90 border border-amber-900/50 focus:border-amber-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
+            placeholder="[保持她克制而疏离的语气，每次回复不超过三段；可在结尾附上 [EMOTION: calm]]"
+          ></textarea>
+          <p class="text-[11px] text-gray-500 mt-1">
+            追加在对话历史之后的硬性要求，优先级高于普通人设描述；支持 {{char}}、{{user}} 安插。
+          </p>
+        </div>
+
+        <!-- Alternate Greetings -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-teal-300 flex items-center gap-1.5">
+              <Bot class="w-3.5 h-3.5 text-teal-400" />
+              备用开场白 ({{ form.alternateGreetings.length }})
+            </label>
+            <button
+              @click="addAlternateGreeting"
+              class="px-2.5 py-1 rounded-lg bg-teal-950/60 border border-teal-800/60 text-teal-200 text-[11px] font-semibold hover:bg-teal-900/70 transition-colors"
+            >
+              + 添加一条
+            </button>
+          </div>
+          <div v-if="form.alternateGreetings.length > 0" class="space-y-2">
+            <div
+              v-for="(greeting, index) in form.alternateGreetings"
+              :key="index"
+              class="flex items-start gap-2"
+            >
+              <textarea
+                v-model="form.alternateGreetings[index]"
+                rows="2"
+                class="flex-1 bg-gray-900/90 border border-teal-900/40 focus:border-teal-500 rounded-xl p-2.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+                :placeholder="`备用开场白 ${index + 1}：不同的初遇场景或语气`"
+              ></textarea>
+              <button
+                @click="removeAlternateGreeting(index)"
+                class="mt-1 p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors shrink-0"
+                title="删除这条开场白"
+              >
+                <X class="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <p v-else class="text-[11px] text-gray-500">
+            目前仅随卡片保留与导出，尚未在开聊时提供选择。
+          </p>
+        </div>
+
+        <!-- Creator Notes -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5">
+            <UserCheck class="w-3.5 h-3.5 text-gray-400" />
+            作者备注 (Creator Notes)
+          </label>
+          <textarea
+            v-model="form.creator_notes"
+            rows="2"
+            class="w-full bg-gray-900/90 border border-gray-800 focus:border-gray-600 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+            placeholder="设定来源、扮演注意事项等；不会注入提示词。"
           ></textarea>
         </div>
       </div>

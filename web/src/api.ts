@@ -1,4 +1,5 @@
 import type { Character, Chat, Message, World, WorldMessage, Settings, NPCDelta } from './types'
+import { consumeSSE } from './sse'
 
 const API_BASE = '/api/v1'
 
@@ -417,49 +418,18 @@ async function readSSE(
   }
 ) {
   if (!response.body) throw new Error('ReadableStream not supported')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n\n')
-    buffer = lines.pop() || ''
-
-    for (const block of lines) {
-      if (!block.trim()) continue
-      let eventName = 'message'
-      let dataStr = ''
-      for (const line of block.split('\n')) {
-        const trimmed = line.trim()
-        if (trimmed.startsWith('event:')) {
-          eventName = trimmed.slice(6).trim()
-        } else if (trimmed.startsWith('data:')) {
-          const d = trimmed.slice(5).trim()
-          dataStr = dataStr ? dataStr + '\n' + d : d
-        }
-      }
-
-      if (!dataStr) continue
-      try {
-        const payload = JSON.parse(dataStr)
-        if (eventName === 'delta') {
-          callbacks.onDelta(payload.delta || '')
-        } else if (eventName === 'emotion') {
-          callbacks.onEmotion(payload.emotion || '')
-        } else if (eventName === 'error') {
-          callbacks.onError(payload.error || 'Unknown stream error')
-        } else if (eventName === 'done') {
-          callbacks.onDone(payload)
-        }
-      } catch (e) {
-        console.error('Failed to parse SSE line:', dataStr)
-      }
+  await consumeSSE(response.body, ({ event, data }) => {
+    if (!data.trim()) return
+    try {
+      const payload = JSON.parse(data)
+      if (event === 'delta') callbacks.onDelta(payload.delta || '')
+      else if (event === 'emotion') callbacks.onEmotion(payload.emotion || '')
+      else if (event === 'error') callbacks.onError(payload.error || 'Unknown stream error')
+      else if (event === 'done') callbacks.onDone(payload)
+    } catch (e) {
+      console.error('Failed to parse SSE frame:', data, e)
     }
-  }
+  })
 }
 
 async function readWorldSSE(
@@ -471,45 +441,15 @@ async function readWorldSSE(
   }
 ) {
   if (!response.body) throw new Error('ReadableStream not supported')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n\n')
-    buffer = lines.pop() || ''
-
-    for (const block of lines) {
-      if (!block.trim()) continue
-      let eventName = 'message'
-      let dataStr = ''
-      for (const line of block.split('\n')) {
-        const trimmed = line.trim()
-        if (trimmed.startsWith('event:')) {
-          eventName = trimmed.slice(6).trim()
-        } else if (trimmed.startsWith('data:')) {
-          const d = trimmed.slice(5).trim()
-          dataStr = dataStr ? dataStr + '\n' + d : d
-        }
-      }
-
-      if (!dataStr) continue
-      try {
-        const payload = JSON.parse(dataStr)
-        if (eventName === 'delta') {
-          callbacks.onDelta(payload.delta || '')
-        } else if (eventName === 'error') {
-          callbacks.onError(payload.error || 'Unknown stream error')
-        } else if (eventName === 'done') {
-          callbacks.onDone(payload)
-        }
-      } catch (e) {
-        console.error('Failed to parse World SSE line:', dataStr)
-      }
+  await consumeSSE(response.body, ({ event, data }) => {
+    if (!data.trim()) return
+    try {
+      const payload = JSON.parse(data)
+      if (event === 'delta') callbacks.onDelta(payload.delta || '')
+      else if (event === 'error') callbacks.onError(payload.error || 'Unknown stream error')
+      else if (event === 'done') callbacks.onDone(payload)
+    } catch (e) {
+      console.error('Failed to parse World SSE frame:', data, e)
     }
-  }
+  })
 }

@@ -449,59 +449,9 @@ func (te *ToolEngine) ResolveMovementIntent(world *model.World, actionText, expl
 	cleanAction := strings.TrimSpace(actionText)
 	cleanExplicit := strings.TrimSpace(explicitMoveTo)
 
-	findLocation := func(query string) string {
-		query = strings.Trim(query, "【】「」“”‘’\"' \t\r\n")
-		if query == "" {
-			return ""
-		}
-		// 1. Exact match
-		for _, loc := range world.Locations {
-			if loc.Name == query {
-				return loc.Name
-			}
-		}
-		// 2. Contains match with connected locations of current location first
-		for _, loc := range world.Locations {
-			if loc.Name == world.CurrentLocation {
-				for _, conn := range loc.Connected {
-					if conn == query || strings.Contains(conn, query) || strings.Contains(query, conn) {
-						return conn
-					}
-				}
-			}
-		}
-		// 3. Contains match with all locations in world
-		for _, loc := range world.Locations {
-			if strings.Contains(loc.Name, query) || strings.Contains(query, loc.Name) {
-				return loc.Name
-			}
-		}
-		// 4. Token/prefix match (e.g. "沁芳闸" vs "沁芳亭闸与滴翠亭", "芦雪庵" vs "芦雪庵与暖香坞")
-		for _, loc := range world.Locations {
-			parts := strings.FieldsFunc(loc.Name, func(r rune) bool {
-				return r == '与' || r == '·' || r == '、' || r == '和'
-			})
-			for _, p := range parts {
-				p = strings.TrimSpace(p)
-				if len(p) >= 2 && (strings.Contains(query, p) || strings.Contains(p, query)) {
-					return loc.Name
-				}
-				// 2-rune prefix match (e.g. "沁芳" in "沁芳闸" and "沁芳亭闸")
-				r := []rune(p)
-				if len(r) >= 2 {
-					prefix2 := string(r[:2])
-					if strings.Contains(query, prefix2) {
-						return loc.Name
-					}
-				}
-			}
-		}
-		return ""
-	}
-
 	// 1. Explicit moveTo provided
 	if cleanExplicit != "" {
-		if matched := findLocation(cleanExplicit); matched != "" {
+		if matched := matchWorldLocation(world, cleanExplicit); matched != "" {
 			return matched, true
 		}
 	}
@@ -512,7 +462,7 @@ func (te *ToolEngine) ResolveMovementIntent(world *model.World, actionText, expl
 	for _, m := range bracketMatches {
 		if len(m) > 1 {
 			candidate := strings.TrimSpace(m[1])
-			if matched := findLocation(candidate); matched != "" {
+			if matched := matchWorldLocation(world, candidate); matched != "" {
 				moveVerbs := []string{"动身", "前往", "去", "移步", "移动", "赶往", "来到", "走", "回", "折返", "步入", "转入"}
 				hasVerb := false
 				for _, v := range moveVerbs {
@@ -543,7 +493,7 @@ func (te *ToolEngine) ResolveMovementIntent(world *model.World, actionText, expl
 			if punctIdx != -1 {
 				candidate = strings.TrimSpace(after[:punctIdx])
 			}
-			if matched := findLocation(candidate); matched != "" {
+			if matched := matchWorldLocation(world, candidate); matched != "" {
 				return matched, true
 			}
 		}
@@ -577,4 +527,56 @@ func (te *ToolEngine) ResolveMovementIntent(world *model.World, actionText, expl
 	}
 
 	return "", false
+}
+
+// matchWorldLocation resolves a loose location query (name, wrapped name, token or prefix)
+// to an existing world location. Empty string means no confident match.
+func matchWorldLocation(world *model.World, query string) string {
+	query = strings.Trim(query, "【】「」“”‘’\"' \t\r\n")
+	if query == "" {
+		return ""
+	}
+	// 1. Exact match
+	for _, loc := range world.Locations {
+		if loc.Name == query {
+			return loc.Name
+		}
+	}
+	// 2. Contains match with connected locations of current location first
+	for _, loc := range world.Locations {
+		if loc.Name == world.CurrentLocation {
+			for _, conn := range loc.Connected {
+				if conn == query || strings.Contains(conn, query) || strings.Contains(query, conn) {
+					return conn
+				}
+			}
+		}
+	}
+	// 3. Contains match with all locations in world
+	for _, loc := range world.Locations {
+		if strings.Contains(loc.Name, query) || strings.Contains(query, loc.Name) {
+			return loc.Name
+		}
+	}
+	// 4. Token/prefix match (e.g. "沁芳闸" vs "沁芳亭闸与滴翠亭", "芦雪庵" vs "芦雪庵与暖香坞")
+	for _, loc := range world.Locations {
+		parts := strings.FieldsFunc(loc.Name, func(r rune) bool {
+			return r == '与' || r == '·' || r == '、' || r == '和'
+		})
+		for _, p := range parts {
+			p = strings.TrimSpace(p)
+			if len(p) >= 2 && (strings.Contains(query, p) || strings.Contains(p, query)) {
+				return loc.Name
+			}
+			// 2-rune prefix match (e.g. "沁芳" in "沁芳闸" and "沁芳亭闸")
+			r := []rune(p)
+			if len(r) >= 2 {
+				prefix2 := string(r[:2])
+				if strings.Contains(query, prefix2) {
+					return loc.Name
+				}
+			}
+		}
+	}
+	return ""
 }

@@ -27,6 +27,10 @@ const props = defineProps<{
   worlds: World[]
   characters: Character[]
   settings: Settings | null
+  settingsError?: string | null
+  worldsError?: string | null
+  charactersError?: string | null
+  worldSelectionError?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -38,6 +42,10 @@ const emit = defineEmits<{
   (e: 'reset-world', world: World): void
   (e: 'reset-character', char: Character): void
   (e: 'open-settings'): void
+  (e: 'retry-settings'): void
+  (e: 'retry-worlds'): void
+  (e: 'retry-characters'): void
+  (e: 'retry-world-selection'): void
   (e: 'create-world'): void
   (e: 'edit-world', world: World): void
   (e: 'create-character'): void
@@ -213,6 +221,11 @@ function handleExportCharacter(char: Character, e: Event) {
 
     <!-- Main Content Area -->
     <div class="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 space-y-8">
+      <div v-if="settingsError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm">
+        <div><strong class="block text-amber-200">设置暂时无法加载</strong><span class="text-amber-100/70">{{ settingsError }}</span></div>
+        <button @click="emit('retry-settings')" class="shrink-0 rounded-xl bg-amber-700/70 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-600">重试</button>
+      </div>
+
       <!-- Hero Banner -->
       <div class="relative rounded-3xl overflow-hidden border border-purple-900/30 bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-gray-950/50 p-8 shadow-2xl">
         <div class="relative z-10 max-w-3xl space-y-3">
@@ -234,6 +247,19 @@ function handleExportCharacter(char: Character, e: Event) {
             </template>
           </p>
         </div>
+      </div>
+
+      <div v-if="activeTab === 'worlds' && worldsError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
+        <div><strong class="block text-rose-200">世界列表暂时无法加载</strong><span class="text-rose-100/70">{{ worldsError }}</span></div>
+        <button @click="emit('retry-worlds')" class="shrink-0 rounded-xl bg-purple-700 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-600">重试</button>
+      </div>
+      <div v-if="activeTab === 'worlds' && worldSelectionError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
+        <div><strong class="block text-rose-200">暂时无法进入该世界</strong><span class="text-rose-100/70">{{ worldSelectionError }}</span></div>
+        <button @click="emit('retry-world-selection')" class="shrink-0 rounded-xl bg-purple-700 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-600">重试</button>
+      </div>
+      <div v-if="activeTab === 'characters' && charactersError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
+        <div><strong class="block text-rose-200">角色列表暂时无法加载</strong><span class="text-rose-100/70">{{ charactersError }}</span></div>
+        <button @click="emit('retry-characters')" class="shrink-0 rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600">重试</button>
       </div>
 
       <!-- Tag Filters & Dropzone -->

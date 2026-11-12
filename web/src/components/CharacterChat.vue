@@ -35,6 +35,8 @@ const emit = defineEmits<{
 const activeChat = ref<Chat | null>(null)
 const messages = ref<Message[]>([])
 const inputMessage = ref('')
+const isChatLoading = ref(false)
+const chatLoadError = ref<string | null>(null)
 const isGenerating = ref(false)
 const abortController = ref<AbortController | null>(null)
 const messagesContainer = ref<HTMLDivElement | null>(null)
@@ -44,13 +46,21 @@ onMounted(async () => {
 })
 
 async function loadChat() {
+  isChatLoading.value = true
+  chatLoadError.value = null
   try {
     const chat = await api.getOrCreateChat(props.character.id)
     activeChat.value = chat
     messages.value = await api.fetchMessages(chat.id)
     scrollToBottom()
-  } catch (e) {
-    console.error('Failed to load character chat:', e)
+  } catch (error) {
+    console.error('Failed to load character chat:', error)
+    const message = error instanceof Error ? error.message : ''
+    chatLoadError.value = message && !/^(Failed to|Load failed|NetworkError)/i.test(message)
+      ? message
+      : '聊天记录加载失败，请重试'
+  } finally {
+    isChatLoading.value = false
   }
 }
 
@@ -405,6 +415,14 @@ function handleExportCharacter() {
         </p>
       </div>
 
+      <div v-if="isChatLoading" class="mx-auto my-4 max-w-3xl rounded-2xl border border-gray-800 bg-[#141824]/80 px-4 py-3 text-xs text-gray-400">
+        正在加载聊天记录…
+      </div>
+      <div v-else-if="chatLoadError" role="alert" class="mx-auto my-4 flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-xs">
+        <div><strong class="block text-rose-200">聊天记录暂时无法加载</strong><span class="text-rose-100/70">{{ chatLoadError }}</span></div>
+        <button @click="loadChat" class="shrink-0 rounded-xl bg-rose-700 px-3 py-2 font-semibold text-white hover:bg-rose-600">重试</button>
+      </div>
+
       <!-- Messages -->
       <ChatBubble
         v-for="(msg, idx) in messages"
@@ -429,7 +447,7 @@ function handleExportCharacter() {
             v-model="inputMessage"
             @keydown="handleKeydown"
             rows="2"
-            :disabled="isGenerating"
+            :disabled="isGenerating || isChatLoading || !activeChat"
             :placeholder="`以【${settings?.user_persona || '旅行者'}】的身份与 ${character.name} 对话 (Enter发送，Shift+Enter换行)...`"
             class="w-full bg-transparent resize-none text-base sm:text-sm text-gray-100 placeholder-gray-500 focus:outline-none select-text"
           ></textarea>
@@ -449,7 +467,7 @@ function handleExportCharacter() {
           <button
             v-else
             @click="() => handleSend()"
-            :disabled="!inputMessage.trim()"
+            :disabled="!inputMessage.trim() || isChatLoading || !activeChat"
             class="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/40 transition-all"
             title="发送对话"
           >

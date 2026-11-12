@@ -17,6 +17,11 @@ const activeWorld = ref<World | null>(null)
 const activeCharacter = ref<Character | null>(null)
 const worldMessages = ref<any[]>([])
 const settings = ref<Settings | null>(null)
+const settingsError = ref<string | null>(null)
+const worldsError = ref<string | null>(null)
+const charactersError = ref<string | null>(null)
+const worldSelectionError = ref<string | null>(null)
+const failedWorldSelection = ref<World | null>(null)
 const lastNpcDelta = ref<NPCDelta | null>(null)
 
 // Navigation View:
@@ -79,19 +84,47 @@ onUnmounted(() => {
   }
 })
 
-async function loadInitialData() {
+function loadErrorMessage(error: unknown, fallback: string): string {
+  console.error(fallback, error)
+  if (error instanceof Error && error.message && !/^(Failed to|Load failed|NetworkError)/i.test(error.message)) {
+    return error.message
+  }
+  return fallback
+}
+
+async function loadSettings() {
+  settingsError.value = null
   try {
     settings.value = await api.fetchSettings()
-    await refreshAll()
-  } catch (e) {
-    console.error('Initialization error:', e)
+  } catch (error) {
+    settingsError.value = loadErrorMessage(error, '设置加载失败，请重试')
   }
 }
 
+async function loadWorlds() {
+  worldsError.value = null
+  try {
+    worlds.value = await api.fetchWorlds()
+  } catch (error) {
+    worldsError.value = loadErrorMessage(error, '世界列表加载失败，请重试')
+  }
+}
+
+async function loadCharacters() {
+  charactersError.value = null
+  try {
+    characters.value = await api.fetchCharacters()
+  } catch (error) {
+    charactersError.value = loadErrorMessage(error, '角色列表加载失败，请重试')
+  }
+}
+
+async function loadInitialData() {
+  await Promise.allSettled([loadSettings(), loadWorlds(), loadCharacters()])
+}
+
 async function refreshAll() {
-  const [wList, cList] = await Promise.all([api.fetchWorlds(), api.fetchCharacters()])
-  worlds.value = wList
-  characters.value = cList
+  await Promise.allSettled([loadWorlds(), loadCharacters()])
 }
 
 // ================= Navigation Handlers =================
@@ -99,12 +132,19 @@ async function refreshAll() {
 // Select Open World
 async function handleSelectWorld(world: World) {
   activeWorld.value = world
+  failedWorldSelection.value = world
+  worldSelectionError.value = null
   try {
     worldMessages.value = await api.fetchWorldMessages(world.id)
+    failedWorldSelection.value = null
     currentView.value = 'world_adventure'
-  } catch (e) {
-    console.error('Failed to load world:', e)
+  } catch (error) {
+    worldSelectionError.value = loadErrorMessage(error, '世界消息加载失败，请重试')
   }
+}
+
+async function retryWorldSelection() {
+  if (failedWorldSelection.value) await handleSelectWorld(failedWorldSelection.value)
 }
 
 // Select Single Character
@@ -470,6 +510,14 @@ async function handleSaveSettings(newSettings: Settings) {
       :worlds="worlds"
       :characters="characters"
       :settings="settings"
+      :settings-error="settingsError"
+      :worlds-error="worldsError"
+      :characters-error="charactersError"
+      :world-selection-error="worldSelectionError"
+      @retry-settings="loadSettings"
+      @retry-worlds="loadWorlds"
+      @retry-characters="loadCharacters"
+      @retry-world-selection="retryWorldSelection"
       @select-world="handleSelectWorld"
       @select-character="handleSelectCharacter"
       @upload-card="handleUploadCard"

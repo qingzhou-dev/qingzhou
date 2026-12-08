@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
 import type { Character } from '../types'
-import { CloseOutlined, SaveOutlined, BulbOutlined, CheckCircleOutlined, ApiOutlined, MessageOutlined, AlertOutlined } from '@ant-design/icons-vue'
+import { PhX, PhFloppyDisk, PhLightbulb, PhCheckCircle, PhCpu, PhChatCircle, PhWarningCircle } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   character: Character | null
@@ -161,10 +161,10 @@ function removeAlternateGreeting(index: number) {
         v-if="modalToast"
         class="fixed top-6 left-1/2 -translate-x-1/2 z-[80] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50 pointer-events-auto"
       >
-        <AlertOutlined class="text-[NaNpx] text-rose-400 flex-shrink-0" />
+        <PhWarningCircle class="text-[16px] text-rose-400 flex-shrink-0" />
         <span>{{ modalToast }}</span>
         <button @click="modalToast = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
-          <CloseOutlined class="text-[NaNpx]" />
+          <PhX class="text-[14px]" />
         </button>
       </div>
     </transition>
@@ -174,7 +174,7 @@ function removeAlternateGreeting(index: number) {
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-[#151928]">
         <div class="flex items-center space-x-3">
           <div class="p-2 rounded-xl bg-rose-950/70 border border-rose-800/50 text-rose-300">
-            <CheckCircleOutlined class="text-[NaNpx]" />
+            <PhCheckCircle class="text-[20px]" />
           </div>
           <div>
             <h2 class="text-base font-bold text-white">
@@ -190,7 +190,7 @@ function removeAlternateGreeting(index: number) {
           @click="emit('close')"
           class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800/80 transition-colors"
         >
-          <CloseOutlined class="text-[NaNpx]" />
+          <PhX class="text-[20px]" />
         </button>
       </div>
 
@@ -239,7 +239,7 @@ function removeAlternateGreeting(index: number) {
               <div class="w-9 h-9 rounded-xl overflow-hidden border border-gray-700 bg-gray-800 flex-shrink-0">
                 <img v-if="form.avatar" :src="form.avatar" class="w-full h-full object-cover" />
                 <div v-else class="w-full h-full flex items-center justify-center text-gray-500">
-                  <ApiOutlined class="text-[NaNpx]" />
+                  <PhCpu class="text-[16px]" />
                 </div>
               </div>
             </div>
@@ -317,7 +317,7 @@ function removeAlternateGreeting(index: number) {
         <!-- First Message -->
         <div>
           <label class="block text-xs font-semibold text-rose-300 mb-1.5 flex items-center gap-1.5">
-            <MessageOutlined class="text-[NaNpx] text-rose-400" />
+            <PhChatCircle class="text-[14px] text-rose-400" />
             第一声问候 / 开场白 (First Message)
           </label>
           <textarea
@@ -332,7 +332,7 @@ function removeAlternateGreeting(index: number) {
         <!-- Current Look -->
         <div>
           <label class="block text-xs font-semibold text-rose-200 mb-1.5 flex items-center gap-1.5">
-            <BulbOutlined class="text-[NaNpx] text-rose-300" />
+            <PhLightbulb class="text-[14px] text-rose-300" />
             当前外貌与着装 (Current Look)
           </label>
           <textarea
@@ -349,7 +349,7 @@ function removeAlternateGreeting(index: number) {
         <!-- System Prompt -->
         <div>
           <label class="block text-xs font-semibold text-teal-300 mb-1.5 flex items-center gap-1.5">
-            <BulbOutlined class="text-[NaNpx] text-teal-400" />
+            <PhLightbulb class="text-[14px] text-teal-400" />
             角色核心 System Prompt (人设注入提示词)
           </label>
           <textarea
@@ -363,7 +363,7 @@ function removeAlternateGreeting(index: number) {
         <!-- Dialogue Style Example -->
         <div>
           <label class="block text-xs font-semibold text-indigo-300 mb-1.5 flex items-center gap-1.5">
-            <MessageOutlined class="text-[NaNpx] text-indigo-400" />
+            <PhChatCircle class="text-[14px] text-indigo-400" />
             对话风格范例 (Dialogue Example)
           </label>
           <textarea
@@ -380,7 +380,7 @@ function removeAlternateGreeting(index: number) {
         <!-- Post History Instructions -->
         <div>
           <label class="block text-xs font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5">
-            <AlertOutlined class="text-[NaNpx] text-amber-400" />
+            <PhWarningCircle class="text-[14px] text-amber-400" />
             历史后指令 (Post-History Instructions)
           </label>
           <textarea
@@ -398,7 +398,7 @@ function removeAlternateGreeting(index: number) {
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-semibold text-teal-300 flex items-center gap-1.5">
-              <ApiOutlined class="text-[NaNpx] text-teal-400" />
+              <PhCpu class="text-[14px] text-teal-400" />
               备用开场白 ({{ form.alternateGreetings.length }})
             </label>
             <button
@@ -425,7 +425,7 @@ function removeAlternateGreeting(index: number) {
                 class="mt-1 p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors shrink-0"
                 title="删除这条开场白"
               >
-                <CloseOutlined class="text-[NaNpx]" />
+                <PhX class="text-[14px]" />
               </button>
             </div>
           </div>
@@ -437,7 +437,7 @@ function removeAlternateGreeting(index: number) {
         <!-- Creator Notes -->
         <div>
           <label class="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5">
-            <CheckCircleOutlined class="text-[NaNpx] text-gray-400" />
+            <PhCheckCircle class="text-[14px] text-gray-400" />
             作者备注 (Creator Notes)
           </label>
           <textarea
@@ -467,7 +467,7 @@ function removeAlternateGreeting(index: number) {
             @click="handleSave"
             class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-900/30 transition-all"
           >
-            <SaveOutlined class="text-[NaNpx]" />
+            <PhFloppyDisk class="text-[16px]" />
             <span>保存角色设定</span>
           </button>
         </div>

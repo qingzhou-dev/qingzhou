@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { World, Character, Settings } from '../types'
-import { BulbOutlined, UploadOutlined, SettingOutlined, CompassOutlined, EnvironmentOutlined, TeamOutlined, InboxOutlined, ClockCircleOutlined, RightOutlined, ReloadOutlined, DeleteOutlined, TagOutlined, CheckCircleOutlined, ApiOutlined, EditOutlined, PlusOutlined, DownloadOutlined } from '@ant-design/icons-vue'
+import { PhLightbulb, PhUploadSimple, PhGear, PhCompass, PhMapPin, PhUsersThree, PhBackpack, PhClock, PhArrowRight, PhArrowsClockwise, PhTrash, PhTag, PhCheckCircle, PhCpu, PhPencilSimple, PhPlus, PhDownloadSimple } from '@phosphor-icons/vue'
 import * as api from '../api'
 
 const props = defineProps<{
@@ -93,7 +93,7 @@ function handleExportCharacter(char: Character, e: Event) {
       <div class="flex items-center justify-between w-full md:w-auto">
         <div class="flex items-center space-x-2.5">
           <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-teal-950/80 border border-teal-600/40 flex items-center justify-center shadow-lg shadow-teal-900/20">
-            <CompassOutlined class="text-[NaNpx] md:w-5 md:h-5 text-teal-300" />
+            <PhCompass class="text-[16px] md:w-5 md:h-5 text-teal-300" />
           </div>
           <div>
             <h1 class="font-bold text-sm md:text-base text-gray-100">
@@ -110,21 +110,21 @@ function handleExportCharacter(char: Character, e: Event) {
             class="p-2 rounded-xl bg-teal-950/60 border border-teal-800/60 text-teal-200 text-xs"
             title="导入"
           >
-            <UploadOutlined class="text-[NaNpx]" />
+            <PhUploadSimple class="text-[14px]" />
           </button>
           <button
             @click="activeTab === 'worlds' ? emit('create-world') : emit('create-character')"
             class="p-2 rounded-xl bg-teal-600 text-white text-xs font-semibold"
             title="新建"
           >
-            <PlusOutlined class="text-[NaNpx]" />
+            <PhPlus class="text-[14px]" />
           </button>
           <button
             @click="emit('open-settings')"
             class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800"
             title="设置"
           >
-            <SettingOutlined class="text-[NaNpx]" />
+            <PhGear class="text-[14px]" />
           </button>
         </div>
       </div>
@@ -136,7 +136,7 @@ function handleExportCharacter(char: Character, e: Event) {
           :class="activeTab === 'worlds' ? 'bg-teal-500/12 text-teal-200 border border-teal-500/25 font-semibold' : 'text-gray-400 hover:text-gray-200 border border-transparent'"
           class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
-          <CompassOutlined class="text-[NaNpx]" />
+          <PhCompass class="text-[14px]" />
           <span>开放大世界 ({{ worlds.length }})</span>
         </button>
 
@@ -145,7 +145,7 @@ function handleExportCharacter(char: Character, e: Event) {
           :class="activeTab === 'characters' ? 'bg-rose-500/12 border border-rose-500/30 text-rose-200 font-semibold' : 'text-gray-400 hover:text-gray-200 border border-transparent'"
           class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
-          <CheckCircleOutlined class="text-[NaNpx]" />
+          <PhCheckCircle class="text-[14px]" />
           <span>独立角色卡 ({{ characters.length }})</span>
         </button>
       </div>
@@ -158,7 +158,7 @@ function handleExportCharacter(char: Character, e: Event) {
           @click="emit('create-world')"
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all"
         >
-          <PlusOutlined class="text-[NaNpx]" />
+          <PhPlus class="text-[14px]" />
           <span>新建大世界</span>
         </button>
 
@@ -167,7 +167,7 @@ function handleExportCharacter(char: Character, e: Event) {
           @click="emit('create-character')"
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md transition-all"
         >
-          <PlusOutlined class="text-[NaNpx]" />
+          <PhPlus class="text-[14px]" />
           <span>新建角色</span>
         </button>
 
@@ -177,7 +177,7 @@ function handleExportCharacter(char: Character, e: Event) {
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-medium transition-all shadow-sm"
           title="导入青舟大世界规范包 (.world.json) 或 SillyTavern 角色卡 (PNG / JSON)"
         >
-          <UploadOutlined class="text-[NaNpx]" />
+          <PhUploadSimple class="text-[14px]" />
           <span>导入世界/卡片</span>
         </button>
 
@@ -195,7 +195,7 @@ function handleExportCharacter(char: Character, e: Event) {
           class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
           title="系统与模型配置"
         >
-          <SettingOutlined class="text-[NaNpx]" />
+          <PhGear class="text-[16px]" />
         </button>
       </div>
     </header>
@@ -211,7 +211,7 @@ function handleExportCharacter(char: Character, e: Event) {
       <div class="relative rounded-3xl overflow-hidden border border-slate-700/40 bg-[radial-gradient(ellipse_at_top_right,rgba(45,212,191,0.12),transparent_55%),#0e1a22] p-8">
         <div class="relative z-10 max-w-3xl space-y-3">
           <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-teal-900/50 border border-teal-600/40 text-[11px] text-teal-200 font-medium shadow-sm">
-            <BulbOutlined class="text-[NaNpx] text-teal-300" />
+            <PhLightbulb class="text-[14px] text-teal-300" />
             <span>{{ activeTab === 'worlds' ? '开放大世界跑团探索模式' : '独立角色专属剧情与深度对话' }}</span>
           </div>
 
@@ -248,7 +248,7 @@ function handleExportCharacter(char: Character, e: Event) {
         <!-- Tag pills -->
         <div class="flex items-center space-x-2 overflow-x-auto pb-1 text-xs">
           <span class="text-gray-500 flex items-center gap-1 pl-1">
-            <TagOutlined class="text-[NaNpx]" /> 题材:
+            <PhTag class="text-[14px]" /> 题材:
           </span>
           <button
             v-for="tag in allTags"
@@ -275,7 +275,7 @@ function handleExportCharacter(char: Character, e: Event) {
         :class="isDragging ? 'border-teal-500 bg-teal-950/40' : 'border-gray-800/80 hover:border-teal-500/40 bg-[#0f1a22]/60'"
         class="border-2 border-dashed rounded-2xl py-3 px-6 text-center cursor-pointer transition-all flex items-center justify-center space-x-3 group"
       >
-        <UploadOutlined class="text-[NaNpx] text-teal-400 group-hover:scale-110 transition-transform" />
+        <PhUploadSimple class="text-[20px] text-teal-400 group-hover:scale-110 transition-transform" />
         <span class="text-xs text-gray-300 font-medium">
           点击或拖拽上传 <span class="text-teal-300 font-bold">青舟大世界规范包 (.world.json)</span> 或 <span class="text-rose-300 font-bold">SillyTavern 角色卡 (PNG / JSON)</span>，即插即玩
         </span>
@@ -303,7 +303,7 @@ function handleExportCharacter(char: Character, e: Event) {
                 class="px-2 py-0.5 rounded-lg bg-indigo-950/80 backdrop-blur-md border border-indigo-500/40 text-[10px] text-indigo-300 font-medium flex items-center gap-1 shadow-sm"
                 title="该故事独立绑定的执行模型"
               >
-                <ApiOutlined class="text-[NaNpx] text-indigo-400" />
+                <PhCpu class="text-[12px] text-indigo-400" />
                 {{ world.model }}
               </span>
               <span
@@ -320,18 +320,18 @@ function handleExportCharacter(char: Character, e: Event) {
                 v-if="world.message_count && world.message_count > 1"
                 class="px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
               >
-                <ClockCircleOutlined class="text-[NaNpx]" /> 已历经 {{ world.message_count }} 轮
+                <PhClock class="text-[12px]" /> 已历经 {{ world.message_count }} 轮
               </span>
               <span
                 v-else
                 class="px-2.5 py-0.5 rounded-full bg-teal-950/90 border border-teal-500/40 text-teal-200 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
               >
-                <BulbOutlined class="text-[NaNpx]" /> 全新大世界
+                <PhLightbulb class="text-[12px]" /> 全新大世界
               </span>
             </div>
 
             <div class="absolute bottom-3 left-4 flex items-center space-x-2 text-white text-xs drop-shadow font-semibold">
-              <EnvironmentOutlined class="text-[NaNpx] text-rose-400" />
+              <PhMapPin class="text-[16px] text-rose-400" />
               <span>当前驻足: {{ world.current_location }}</span>
             </div>
           </div>
@@ -348,7 +348,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
               <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
                 <div class="p-2.5 rounded-xl bg-gray-900/80 border border-gray-800 flex items-center space-x-2">
-                  <EnvironmentOutlined class="text-[NaNpx] text-teal-400 flex-shrink-0" />
+                  <PhMapPin class="text-[16px] text-teal-400 flex-shrink-0" />
                   <div class="min-w-0">
                     <span class="text-[10px] text-gray-500 block">开放探索区域</span>
                     <span class="text-xs font-semibold text-gray-200 truncate block">
@@ -358,7 +358,7 @@ function handleExportCharacter(char: Character, e: Event) {
                 </div>
 
                 <div class="p-2.5 rounded-xl bg-gray-900/80 border border-gray-800 flex items-center space-x-2">
-                  <InboxOutlined class="text-[NaNpx] text-indigo-400 flex-shrink-0" />
+                  <PhBackpack class="text-[16px] text-indigo-400 flex-shrink-0" />
                   <div class="min-w-0">
                     <span class="text-[10px] text-gray-500 block">初始行囊装备</span>
                     <span class="text-xs font-semibold text-gray-200 truncate block">
@@ -372,7 +372,7 @@ function handleExportCharacter(char: Character, e: Event) {
               <div class="p-3 rounded-2xl bg-[#12212b]/90 border border-teal-950/60 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-bold text-gray-200 flex items-center gap-1.5">
-                    <TeamOutlined class="text-[NaNpx] text-teal-400" />
+                    <PhUsersThree class="text-[14px] text-teal-400" />
                     已绑定入驻角色 ({{ (world.characters || []).length || (world.npcs || []).length }})
                   </span>
                   <button
@@ -402,9 +402,9 @@ function handleExportCharacter(char: Character, e: Event) {
 
             <div class="pt-4 border-t border-gray-800/80 flex items-center justify-between">
               <div class="flex items-center space-x-2 text-xs font-bold text-teal-200 bg-teal-500/10 border border-teal-500/30 px-4 py-2 rounded-xl group-hover:bg-teal-500/20 transition-all">
-                <CompassOutlined class="text-[NaNpx]" />
+                <PhCompass class="text-[16px]" />
                 <span>{{ world.message_count && world.message_count > 1 ? '继续世界冒险' : '进入大世界游玩' }}</span>
-                <RightOutlined class="text-[NaNpx] group-hover:translate-x-1 transition-transform" />
+                <PhArrowRight class="text-[16px] group-hover:translate-x-1 transition-transform" />
               </div>
 
               <div class="flex items-center space-x-1">
@@ -413,7 +413,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-emerald-400 hover:bg-gray-800/80 transition-colors"
                   title="导出大世界规范包 (.world.json) 便于分享给好友"
                 >
-                  <DownloadOutlined class="text-[NaNpx]" />
+                  <PhDownloadSimple class="text-[14px]" />
                 </button>
 
                 <button
@@ -421,7 +421,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-teal-300 hover:bg-gray-800/80 transition-colors"
                   title="编辑世界背景故事、地点与NPC"
                 >
-                  <EditOutlined class="text-[NaNpx]" />
+                  <PhPencilSimple class="text-[14px]" />
                 </button>
 
                 <button
@@ -430,7 +430,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
                   title="重置本世界所有探索进度与事件"
                 >
-                  <ReloadOutlined class="text-[NaNpx]" />
+                  <PhArrowsClockwise class="text-[14px]" />
                 </button>
 
                 <button
@@ -439,7 +439,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors"
                   title="删除此世界"
                 >
-                  <DeleteOutlined class="text-[NaNpx]" />
+                  <PhTrash class="text-[14px]" />
                 </button>
               </div>
             </div>
@@ -479,13 +479,13 @@ function handleExportCharacter(char: Character, e: Event) {
                 v-if="char.message_count && char.message_count > 1"
                 class="px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
               >
-                <ClockCircleOutlined class="text-[NaNpx]" /> 已对话 {{ char.message_count }} 轮
+                <PhClock class="text-[12px]" /> 已对话 {{ char.message_count }} 轮
               </span>
               <span
                 v-else
                 class="px-2.5 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-200 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
               >
-                <ApiOutlined class="text-[NaNpx]" /> 专属角色
+                <PhCpu class="text-[12px]" /> 专属角色
               </span>
             </div>
 
@@ -521,7 +521,7 @@ function handleExportCharacter(char: Character, e: Event) {
             <div class="pt-3 border-t border-gray-800/80 flex items-center justify-between">
               <div class="flex items-center space-x-1.5 text-xs font-semibold text-rose-400 group-hover:text-rose-300 transition-colors">
                 <span>{{ char.message_count && char.message_count > 1 ? '继续对话' : '开启专属剧情' }}</span>
-                <RightOutlined class="text-[NaNpx] group-hover:translate-x-1 transition-transform" />
+                <PhArrowRight class="text-[14px] group-hover:translate-x-1 transition-transform" />
               </div>
 
               <div class="flex items-center space-x-1">
@@ -530,7 +530,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-emerald-400 hover:bg-gray-800/80 transition-colors"
                   title="导出为标准酒馆角色卡 (.character.json)"
                 >
-                  <DownloadOutlined class="text-[NaNpx]" />
+                  <PhDownloadSimple class="text-[14px]" />
                 </button>
 
                 <button
@@ -538,7 +538,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-rose-300 hover:bg-gray-800/80 transition-colors"
                   title="编辑角色人设、背景与问候语"
                 >
-                  <EditOutlined class="text-[NaNpx]" />
+                  <PhPencilSimple class="text-[14px]" />
                 </button>
 
                 <button
@@ -547,7 +547,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
                   title="重置该角色的记忆与对话"
                 >
-                  <ReloadOutlined class="text-[NaNpx]" />
+                  <PhArrowsClockwise class="text-[14px]" />
                 </button>
 
                 <button
@@ -556,7 +556,7 @@ function handleExportCharacter(char: Character, e: Event) {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors"
                   title="删除此角色卡"
                 >
-                  <DeleteOutlined class="text-[NaNpx]" />
+                  <PhTrash class="text-[14px]" />
                 </button>
               </div>
             </div>

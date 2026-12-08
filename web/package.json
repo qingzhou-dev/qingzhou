@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@ant-design/icons-vue": "^7.0.1",
+    "@phosphor-icons/vue": "^2.2.1",
     "vue": "^3.4.21"
   },
   "devDependencies": {

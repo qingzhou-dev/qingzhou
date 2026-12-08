@@ -4,7 +4,7 @@ import type { Character, Chat, Message, Settings } from '../types'
 import * as api from '../api'
 import ChatBubble from './ChatBubble.vue'
 import { confirmAction } from '../confirm'
-import { LeftOutlined, SettingOutlined, ReloadOutlined, SendOutlined, PoweroffOutlined, PlayCircleOutlined, BulbOutlined, ApiOutlined, EditOutlined, HeartOutlined, EyeOutlined, LockOutlined, SafetyOutlined, DashboardOutlined, DownloadOutlined } from '@ant-design/icons-vue'
+import { PhArrowLeft, PhGear, PhArrowsClockwise, PhPaperPlane, PhPower, PhPlay, PhLightbulb, PhCpu, PhPencilSimple, PhHeart, PhEye, PhLock, PhShield, PhHeartbeat, PhDownloadSimple } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   character: Character
@@ -329,7 +329,7 @@ function handleExportCharacter() {
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
           title="返回剧本大厅"
         >
-          <LeftOutlined class="text-[NaNpx] text-rose-400 group-hover:-translate-x-0.5 transition-transform" />
+          <PhArrowLeft class="text-[16px] text-rose-400 group-hover:-translate-x-0.5 transition-transform" />
           <span>剧本大厅</span>
         </button>
 
@@ -343,7 +343,7 @@ function handleExportCharacter() {
             class="w-8 h-8 rounded-xl object-cover ring-1 ring-rose-500/50 shadow-md"
           />
           <div v-else class="w-8 h-8 rounded-xl bg-rose-900/60 flex items-center justify-center text-xs">
-            <ApiOutlined class="text-[NaNpx] text-rose-300" />
+            <PhCpu class="text-[16px] text-rose-300" />
           </div>
 
           <div class="flex flex-col">
@@ -371,26 +371,26 @@ function handleExportCharacter() {
 
         <!-- Affection -->
         <div class="flex items-center space-x-1 text-rose-300 font-medium" :title="`好感度: ${character.metrics.affection}/100 (${getAffectionLabel(character.metrics.affection)})`">
-          <HeartOutlined class="text-[NaNpx] text-rose-400 fill-rose-500/20" />
+          <PhHeart class="text-[14px] text-rose-400 fill-rose-500/20" />
           <span>好感 {{ character.metrics.affection }}</span>
           <span class="text-[9px] text-rose-400/80">({{ getAffectionLabel(character.metrics.affection) }})</span>
         </div>
 
         <!-- Fear -->
         <div class="flex items-center space-x-1 text-teal-300 font-medium" :title="`恐惧度: ${character.metrics.fear}/100`">
-          <EyeOutlined class="text-[NaNpx] text-teal-400" />
+          <PhEye class="text-[14px] text-teal-400" />
           <span>恐惧 {{ character.metrics.fear }}</span>
         </div>
 
         <!-- Obedience -->
         <div class="flex items-center space-x-1 text-amber-300 font-medium" :title="`服从度: ${character.metrics.obedience}/100`">
-          <LockOutlined class="text-[NaNpx] text-amber-400" />
+          <PhLock class="text-[14px] text-amber-400" />
           <span>服从 {{ character.metrics.obedience }}</span>
         </div>
 
         <!-- Trust -->
         <div class="flex items-center space-x-1 text-teal-300 font-medium" :title="`信任度: ${character.metrics.trust}/100`">
-          <SafetyOutlined class="text-[NaNpx] text-teal-400" />
+          <PhShield class="text-[14px] text-teal-400" />
           <span>信任 {{ character.metrics.trust }}</span>
         </div>
       </div>
@@ -410,7 +410,7 @@ function handleExportCharacter() {
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-800/60 text-emerald-200 text-xs font-semibold transition-all shadow-sm"
           title="导出为标准酒馆卡 (.character.json)"
         >
-          <DownloadOutlined class="text-[NaNpx]" />
+          <PhDownloadSimple class="text-[14px]" />
           <span class="hidden sm:inline">导出角色</span>
         </button>
 
@@ -420,7 +420,7 @@ function handleExportCharacter() {
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-rose-200 text-xs font-semibold transition-all shadow-sm"
           title="编辑角色人设、背景与问候语"
         >
-          <EditOutlined class="text-[NaNpx]" />
+          <PhPencilSimple class="text-[14px]" />
           <span class="hidden sm:inline">编辑角色设定</span>
         </button>
 
@@ -429,7 +429,7 @@ function handleExportCharacter() {
           class="p-2 rounded-xl text-gray-400 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
           title="重置当前角色对话"
         >
-          <ReloadOutlined class="text-[NaNpx]" />
+          <PhArrowsClockwise class="text-[16px]" />
         </button>
 
         <button
@@ -437,7 +437,7 @@ function handleExportCharacter() {
           class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
           title="配置 API Key"
         >
-          <SettingOutlined class="text-[NaNpx]" />
+          <PhGear class="text-[16px]" />
         </button>
       </div>
     </header>
@@ -463,7 +463,7 @@ function handleExportCharacter() {
       <!-- Opening Scenario Banner -->
       <div v-if="character.scenario" class="max-w-3xl mx-auto my-3 p-4 rounded-2xl bg-[#141824]/80 border border-rose-900/30 shadow-lg text-xs space-y-1.5">
         <div class="flex items-center space-x-2 text-rose-300 font-bold">
-          <BulbOutlined class="text-[NaNpx]" />
+          <PhLightbulb class="text-[16px]" />
           <span>【当前情境设定】: {{ character.scenario_title || character.name }}</span>
         </div>
         <p class="text-gray-300 leading-relaxed">
@@ -516,7 +516,7 @@ function handleExportCharacter() {
             class="px-3 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/30 transition-all"
             title="终止当前生成"
           >
-            <PoweroffOutlined class="text-[NaNpx] fill-white" />
+            <PhPower class="text-[16px]" />
             <span class="hidden sm:inline">终止</span>
           </button>
 
@@ -527,7 +527,7 @@ function handleExportCharacter() {
             class="px-4 py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-teal-900/30 transition-all"
             title="发送对话"
           >
-            <SendOutlined class="text-[NaNpx]" />
+            <PhPaperPlane class="text-[16px]" />
             <span class="hidden sm:inline">发送</span>
           </button>
 
@@ -537,7 +537,7 @@ function handleExportCharacter() {
             class="px-3 py-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-rose-300 font-medium text-xs flex items-center gap-1.5 border border-gray-700/60 shadow transition-all"
             title="让角色继续叙述"
           >
-            <PlayCircleOutlined class="text-[NaNpx] fill-current" />
+            <PhPlay class="text-[14px]" />
             <span class="hidden sm:inline">继续</span>
           </button>
         </div>

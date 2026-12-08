@@ -2,7 +2,7 @@
 import { ref, onMounted, watch } from 'vue'
 import type { Settings } from '../types'
 import * as api from '../api'
-import { CloseOutlined, SlidersOutlined, KeyOutlined, GlobalOutlined, UserOutlined, ApiOutlined, CheckOutlined, BulbOutlined, ReloadOutlined, AlertOutlined, LockOutlined } from '@ant-design/icons-vue'
+import { PhX, PhSlidersHorizontal, PhKey, PhGlobe, PhUser, PhCpu, PhCheck, PhLightbulb, PhArrowsClockwise, PhWarningCircle, PhLock } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   settings: Settings | null
@@ -127,7 +127,7 @@ function handleSave() {
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
         <div class="flex items-center space-x-2.5">
           <div class="p-2 rounded-xl bg-indigo-950/60 border border-indigo-800/40 text-indigo-300">
-            <SlidersOutlined class="text-[NaNpx]" />
+            <PhSlidersHorizontal class="text-[16px]" />
           </div>
           <div>
             <h2 class="text-base font-bold text-gray-100">引擎设置 (Settings)</h2>
@@ -138,7 +138,7 @@ function handleSave() {
           @click="emit('close')"
           class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
         >
-          <CloseOutlined class="text-[NaNpx]" />
+          <PhX class="text-[20px]" />
         </button>
       </div>
 
@@ -156,8 +156,8 @@ function handleSave() {
               class="p-2.5 rounded-xl flex-shrink-0"
               :class="form.mock_mode ? 'bg-amber-900/60 text-amber-300' : 'bg-emerald-900/60 text-emerald-300'"
             >
-              <BulbOutlined v-if="form.mock_mode" class="text-[NaNpx]" />
-              <ApiOutlined v-else class="text-[NaNpx]" />
+              <PhLightbulb v-if="form.mock_mode" class="text-[20px]" />
+              <PhCpu v-else class="text-[20px]" />
             </div>
             <div>
               <div class="flex items-center gap-2">
@@ -196,7 +196,7 @@ function handleSave() {
         <!-- LLM Gateway Configuration -->
         <div class="space-y-4">
           <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-            <ApiOutlined class="text-[NaNpx] text-teal-400" /> 模型服务接口 (OpenAI 兼容协议)
+            <PhCpu class="text-[14px] text-teal-400" /> 模型服务接口 (OpenAI 兼容协议)
           </h3>
 
           <!-- Quick Presets -->
@@ -228,7 +228,7 @@ function handleSave() {
           <!-- Base URL -->
           <div>
             <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5">
-              <GlobalOutlined class="text-[NaNpx] text-gray-400" /> API Base URL
+              <PhGlobe class="text-[14px] text-gray-400" /> API Base URL
             </label>
             <input
               v-model="form.base_url"
@@ -241,7 +241,7 @@ function handleSave() {
           <!-- API Key -->
           <div>
             <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5">
-              <KeyOutlined class="text-[NaNpx] text-gray-400" /> API Key
+              <PhKey class="text-[14px] text-gray-400" /> API Key
             </label>
             <input
               v-model="form.api_key"
@@ -262,7 +262,7 @@ function handleSave() {
                 class="text-xs text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors disabled:opacity-50"
                 title="向当前 Base URL 请求 /v1/models 获取可用模型"
               >
-                <ReloadOutlined class="text-[NaNpx]" :class="{ 'animate-spin': fetchingModels }" />
+                <PhArrowsClockwise class="text-[12px]" :class="{ 'animate-spin': fetchingModels }" />
                 <span>{{ fetchingModels ? '拉取中...' : '拉取平台模型' }}</span>
               </button>
             </div>
@@ -309,7 +309,7 @@ function handleSave() {
             </div>
 
             <p v-if="fetchError" class="text-xs text-rose-400 mt-1 flex items-center gap-1">
-              <AlertOutlined class="text-[NaNpx] flex-shrink-0" />
+              <PhWarningCircle class="text-[14px] flex-shrink-0" />
               <span>{{ fetchError }}</span>
             </p>
           </div>
@@ -318,7 +318,7 @@ function handleSave() {
         <!-- User Persona -->
         <div class="space-y-4 pt-4 border-t border-gray-800">
           <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-            <UserOutlined class="text-[NaNpx] text-indigo-400" /> 玩家自设 (User Persona)
+            <PhUser class="text-[14px] text-indigo-400" /> 玩家自设 (User Persona)
           </h3>
 
           <div>
@@ -361,7 +361,7 @@ function handleSave() {
       <!-- Access password -->
       <div class="px-6 py-4 border-t border-gray-800 bg-[#11131c]">
         <div class="flex items-center gap-1.5 mb-3">
-          <LockOutlined class="text-[NaNpx] text-amber-400" />
+          <PhLock class="text-[14px] text-amber-400" />
           <label class="text-xs font-semibold text-gray-300">平台访问密码</label>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -402,7 +402,7 @@ function handleSave() {
           @click="handleSave"
           class="px-5 py-2 rounded-xl text-xs bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 text-white font-semibold flex items-center gap-1.5 shadow-lg shadow-teal-900/30 transition-all"
         >
-          <CheckOutlined class="text-[NaNpx]" /> 保存配置
+          <PhCheck class="text-[14px]" /> 保存配置
         </button>
       </div>
     </div>

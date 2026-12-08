@@ -6,7 +6,7 @@ import { formatNarrative, getUserActionForDM } from '../utils/novelFormat'
 import { getAffectionInfo, getFearInfo, getObedienceInfo, getTrustInfo } from '../utils/worldMetrics'
 import { getItemTypeLabel, getItemTypeBadgeClass } from '../utils/itemLabels'
 import { useWorldTools } from '../composables/useWorldTools'
-import { LeftOutlined, ReloadOutlined, SettingOutlined, CompassOutlined, EnvironmentOutlined, MenuUnfoldOutlined, MenuFoldOutlined, TeamOutlined, InboxOutlined, HeartOutlined, DollarOutlined, SendOutlined, PoweroffOutlined, BulbOutlined, ProfileOutlined, MessageOutlined, QuestionCircleOutlined, ApiOutlined, ReadOutlined, EditOutlined, ShoppingCartOutlined, ShopOutlined, BankOutlined, SafetyOutlined, ThunderboltOutlined, ExperimentOutlined, DeleteOutlined, CloseOutlined, CheckOutlined, AlertOutlined, SwapOutlined, EyeOutlined, DashboardOutlined, FireOutlined, SmileOutlined, LockOutlined, CheckCircleOutlined, DownloadOutlined, EllipsisOutlined, VideoCameraOutlined, DownOutlined } from '@ant-design/icons-vue'
+import { PhArrowLeft, PhArrowsClockwise, PhGear, PhCompass, PhMapPin, PhArrowsOutSimple, PhArrowsInSimple, PhUsersThree, PhBackpack, PhHeart, PhCoins, PhPaperPlane, PhPower, PhLightbulb, PhScroll, PhChatCircle, PhQuestion, PhCpu, PhBookOpen, PhPencilSimple, PhShoppingCart, PhStorefront, PhBank, PhPackage, PhShield, PhSword, PhFlask, PhTrash, PhX, PhCheck, PhWarningCircle, PhArrowsLeftRight, PhEye, PhHeartbeat, PhFlame, PhSmiley, PhLock, PhCheckCircle, PhHand, PhDownloadSimple, PhDotsThree, PhFilmSlate, PhCaretDown } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   world: World
@@ -540,7 +540,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group shrink-0"
           title="离开大世界返回剧本大厅"
         >
-          <LeftOutlined class="text-[NaNpx] text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
+          <PhArrowLeft class="text-[16px] text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
           <span class="hidden sm:inline">大厅</span>
         </button>
 
@@ -556,7 +556,7 @@ function handleExportWorld() {
           class="px-2.5 py-1 rounded-xl bg-rose-950/70 hover:bg-rose-900/90 border border-rose-800/50 text-xs text-rose-200 font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all truncate"
           title="点击查看当前驻足区域详情、探索移动与在场角色"
         >
-          <EnvironmentOutlined class="text-[NaNpx] text-rose-400 shrink-0" />
+          <PhMapPin class="text-[14px] text-rose-400 shrink-0" />
           <span class="truncate max-w-[90px] xs:max-w-[120px] md:max-w-xs">{{ world.current_location }}</span>
           <span class="text-[9px] px-1 py-0.2 rounded bg-rose-900/80 text-rose-300 font-mono lg:hidden shrink-0">状态</span>
         </button>
@@ -570,7 +570,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all shadow-sm"
           title="打开行囊背包（消耗品、武器与物品管理）"
         >
-          <InboxOutlined class="text-[NaNpx] text-teal-400" />
+          <PhBackpack class="text-[14px] text-teal-400" />
           <span class="hidden md:inline">行囊</span>
           <span class="px-1.5 py-0.2 rounded-full bg-teal-800/80 text-[10px] text-white font-mono">
             {{ structuredInventory.length }}
@@ -583,7 +583,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 border border-amber-800/60 text-amber-200 text-xs font-semibold transition-all shadow-sm"
           title="访问当前区域货铺与商人货架"
         >
-          <ShoppingCartOutlined class="text-[NaNpx] text-amber-400" />
+          <PhShoppingCart class="text-[14px] text-amber-400" />
           <span class="hidden md:inline">货铺</span>
           <span v-if="currentLocationShopItems.length > 0" class="px-1.5 py-0.2 rounded-full bg-amber-700/80 text-[10px] text-white font-mono">
             {{ currentLocationShopItems.length }}
@@ -596,7 +596,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-blue-950/60 hover:bg-blue-900/80 border border-blue-800/60 text-blue-200 text-xs font-semibold transition-all shadow-sm"
           title="访问钱庄保险库（资金避险安全储蓄）"
         >
-          <BankOutlined class="text-[NaNpx] text-blue-400" />
+          <PhBank class="text-[14px] text-blue-400" />
           <span class="hidden md:inline">钱庄</span>
           <span class="text-[10px] text-blue-300 font-mono font-bold">
             {{ world.player?.bank_gold || 0 }}G
@@ -613,7 +613,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-amber-950/70 border border-amber-600/50 text-xs text-amber-300 hover:bg-amber-900 transition-colors"
           title="当前处于离线演播模式，点击打开设置开启真实大模型"
         >
-          <BulbOutlined class="text-[NaNpx] text-amber-400 animate-pulse" />
+          <PhLightbulb class="text-[14px] text-amber-400 animate-pulse" />
           <span class="font-semibold">离线演播中</span>
         </button>
 
@@ -623,7 +623,7 @@ function handleExportWorld() {
             class="w-1.5 h-1.5 rounded-full"
             :class="isGenerating ? 'bg-amber-400 animate-ping' : (settings?.mock_mode ? 'bg-amber-400' : 'bg-emerald-400')"
           ></span>
-          <ApiOutlined class="text-[NaNpx] text-teal-400 flex-shrink-0" />
+          <PhCpu class="text-[14px] text-teal-400 flex-shrink-0" />
           <span class="text-[11px] text-gray-400">模型:</span>
           <select
             :value="props.world.model || ''"
@@ -647,7 +647,7 @@ function handleExportWorld() {
             class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-all shadow-sm"
             title="世界操作"
           >
-            <EllipsisOutlined class="text-[NaNpx]" />
+            <PhDotsThree class="text-[14px]" />
             <span>世界</span>
           </button>
           <div
@@ -658,26 +658,26 @@ function handleExportWorld() {
               @click="showWorldMenu = false; handleExportWorld()"
               class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-emerald-200 hover:bg-emerald-950/50 transition-colors"
             >
-              <DownloadOutlined class="text-[NaNpx]" /> 导出世界包
+              <PhDownloadSimple class="text-[14px]" /> 导出世界包
             </button>
             <button
               @click="showWorldMenu = false; emit('edit-world', world)"
               class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-teal-200 hover:bg-teal-950/50 transition-colors"
             >
-              <ReadOutlined class="text-[NaNpx]" /> 编辑世界设定
+              <PhBookOpen class="text-[14px]" /> 编辑世界设定
             </button>
             <button
               @click="showWorldMenu = false; emit('reset-world')"
               class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-amber-200 hover:bg-amber-950/50 transition-colors"
             >
-              <ReloadOutlined class="text-[NaNpx]" /> 重置探索进度
+              <PhArrowsClockwise class="text-[14px]" /> 重置探索进度
             </button>
             <div class="h-px bg-gray-800"></div>
             <button
               @click="showWorldMenu = false; emit('open-settings')"
               class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
             >
-              <SettingOutlined class="text-[NaNpx]" /> 系统设置
+              <PhGear class="text-[14px]" /> 系统设置
             </button>
           </div>
         </div>
@@ -690,7 +690,7 @@ function handleExportWorld() {
           class="p-2 rounded-xl text-gray-300 hover:text-white bg-gray-900/90 border border-gray-800 hover:border-gray-700 transition-colors shadow-sm"
           title="更多操作菜单"
         >
-          <EllipsisOutlined class="text-[NaNpx] text-teal-400" />
+          <PhDotsThree class="text-[16px] text-teal-400" />
         </button>
       </div>
     </header>
@@ -708,7 +708,7 @@ function handleExportWorld() {
           class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-gray-500 hover:text-teal-300 hover:bg-gray-800/60 text-[11px] transition-colors"
           title="收起面板，沉浸阅读"
         >
-          <MenuFoldOutlined class="text-[NaNpx]" />
+          <PhArrowsInSimple class="text-[14px]" />
           <span>收起面板</span>
         </button>
 
@@ -716,7 +716,7 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <EnvironmentOutlined class="text-[NaNpx] text-rose-400" /> 当前驻足地点
+              <PhMapPin class="text-[16px] text-rose-400" /> 当前驻足地点
             </span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">区域</span>
           </div>
@@ -732,7 +732,7 @@ function handleExportWorld() {
           <!-- Scene History & Memory Notes -->
           <div v-if="currentLocationInfo?.memory_notes && currentLocationInfo.memory_notes.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
             <span class="text-[10px] font-semibold text-amber-400/90 uppercase tracking-wider flex items-center gap-1">
-              <ReadOutlined class="text-[NaNpx] text-amber-400" /> 场景过往痕迹 (长期印记):
+              <PhBookOpen class="text-[12px] text-amber-400" /> 场景过往痕迹 (长期印记):
             </span>
             <div class="space-y-1">
               <div
@@ -749,7 +749,7 @@ function handleExportWorld() {
           <!-- Connected movement locations -->
           <div v-if="connectedLocations.length > 0" class="pt-2 border-t border-gray-800/80 space-y-2">
             <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-              <EnvironmentOutlined class="text-[NaNpx]" /> 可动身前往的区域:
+              <PhMapPin class="text-[12px]" /> 可动身前往的区域:
             </span>
             <div class="flex flex-col gap-1.5">
               <button
@@ -770,7 +770,7 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <TeamOutlined class="text-[NaNpx] text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+              <PhUsersThree class="text-[16px] text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
             </span>
             <button
               @click="emit('edit-world', world)"
@@ -823,7 +823,7 @@ function handleExportWorld() {
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[9px] text-gray-400">
                       <span class="flex items-center gap-1 text-emerald-400">
-                        <DashboardOutlined class="text-[NaNpx]" /> 体魄
+                        <PhHeartbeat class="text-[10px]" /> 体魄
                       </span>
                       <span class="font-mono text-gray-300">{{ c.metrics?.hp || 100 }}/{{ c.metrics?.max_hp || 100 }}</span>
                     </div>
@@ -837,7 +837,7 @@ function handleExportWorld() {
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[9px]">
                       <span class="flex items-center gap-1 text-rose-400">
-                        <HeartOutlined class="text-[NaNpx]" /> 好感
+                        <PhHeart class="text-[10px]" /> 好感
                       </span>
                       <span :class="getAffectionInfo(c.metrics?.affection).color" class="font-medium text-[8px]">
                         {{ getAffectionInfo(c.metrics?.affection).label }} ({{ c.metrics?.affection ?? 35 }})
@@ -856,7 +856,7 @@ function handleExportWorld() {
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-teal-400">
-                        <EyeOutlined class="text-[NaNpx]" /> 恐惧
+                        <PhEye class="text-[8px]" /> 恐惧
                       </span>
                       <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono">{{ c.metrics?.fear ?? 5 }}</span>
                     </div>
@@ -871,7 +871,7 @@ function handleExportWorld() {
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-amber-400">
-                        <LockOutlined class="text-[NaNpx]" /> 服从
+                        <PhLock class="text-[8px]" /> 服从
                       </span>
                       <span :class="getObedienceInfo(c.metrics?.obedience).color" class="font-mono">{{ c.metrics?.obedience ?? 15 }}</span>
                     </div>
@@ -886,7 +886,7 @@ function handleExportWorld() {
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-teal-400">
-                        <SafetyOutlined class="text-[NaNpx]" /> 信任
+                        <PhShield class="text-[8px]" /> 信任
                       </span>
                       <span :class="getTrustInfo(c.metrics?.trust).color" class="font-mono">{{ c.metrics?.trust ?? 30 }}</span>
                     </div>
@@ -908,7 +908,7 @@ function handleExportWorld() {
                   class="flex-1 py-1 px-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="查看TA的心境演变与量化详情"
                 >
-                  <DashboardOutlined class="text-[NaNpx] text-teal-400" />
+                  <PhHeartbeat class="text-[12px] text-teal-400" />
                   <span>档案</span>
                 </button>
                 <button
@@ -916,7 +916,7 @@ function handleExportWorld() {
                   class="flex-1 py-1 px-1 rounded-lg bg-teal-950/60 hover:bg-teal-900/80 border border-gray-800 hover:border-teal-600/50 text-[10px] text-teal-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="在当前大世界剧情中向TA搭话"
                 >
-                  <TeamOutlined class="text-[NaNpx] text-teal-400" />
+                  <PhUsersThree class="text-[12px] text-teal-400" />
                   <span>交谈</span>
                 </button>
                 <button
@@ -924,7 +924,7 @@ function handleExportWorld() {
                   class="flex-1 py-1 px-1 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="开启与该角色的专属深度对话"
                 >
-                  <MessageOutlined class="text-[NaNpx] text-rose-400" />
+                  <PhChatCircle class="text-[12px] text-rose-400" />
                   <span>私聊</span>
                 </button>
               </div>
@@ -965,7 +965,7 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <HeartOutlined class="text-[NaNpx] text-rose-500" /> 冒险者状态
+              <PhHeart class="text-[16px] text-rose-500" /> 冒险者状态
             </span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40">
               {{ world.player?.status || '正常' }}
@@ -991,7 +991,7 @@ function handleExportWorld() {
             <div class="grid grid-cols-2 gap-2 pt-1">
               <div class="p-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90 flex flex-col justify-between">
                 <div class="text-[10px] text-gray-400 flex items-center gap-1 font-medium">
-                  <DollarOutlined class="text-[NaNpx] text-amber-400" /> 随身现金
+                  <PhCoins class="text-[12px] text-amber-400" /> 随身现金
                 </div>
                 <div class="font-bold text-amber-300 font-mono text-sm mt-1">
                   {{ world.player?.gold || 0 }} <span class="text-[10px] font-normal text-amber-400/80">G</span>
@@ -1000,7 +1000,7 @@ function handleExportWorld() {
 
               <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-900/40 flex flex-col justify-between">
                 <div class="text-[10px] text-blue-300 flex items-center gap-1 font-medium">
-                  <BankOutlined class="text-[NaNpx] text-blue-400" /> 钱庄储蓄
+                  <PhBank class="text-[12px] text-blue-400" /> 钱庄储蓄
                 </div>
                 <div class="font-bold text-blue-300 font-mono text-sm mt-1">
                   {{ world.player?.bank_gold || 0 }} <span class="text-[10px] font-normal text-blue-400/80">G</span>
@@ -1016,7 +1016,7 @@ function handleExportWorld() {
               class="py-1.5 px-1.5 rounded-xl bg-teal-950/40 hover:bg-teal-900/60 border border-teal-800/40 text-teal-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
               title="打开背包整理道具"
             >
-              <InboxOutlined class="text-[NaNpx] text-teal-400" />
+              <PhBackpack class="text-[14px] text-teal-400" />
               <span>行囊({{ structuredInventory.length }})</span>
             </button>
 
@@ -1025,7 +1025,7 @@ function handleExportWorld() {
               class="py-1.5 px-1.5 rounded-xl bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/40 text-amber-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
               title="访问当地货铺与商人"
             >
-              <ShoppingCartOutlined class="text-[NaNpx] text-amber-400" />
+              <PhShoppingCart class="text-[14px] text-amber-400" />
               <span>货铺({{ currentLocationShopItems.length }})</span>
             </button>
 
@@ -1034,7 +1034,7 @@ function handleExportWorld() {
               class="py-1.5 px-1.5 rounded-xl bg-blue-950/40 hover:bg-blue-900/60 border border-blue-800/40 text-blue-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
               title="访问钱庄保险库存取资金"
             >
-              <BankOutlined class="text-[NaNpx] text-blue-400" />
+              <PhBank class="text-[14px] text-blue-400" />
               <span>钱庄存取</span>
             </button>
           </div>
@@ -1043,7 +1043,7 @@ function handleExportWorld() {
           <div class="pt-2 border-t border-gray-800/80 space-y-1.5">
             <div class="flex items-center justify-between text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
               <span class="flex items-center gap-1">
-                <InboxOutlined class="text-[NaNpx] text-teal-400" /> 随身行囊道具:
+                <PhPackage class="text-[12px] text-teal-400" /> 随身行囊道具:
               </span>
               <button
                 @click="activeToolModal = 'backpack'"
@@ -1060,10 +1060,10 @@ function handleExportWorld() {
                 class="p-1.5 rounded-lg bg-gray-900/90 border border-gray-800/90 flex items-center justify-between text-xs"
               >
                 <div class="flex items-center space-x-1.5 min-w-0">
-                  <ExperimentOutlined v-if="item.type === 'consumable'" class="text-[NaNpx] text-emerald-400 flex-shrink-0" />
-                  <ThunderboltOutlined v-else-if="item.type === 'weapon'" class="text-[NaNpx] text-rose-400 flex-shrink-0" />
-                  <SafetyOutlined v-else-if="item.type === 'armor'" class="text-[NaNpx] text-blue-400 flex-shrink-0" />
-                  <InboxOutlined v-else class="text-[NaNpx] text-gray-400 flex-shrink-0" />
+                  <PhFlask v-if="item.type === 'consumable'" class="text-[12px] text-emerald-400 flex-shrink-0" />
+                  <PhSword v-else-if="item.type === 'weapon'" class="text-[12px] text-rose-400 flex-shrink-0" />
+                  <PhShield v-else-if="item.type === 'armor'" class="text-[12px] text-blue-400 flex-shrink-0" />
+                  <PhPackage v-else class="text-[12px] text-gray-400 flex-shrink-0" />
                   <span class="text-gray-200 truncate font-medium text-[11px]">{{ item.name }}</span>
                   <span v-if="item.count > 1" class="text-[10px] text-gray-400 font-mono">x{{ item.count }}</span>
                 </div>
@@ -1100,7 +1100,7 @@ function handleExportWorld() {
           <!-- Quests / Rumors -->
           <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
             <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-              <ProfileOutlined class="text-[NaNpx] text-teal-400" /> 当前调查目标 / 线索:
+              <PhScroll class="text-[12px] text-teal-400" /> 当前调查目标 / 线索:
             </span>
             <ul class="space-y-1 text-[11px] text-teal-200 list-disc list-inside">
               <li v-for="q in world.player.quests" :key="q" class="leading-tight">
@@ -1114,13 +1114,13 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <ReadOutlined class="text-[NaNpx] text-teal-400" /> 世界背景与法则
+              <PhBookOpen class="text-[16px] text-teal-400" /> 世界背景与法则
             </span>
             <button
               @click="emit('edit-world', world)"
               class="text-[11px] text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors"
             >
-              <EditOutlined class="text-[NaNpx]" />
+              <PhPencilSimple class="text-[12px]" />
               <span>编辑</span>
             </button>
           </div>
@@ -1138,7 +1138,7 @@ function handleExportWorld() {
           class="hidden lg:flex items-center gap-2 px-3.5 py-3 rounded-xl bg-[#12212b] border border-teal-800/50 hover:border-teal-500/60 text-teal-200 text-xs font-medium transition-colors shrink-0"
           title="展开大世界状态面板"
         >
-          <MenuUnfoldOutlined class="text-[NaNpx] text-teal-400" />
+          <PhArrowsOutSimple class="text-[16px] text-teal-400" />
           <span>状态面板</span>
         </button>
 
@@ -1165,13 +1165,13 @@ function handleExportWorld() {
               <div class="flex items-center justify-between pb-3 border-b border-teal-900/30">
                 <div class="flex items-center space-x-2.5">
                   <div class="w-7 h-7 rounded-xl bg-teal-900/60 border border-teal-500/40 flex items-center justify-center text-teal-300 shadow-md">
-                    <BulbOutlined class="text-[NaNpx]" />
+                    <PhLightbulb class="text-[14px]" />
                   </div>
                   <span class="text-xs font-bold text-teal-200">
                     {{ msg.speaker_name || '世界意志 (DM)' }}
                   </span>
                   <span class="text-[11px] px-2 py-0.5 rounded-full bg-teal-950/80 border border-teal-800/50 text-teal-300 flex items-center gap-1 shadow-inner">
-                    <EnvironmentOutlined class="text-[NaNpx] text-teal-400" />
+                    <PhMapPin class="text-[10px] text-teal-400" />
                     {{ msg.location || world.current_location }}
                   </span>
                 </div>
@@ -1185,7 +1185,7 @@ function handleExportWorld() {
                     class="px-2 py-1 rounded-lg bg-teal-950/80 hover:bg-teal-900/80 border border-teal-700/50 hover:border-teal-500/80 text-teal-200 hover:text-white text-[11px] flex items-center gap-1 transition-all shadow-sm group"
                     title="重新生成本轮推演"
                   >
-                    <ReloadOutlined class="text-[NaNpx] text-teal-400 group-hover:-rotate-90 transition-transform" />
+                    <PhArrowsClockwise class="text-[12px] text-teal-400 group-hover:-rotate-90 transition-transform" />
                     <span>重新生成</span>
                   </button>
                 </div>
@@ -1221,7 +1221,7 @@ function handleExportWorld() {
               >
                 <div class="relative flex items-center justify-center">
                   <div class="w-8 h-8 rounded-full border-2 border-teal-500/30 border-t-teal-400 animate-spin"></div>
-                  <BulbOutlined class="text-[NaNpx] text-teal-300 absolute" />
+                  <PhLightbulb class="text-[14px] text-teal-300 absolute" />
                 </div>
                 <div class="text-xs font-medium tracking-wide animate-pulse flex items-center gap-1.5">
                   <span>世界意志正在深度推演局势与角色反应...</span>
@@ -1234,14 +1234,14 @@ function handleExportWorld() {
                 class="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
                 <div class="flex items-center space-x-2">
-                  <AlertOutlined class="text-[NaNpx] text-rose-400 shrink-0" />
+                  <PhWarningCircle class="text-[16px] text-rose-400 shrink-0" />
                   <span class="text-xs leading-relaxed">本轮推演未生成有效叙事内容，或由于上游中断。您可以点击重新推演。</span>
                 </div>
                 <button
                   @click="emit('regenerate')"
                   class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1.5 shrink-0 shadow-lg shadow-rose-900/40 transition-all"
                 >
-                  <ReloadOutlined class="text-[NaNpx]" />
+                  <PhArrowsClockwise class="text-[14px]" />
                   <span>立即重新生成</span>
                 </button>
               </div>
@@ -1259,7 +1259,7 @@ function handleExportWorld() {
               >
                 <div class="flex items-center justify-between gap-2 border-b border-amber-600/30 pb-2 text-xs font-bold text-amber-300">
                   <div class="flex items-center gap-1.5">
-                    <VideoCameraOutlined class="text-[NaNpx] text-amber-400 shrink-0" />
+                    <PhFilmSlate class="text-[16px] text-amber-400 shrink-0" />
                     <span>🎬 导演场面调度与分镜指令</span>
                   </div>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-700/50 font-mono">上帝全知视角</span>
@@ -1275,7 +1275,7 @@ function handleExportWorld() {
                 class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-teal-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5"
               >
                 <div class="text-[11px] font-semibold text-teal-200 flex items-center gap-1.5">
-                  <EnvironmentOutlined class="text-[NaNpx]" />
+                  <PhMapPin class="text-[12px]" />
                   <span>你的行动抉择与表达:</span>
                 </div>
                 <div class="text-sm md:text-[15px] font-medium leading-relaxed tracking-wide select-text">
@@ -1291,7 +1291,7 @@ function handleExportWorld() {
             class="max-w-3xl mx-auto rounded-2xl p-4 bg-rose-950/70 border border-rose-500/50 text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xl backdrop-blur-md"
           >
             <div class="flex items-center space-x-3">
-              <AlertOutlined class="text-[NaNpx] text-rose-400 shrink-0" />
+              <PhWarningCircle class="text-[20px] text-rose-400 shrink-0" />
               <div>
                 <p class="text-xs font-bold text-rose-200">推演未正常完成</p>
                 <p class="text-[11px] text-rose-300/80 mt-0.5">{{ generationError }}</p>
@@ -1301,7 +1301,7 @@ function handleExportWorld() {
               @click="emit('regenerate')"
               class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-md shadow-rose-950/50 transition-all"
             >
-              <ReloadOutlined class="text-[NaNpx]" />
+              <PhArrowsClockwise class="text-[14px]" />
               <span>重新生成</span>
             </button>
           </div>
@@ -1311,7 +1311,7 @@ function handleExportWorld() {
             v-if="isGenerating"
             class="max-w-3xl mx-auto flex items-center space-x-2 text-teal-400 text-xs py-2 px-4 rounded-xl bg-teal-950/30 border border-teal-800/30"
           >
-            <BulbOutlined class="text-[NaNpx] animate-spin text-teal-400" />
+            <PhLightbulb class="text-[16px] animate-spin text-teal-400" />
             <span>世界意志正在推演各方动态与事件后果...</span>
           </div>
         </div>
@@ -1343,7 +1343,7 @@ function handleExportWorld() {
                   class="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 transition-all"
                   title="切换为上帝视角的剧本导演，调度运镜、控制配角私下会面与突发事件"
                 >
-                  <VideoCameraOutlined class="text-[NaNpx] text-amber-200" />
+                  <PhFilmSlate class="text-[12px] text-amber-200" />
                   <span>🎬 导演</span>
                 </button>
               </div>
@@ -1361,10 +1361,10 @@ function handleExportWorld() {
                   class="px-2.5 py-1 rounded-xl border text-xs flex items-center gap-1.5 transition-all shadow-sm font-medium"
                   title="展开/收起情境行动建议"
                 >
-                  <QuestionCircleOutlined class="text-[NaNpx] text-teal-400" />
+                  <PhQuestion class="text-[14px] text-teal-400" />
                   <span>建议 ({{ latestChoices.length }})</span>
-                  <DownOutlined
-                    class="text-[NaNpx] text-teal-400 transition-transform duration-200"
+                  <PhCaretDown
+                    class="text-[12px] text-teal-400 transition-transform duration-200"
                     :class="{ 'rotate-180': showChoices }"
                   />
                 </button>
@@ -1376,7 +1376,7 @@ function handleExportWorld() {
                   class="px-2.5 py-1 rounded-xl bg-violet-950/70 hover:bg-violet-900 border border-violet-700/50 hover:border-violet-400 text-violet-200 hover:text-white text-xs flex items-center gap-1 transition-all shadow-sm shrink-0"
                   title="退避帘后，观摩在场配角私下对谈"
                 >
-                  <EyeOutlined class="text-[NaNpx] text-violet-400" />
+                  <PhEye class="text-[14px] text-violet-400" />
                   <span class="hidden sm:inline">旁观私语</span>
                   <span class="sm:hidden">旁观</span>
                 </button>
@@ -1398,7 +1398,7 @@ function handleExportWorld() {
               >
                 <div class="flex items-center justify-between text-[11px] text-teal-300 font-semibold px-1 pb-1 border-b border-teal-900/30">
                   <span class="flex items-center gap-1">
-                    <BulbOutlined class="text-[NaNpx] text-teal-400" /> 当前情境行动建议 (点击直接执行):
+                    <PhLightbulb class="text-[12px] text-teal-400" /> 当前情境行动建议 (点击直接执行):
                   </span>
                   <button
                     @click="showChoices = false"
@@ -1430,7 +1430,7 @@ function handleExportWorld() {
               class="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 px-1 rounded-xl bg-amber-950/20 border border-amber-600/30 text-xs shadow-inner"
             >
               <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1 shrink-0 pl-1">
-                <VideoCameraOutlined class="text-[NaNpx] text-amber-400" /> 分镜:
+                <PhFilmSlate class="text-[12px] text-amber-400" /> 分镜:
               </span>
               <button
                 type="button"
@@ -1491,7 +1491,7 @@ function handleExportWorld() {
                   v-if="interactionMode === 'director'"
                   class="shrink-0 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] sm:text-[11px] font-bold flex items-center gap-1 shadow-sm"
                 >
-                  <VideoCameraOutlined class="text-[NaNpx] text-amber-400" />
+                  <PhFilmSlate class="text-[12px] text-amber-400" />
                   <span class="hidden sm:inline">导演</span>
                 </div>
 
@@ -1519,7 +1519,7 @@ function handleExportWorld() {
                 class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs flex items-center gap-1 shadow-lg shadow-rose-900/30 transition-all shrink-0"
                 title="终止当前推演"
               >
-                <PoweroffOutlined class="text-[NaNpx] fill-white" />
+                <PhPower class="text-[14px]" />
                 <span class="hidden sm:inline">终止</span>
               </button>
 
@@ -1530,7 +1530,7 @@ function handleExportWorld() {
                 class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-[#1d2238] hover:bg-teal-900/60 border border-teal-800/40 hover:border-teal-600/60 text-teal-200 hover:text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0"
                 title="重新生成上一轮推演"
               >
-                <ReloadOutlined class="text-[NaNpx] text-teal-400" />
+                <PhArrowsClockwise class="text-[14px] text-teal-400" />
                 <span class="hidden sm:inline">重推</span>
               </button>
 
@@ -1545,7 +1545,7 @@ function handleExportWorld() {
                 class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shadow-lg transition-all shrink-0 active:scale-95"
                 :title="interactionMode === 'director' ? '下达导演调度分镜' : '执行主角行动'"
               >
-                <component :is="interactionMode === 'director' ? VideoCameraOutlined : SendOutlined" class="text-[NaNpx]" />
+                <component :is="interactionMode === 'director' ? PhFilmSlate : PhPaperPlane" class="text-[14px]" />
                 <span>{{ interactionMode === 'director' ? '调度' : '发送' }}</span>
               </button>
             </div>
@@ -1567,7 +1567,7 @@ function handleExportWorld() {
         <!-- Header -->
         <div class="px-5 py-3.5 border-b border-gray-800/90 flex items-center justify-between bg-[#131624]">
           <div class="flex items-center space-x-2">
-            <CompassOutlined class="text-[NaNpx] text-teal-400" />
+            <PhCompass class="text-[16px] text-teal-400" />
             <span class="text-sm font-bold text-white">大世界全景 HUD 面板</span>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-950/90 text-rose-300 border border-rose-800/50">
               {{ world.current_location }}
@@ -1577,7 +1577,7 @@ function handleExportWorld() {
             @click="showMobileHUD = false"
             class="p-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[16px]" />
           </button>
         </div>
 
@@ -1587,7 +1587,7 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <EnvironmentOutlined class="text-[NaNpx] text-rose-400" /> 当前驻足地点
+                <PhMapPin class="text-[16px] text-rose-400" /> 当前驻足地点
               </span>
               <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">区域</span>
             </div>
@@ -1601,7 +1601,7 @@ function handleExportWorld() {
             <!-- Memory Notes -->
             <div v-if="currentLocationInfo?.memory_notes && currentLocationInfo.memory_notes.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
               <span class="text-[10px] font-semibold text-amber-400/90 uppercase tracking-wider flex items-center gap-1">
-                <ReadOutlined class="text-[NaNpx] text-amber-400" /> 场景过往痕迹 (长期印记):
+                <PhBookOpen class="text-[12px] text-amber-400" /> 场景过往痕迹 (长期印记):
               </span>
               <div class="space-y-1">
                 <div
@@ -1618,7 +1618,7 @@ function handleExportWorld() {
             <!-- Connected Locations -->
             <div v-if="connectedLocations.length > 0" class="pt-2 border-t border-gray-800/80 space-y-2">
               <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-                <EnvironmentOutlined class="text-[NaNpx]" /> 可动身前往的区域:
+                <PhMapPin class="text-[12px]" /> 可动身前往的区域:
               </span>
               <div class="flex flex-col gap-1.5">
                 <button
@@ -1639,7 +1639,7 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <TeamOutlined class="text-[NaNpx] text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+                <PhUsersThree class="text-[16px] text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
               </span>
               <button
                 @click="emit('edit-world', world); showMobileHUD = false"
@@ -1693,7 +1693,7 @@ function handleExportWorld() {
                     <div class="space-y-0.5">
                       <div class="flex items-center justify-between text-[9px] text-gray-400">
                         <span class="flex items-center gap-1 text-emerald-400">
-                          <DashboardOutlined class="text-[NaNpx]" /> 体魄
+                          <PhHeartbeat class="text-[10px]" /> 体魄
                         </span>
                         <span class="font-mono text-gray-300">{{ c.metrics?.hp || 100 }}/{{ c.metrics?.max_hp || 100 }}</span>
                       </div>
@@ -1707,7 +1707,7 @@ function handleExportWorld() {
                     <div class="space-y-0.5">
                       <div class="flex items-center justify-between text-[9px]">
                         <span class="flex items-center gap-1 text-rose-400">
-                          <HeartOutlined class="text-[NaNpx]" /> 好感
+                          <PhHeart class="text-[10px]" /> 好感
                         </span>
                         <span :class="getAffectionInfo(c.metrics?.affection).color" class="font-medium text-[8px]">
                           {{ getAffectionInfo(c.metrics?.affection).label }} ({{ c.metrics?.affection ?? 35 }})
@@ -1759,21 +1759,21 @@ function handleExportWorld() {
                     @click="openCharacterDossier(c); showMobileHUD = false"
                     class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1"
                   >
-                    <DashboardOutlined class="text-[NaNpx] text-teal-400" />
+                    <PhHeartbeat class="text-[12px] text-teal-400" />
                     <span>心境档案</span>
                   </button>
                   <button
                     @click="handleSelectNPCTarget(c.name)"
                     class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1"
                   >
-                    <TeamOutlined class="text-[NaNpx] text-teal-400" />
+                    <PhUsersThree class="text-[12px] text-teal-400" />
                     <span>场景交谈</span>
                   </button>
                   <button
                     @click="emit('chat-with-character', c); showMobileHUD = false"
                     class="flex-1 py-1 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1"
                   >
-                    <MessageOutlined class="text-[NaNpx] text-rose-400" />
+                    <PhChatCircle class="text-[12px] text-rose-400" />
                     <span>专属对话</span>
                   </button>
                 </div>
@@ -1814,7 +1814,7 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <HeartOutlined class="text-[NaNpx] text-rose-500" /> 冒险者状态
+                <PhHeart class="text-[16px] text-rose-500" /> 冒险者状态
               </span>
               <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40">
                 {{ world.player?.status || '正常' }}
@@ -1838,7 +1838,7 @@ function handleExportWorld() {
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <div class="p-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90 flex flex-col justify-between">
                   <div class="text-[10px] text-gray-400 flex items-center gap-1 font-medium">
-                    <DollarOutlined class="text-[NaNpx] text-amber-400" /> 随身现金
+                    <PhCoins class="text-[12px] text-amber-400" /> 随身现金
                   </div>
                   <div class="font-bold text-amber-300 font-mono text-sm mt-1">
                     {{ world.player?.gold || 0 }} <span class="text-[10px] font-normal text-amber-400/80">G</span>
@@ -1847,7 +1847,7 @@ function handleExportWorld() {
 
                 <div class="p-2.5 rounded-xl bg-blue-950/30 border border-blue-900/40 flex flex-col justify-between">
                   <div class="text-[10px] text-blue-300 flex items-center gap-1 font-medium">
-                    <BankOutlined class="text-[NaNpx] text-blue-400" /> 钱庄储蓄
+                    <PhBank class="text-[12px] text-blue-400" /> 钱庄储蓄
                   </div>
                   <div class="font-bold text-blue-300 font-mono text-sm mt-1">
                     {{ world.player?.bank_gold || 0 }} <span class="text-[10px] font-normal text-blue-400/80">G</span>
@@ -1859,7 +1859,7 @@ function handleExportWorld() {
             <!-- Quests -->
             <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
               <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-                <ProfileOutlined class="text-[NaNpx] text-teal-400" /> 当前调查目标 / 线索:
+                <PhScroll class="text-[12px] text-teal-400" /> 当前调查目标 / 线索:
               </span>
               <ul class="space-y-1 text-[11px] text-teal-200 list-disc list-inside">
                 <li v-for="q in world.player.quests" :key="q" class="leading-tight">
@@ -1873,13 +1873,13 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <ReadOutlined class="text-[NaNpx] text-teal-400" /> 世界背景与法则
+                <PhBookOpen class="text-[16px] text-teal-400" /> 世界背景与法则
               </span>
               <button
                 @click="emit('edit-world', world); showMobileHUD = false"
                 class="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-0.5"
               >
-                <EditOutlined class="text-[NaNpx]" /> 编辑
+                <PhPencilSimple class="text-[10px]" /> 编辑
               </button>
             </div>
             <p class="text-xs text-gray-400 leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap select-text">
@@ -1902,20 +1902,20 @@ function handleExportWorld() {
       >
         <div class="flex items-center justify-between pb-3 border-b border-gray-800">
           <span class="text-sm font-bold text-white flex items-center gap-2">
-            <SettingOutlined class="text-[NaNpx] text-teal-400" /> 世界与系统菜单
+            <PhGear class="text-[16px] text-teal-400" /> 世界与系统菜单
           </span>
           <button
             @click="showMobileMoreMenu = false"
             class="p-1 rounded-lg text-gray-400 hover:text-white"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[16px]" />
           </button>
         </div>
 
         <!-- Model Switcher in Mobile Sheet -->
         <div class="space-y-1.5">
           <label class="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-            <ApiOutlined class="text-[NaNpx] text-teal-400" /> 本故事 AI 模型:
+            <PhCpu class="text-[14px] text-teal-400" /> 本故事 AI 模型:
           </label>
           <select
             :value="props.world.model || ''"
@@ -1939,7 +1939,7 @@ function handleExportWorld() {
             @click="emit('regenerate'); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-teal-900/70 hover:bg-teal-800 border border-teal-600/60 text-teal-100 text-xs font-semibold col-span-2 disabled:opacity-50"
           >
-            <ReloadOutlined class="text-[NaNpx] text-teal-300" />
+            <PhArrowsClockwise class="text-[16px] text-teal-300" />
             <span>重新推演上一轮</span>
           </button>
 
@@ -1947,7 +1947,7 @@ function handleExportWorld() {
             @click="emit('edit-world', world); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-teal-950/60 hover:bg-teal-900 border border-teal-800/60 text-teal-200 text-xs font-semibold"
           >
-            <ReadOutlined class="text-[NaNpx]" />
+            <PhBookOpen class="text-[16px]" />
             <span>编辑世界</span>
           </button>
 
@@ -1955,7 +1955,7 @@ function handleExportWorld() {
             @click="handleExportWorld(); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-200 text-xs font-semibold"
           >
-            <DownloadOutlined class="text-[NaNpx]" />
+            <PhDownloadSimple class="text-[16px]" />
             <span>导出世界</span>
           </button>
 
@@ -1963,7 +1963,7 @@ function handleExportWorld() {
             @click="emit('reset-world'); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-amber-950/40 border border-gray-800 hover:border-amber-700/50 text-amber-300 text-xs font-semibold"
           >
-            <ReloadOutlined class="text-[NaNpx]" />
+            <PhArrowsClockwise class="text-[16px]" />
             <span>重置进度</span>
           </button>
 
@@ -1971,7 +1971,7 @@ function handleExportWorld() {
             @click="emit('open-settings'); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-200 text-xs font-semibold"
           >
-            <SettingOutlined class="text-[NaNpx] text-teal-400" />
+            <PhGear class="text-[16px] text-teal-400" />
             <span>系统设置</span>
           </button>
         </div>
@@ -1991,7 +1991,7 @@ function handleExportWorld() {
         <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-teal-950/80 border border-teal-800/50 flex items-center justify-center text-teal-300">
-              <InboxOutlined class="text-[NaNpx]" />
+              <PhBackpack class="text-[20px]" />
             </div>
             <div>
               <div class="flex items-center space-x-2">
@@ -2007,7 +2007,7 @@ function handleExportWorld() {
             @click="activeToolModal = null"
             class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[16px]" />
           </button>
         </div>
 
@@ -2060,10 +2060,10 @@ function handleExportWorld() {
             >
               <div class="flex items-start space-x-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <ExperimentOutlined v-if="item.type === 'consumable'" class="text-[NaNpx] text-emerald-400" />
-                  <ThunderboltOutlined v-else-if="item.type === 'weapon'" class="text-[NaNpx] text-rose-400" />
-                  <SafetyOutlined v-else-if="item.type === 'armor'" class="text-[NaNpx] text-blue-400" />
-                  <InboxOutlined v-else class="text-[NaNpx] text-gray-400" />
+                  <PhFlask v-if="item.type === 'consumable'" class="text-[20px] text-emerald-400" />
+                  <PhSword v-else-if="item.type === 'weapon'" class="text-[20px] text-rose-400" />
+                  <PhShield v-else-if="item.type === 'armor'" class="text-[20px] text-blue-400" />
+                  <PhPackage v-else class="text-[20px] text-gray-400" />
                 </div>
 
                 <div class="min-w-0 flex-1">
@@ -2083,10 +2083,10 @@ function handleExportWorld() {
 
                   <div class="flex items-center space-x-3 mt-2 text-[10px] text-gray-400">
                     <span v-if="item.effect" class="text-emerald-300 font-medium flex items-center gap-0.5">
-                      <BulbOutlined class="text-[NaNpx] text-emerald-400" /> 效果: {{ item.effect }}
+                      <PhLightbulb class="text-[12px] text-emerald-400" /> 效果: {{ item.effect }}
                     </span>
                     <span class="flex items-center gap-0.5 text-amber-400/90">
-                      <DollarOutlined class="text-[NaNpx] text-amber-400" /> 估计售价: {{ Math.max(1, Math.floor(item.price / 2)) }} G
+                      <PhCoins class="text-[12px] text-amber-400" /> 估计售价: {{ Math.max(1, Math.floor(item.price / 2)) }} G
                     </span>
                   </div>
                 </div>
@@ -2100,7 +2100,7 @@ function handleExportWorld() {
                   :disabled="toolLoading"
                   class="px-3 py-1.5 rounded-xl bg-emerald-950 hover:bg-emerald-900/90 border border-emerald-700/60 text-emerald-300 text-xs font-bold transition-all disabled:opacity-40 flex items-center justify-center gap-1 shadow-sm"
                 >
-                  <ExperimentOutlined class="text-[NaNpx]" />
+                  <PhFlask class="text-[14px]" />
                   <span>使用</span>
                 </button>
 
@@ -2110,7 +2110,7 @@ function handleExportWorld() {
                   class="px-2.5 py-1 rounded-xl bg-gray-900 hover:bg-rose-950/60 border border-gray-800 hover:border-rose-800/50 text-gray-400 hover:text-rose-300 text-[11px] font-medium transition-all disabled:opacity-40 flex items-center justify-center gap-1"
                   title="丢弃一件该物品"
                 >
-                  <DeleteOutlined class="text-[NaNpx]" />
+                  <PhTrash class="text-[12px]" />
                   <span>丢弃</span>
                 </button>
               </div>
@@ -2118,7 +2118,7 @@ function handleExportWorld() {
           </div>
 
           <div v-else class="text-center py-12 space-y-2">
-            <InboxOutlined class="text-[NaNpx] text-gray-600 mx-auto" />
+            <PhPackage class="text-[40px] text-gray-600 mx-auto" />
             <p class="text-xs text-gray-400">行囊中暂无此类物品</p>
           </div>
         </div>
@@ -2138,7 +2138,7 @@ function handleExportWorld() {
         <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-800/50 flex items-center justify-center text-amber-300">
-              <ShopOutlined class="text-[NaNpx]" />
+              <PhStorefront class="text-[20px]" />
             </div>
             <div>
               <div class="flex items-center space-x-2">
@@ -2157,7 +2157,7 @@ function handleExportWorld() {
             @click="activeToolModal = null"
             class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[16px]" />
           </button>
         </div>
 
@@ -2168,7 +2168,7 @@ function handleExportWorld() {
             :class="shopTab === 'buy' ? 'bg-amber-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
             class="px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <ShoppingCartOutlined class="text-[NaNpx]" />
+            <PhShoppingCart class="text-[14px]" />
             <span>选购商品 ({{ currentLocationShopItems.length }})</span>
           </button>
           <button
@@ -2176,7 +2176,7 @@ function handleExportWorld() {
             :class="shopTab === 'sell' ? 'bg-amber-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
             class="px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <DollarOutlined class="text-[NaNpx]" />
+            <PhCoins class="text-[14px]" />
             <span>出售行囊物品 ({{ structuredInventory.length }})</span>
           </button>
         </div>
@@ -2193,10 +2193,10 @@ function handleExportWorld() {
               >
                 <div class="flex items-start space-x-3 min-w-0">
                   <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <ExperimentOutlined v-if="item.type === 'consumable'" class="text-[NaNpx] text-emerald-400" />
-                    <ThunderboltOutlined v-else-if="item.type === 'weapon'" class="text-[NaNpx] text-rose-400" />
-                    <SafetyOutlined v-else-if="item.type === 'armor'" class="text-[NaNpx] text-blue-400" />
-                    <InboxOutlined v-else class="text-[NaNpx] text-gray-400" />
+                    <PhFlask v-if="item.type === 'consumable'" class="text-[20px] text-emerald-400" />
+                    <PhSword v-else-if="item.type === 'weapon'" class="text-[20px] text-rose-400" />
+                    <PhShield v-else-if="item.type === 'armor'" class="text-[20px] text-blue-400" />
+                    <PhPackage v-else class="text-[20px] text-gray-400" />
                   </div>
 
                   <div class="min-w-0 flex-1">
@@ -2215,14 +2215,14 @@ function handleExportWorld() {
                     </p>
 
                     <div v-if="item.effect" class="mt-1 text-[10px] text-emerald-300 flex items-center gap-1 font-medium">
-                      <BulbOutlined class="text-[NaNpx] text-emerald-400" /> 道具效果: {{ item.effect }}
+                      <PhLightbulb class="text-[12px] text-emerald-400" /> 道具效果: {{ item.effect }}
                     </div>
                   </div>
                 </div>
 
                 <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
                   <div class="font-mono text-sm font-bold text-amber-300 flex items-center gap-1">
-                    <DollarOutlined class="text-[NaNpx] text-amber-400" />
+                    <PhCoins class="text-[14px] text-amber-400" />
                     <span>{{ item.price }} G</span>
                   </div>
 
@@ -2231,7 +2231,7 @@ function handleExportWorld() {
                     :disabled="toolLoading || (world.player?.gold || 0) < item.price"
                     class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:bg-gray-800 disabled:text-gray-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1"
                   >
-                    <ShoppingCartOutlined class="text-[NaNpx]" />
+                    <PhShoppingCart class="text-[14px]" />
                     <span>{{ (world.player?.gold || 0) >= item.price ? '购买 1件' : '金币不足' }}</span>
                   </button>
                 </div>
@@ -2239,7 +2239,7 @@ function handleExportWorld() {
             </div>
 
             <div v-else class="text-center py-10 space-y-3">
-              <ShopOutlined class="text-[NaNpx] text-gray-600 mx-auto" />
+              <PhStorefront class="text-[48px] text-gray-600 mx-auto" />
               <div class="text-xs text-gray-300 font-semibold">当前区域暂无常驻商贩</div>
               <p class="text-[11px] text-gray-500 max-w-md mx-auto leading-relaxed">
                 当前驻足地点【{{ world.current_location }}】没有设立常规货柜。您可以动身前往【破损之盾酒馆】设立的吧台杂货柜，或【避难所中心广场】的市场采购冒险补给。
@@ -2249,7 +2249,7 @@ function handleExportWorld() {
                   @click="handleMoveTo('破损之盾酒馆'); activeToolModal = null"
                   class="px-4 py-2 rounded-xl bg-teal-950/80 hover:bg-teal-900 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
                 >
-                  <EnvironmentOutlined class="text-[NaNpx]" />
+                  <PhMapPin class="text-[14px]" />
                   <span>动身前往【破损之盾酒馆】采购</span>
                 </button>
               </div>
@@ -2266,10 +2266,10 @@ function handleExportWorld() {
               >
                 <div class="flex items-start space-x-3 min-w-0">
                   <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <ExperimentOutlined v-if="item.type === 'consumable'" class="text-[NaNpx] text-emerald-400" />
-                    <ThunderboltOutlined v-else-if="item.type === 'weapon'" class="text-[NaNpx] text-rose-400" />
-                    <SafetyOutlined v-else-if="item.type === 'armor'" class="text-[NaNpx] text-blue-400" />
-                    <InboxOutlined v-else class="text-[NaNpx] text-gray-400" />
+                    <PhFlask v-if="item.type === 'consumable'" class="text-[20px] text-emerald-400" />
+                    <PhSword v-else-if="item.type === 'weapon'" class="text-[20px] text-rose-400" />
+                    <PhShield v-else-if="item.type === 'armor'" class="text-[20px] text-blue-400" />
+                    <PhPackage v-else class="text-[20px] text-gray-400" />
                   </div>
 
                   <div class="min-w-0 flex-1">
@@ -2291,7 +2291,7 @@ function handleExportWorld() {
 
                 <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
                   <div class="font-mono text-sm font-bold text-amber-300 flex items-center gap-1">
-                    <DollarOutlined class="text-[NaNpx] text-amber-400" />
+                    <PhCoins class="text-[14px] text-amber-400" />
                     <span>+{{ Math.max(1, Math.floor(item.price / 2)) }} G</span>
                   </div>
 
@@ -2300,7 +2300,7 @@ function handleExportWorld() {
                     :disabled="toolLoading"
                     class="px-3.5 py-1.5 rounded-xl bg-gray-800 hover:bg-amber-950/70 border border-gray-700 hover:border-amber-600/50 text-amber-200 text-xs font-bold transition-all flex items-center gap-1"
                   >
-                    <DollarOutlined class="text-[NaNpx]" />
+                    <PhCoins class="text-[14px]" />
                     <span>出售 1件</span>
                   </button>
                 </div>
@@ -2308,7 +2308,7 @@ function handleExportWorld() {
             </div>
 
             <div v-else class="text-center py-10 space-y-2">
-              <InboxOutlined class="text-[NaNpx] text-gray-600 mx-auto" />
+              <PhPackage class="text-[40px] text-gray-600 mx-auto" />
               <p class="text-xs text-gray-400">行囊中没有可以出售的物品</p>
             </div>
           </div>
@@ -2329,7 +2329,7 @@ function handleExportWorld() {
         <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-800/50 flex items-center justify-center text-blue-300">
-              <BankOutlined class="text-[NaNpx]" />
+              <PhBank class="text-[20px]" />
             </div>
             <div>
               <div class="flex items-center space-x-2">
@@ -2345,7 +2345,7 @@ function handleExportWorld() {
             @click="activeToolModal = null"
             class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[16px]" />
           </button>
         </div>
 
@@ -2354,7 +2354,7 @@ function handleExportWorld() {
           <div class="grid grid-cols-2 gap-3">
             <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-1">
               <span class="text-[11px] text-gray-400 flex items-center gap-1 font-medium">
-                <DollarOutlined class="text-[NaNpx] text-amber-400" /> 随身携带现金
+                <PhCoins class="text-[14px] text-amber-400" /> 随身携带现金
               </span>
               <div class="text-xl font-bold font-mono text-amber-300">
                 {{ world.player?.gold || 0 }} <span class="text-xs font-normal text-amber-400/80">G</span>
@@ -2364,7 +2364,7 @@ function handleExportWorld() {
 
             <div class="p-3.5 rounded-2xl bg-blue-950/30 border border-blue-900/40 space-y-1">
               <span class="text-[11px] text-blue-300 flex items-center gap-1 font-medium">
-                <BankOutlined class="text-[NaNpx] text-blue-400" /> 钱庄安全储蓄
+                <PhBank class="text-[14px] text-blue-400" /> 钱庄安全储蓄
               </span>
               <div class="text-xl font-bold font-mono text-blue-300">
                 {{ world.player?.bank_gold || 0 }} <span class="text-xs font-normal text-blue-400/80">G</span>
@@ -2380,7 +2380,7 @@ function handleExportWorld() {
               :class="bankMode === 'deposit' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
               class="flex-1 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
             >
-              <DollarOutlined class="text-[NaNpx]" />
+              <PhCoins class="text-[14px]" />
               <span>存入资金 (Deposit)</span>
             </button>
             <button
@@ -2388,7 +2388,7 @@ function handleExportWorld() {
               :class="bankMode === 'withdraw' ? 'bg-blue-600 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
               class="flex-1 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
             >
-              <BankOutlined class="text-[NaNpx]" />
+              <PhBank class="text-[14px]" />
               <span>支取现金 (Withdraw)</span>
             </button>
           </div>
@@ -2447,7 +2447,7 @@ function handleExportWorld() {
               :disabled="toolLoading || bankAmount <= 0 || (bankMode === 'deposit' && (world.player?.gold || 0) < bankAmount) || (bankMode === 'withdraw' && (world.player?.bank_gold || 0) < bankAmount)"
               class="w-full py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-xl shadow-blue-950/50 transition-all flex items-center justify-center gap-2"
             >
-              <SwapOutlined class="text-[NaNpx]" />
+              <PhArrowsLeftRight class="text-[16px]" />
               <span v-if="bankMode === 'deposit' && (world.player?.gold || 0) <= 0">
                 随身现金不足 (当前 0 G)
               </span>
@@ -2509,7 +2509,7 @@ function handleExportWorld() {
             @click="closeCharacterDossier"
             class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
           >
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[20px]" />
           </button>
         </div>
 
@@ -2519,7 +2519,7 @@ function handleExportWorld() {
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <h4 class="text-xs font-bold text-gray-300 flex items-center gap-1.5 uppercase tracking-wider">
-                <DashboardOutlined class="text-[NaNpx] text-teal-400" />
+                <PhHeartbeat class="text-[16px] text-teal-400" />
                 <span>心理量化与羁绊状态指标</span>
               </h4>
               <span class="text-[10px] text-gray-500">
@@ -2532,7 +2532,7 @@ function handleExportWorld() {
               <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-rose-400 flex items-center gap-1.5">
-                    <HeartOutlined class="text-[NaNpx]" /> 好感羁绊 (Affection)
+                    <PhHeart class="text-[16px]" /> 好感羁绊 (Affection)
                   </span>
                   <span :class="getAffectionInfo(inspectingCharacter.metrics?.affection).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
                     {{ getAffectionInfo(inspectingCharacter.metrics?.affection).label }}
@@ -2557,7 +2557,7 @@ function handleExportWorld() {
               <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-teal-400 flex items-center gap-1.5">
-                    <EyeOutlined class="text-[NaNpx]" /> 恐惧威慑 (Fear)
+                    <PhEye class="text-[16px]" /> 恐惧威慑 (Fear)
                   </span>
                   <span :class="getFearInfo(inspectingCharacter.metrics?.fear).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
                     {{ getFearInfo(inspectingCharacter.metrics?.fear).label }}
@@ -2582,7 +2582,7 @@ function handleExportWorld() {
               <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                    <LockOutlined class="text-[NaNpx]" /> 服从遵从 (Obedience)
+                    <PhLock class="text-[16px]" /> 服从遵从 (Obedience)
                   </span>
                   <span :class="getObedienceInfo(inspectingCharacter.metrics?.obedience).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
                     {{ getObedienceInfo(inspectingCharacter.metrics?.obedience).label }}
@@ -2607,7 +2607,7 @@ function handleExportWorld() {
               <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-teal-400 flex items-center gap-1.5">
-                    <SafetyOutlined class="text-[NaNpx]" /> 信任心防 (Trust)
+                    <PhShield class="text-[16px]" /> 信任心防 (Trust)
                   </span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950/80 border border-teal-800 text-teal-300 font-bold">
                     {{ getTrustInfo(inspectingCharacter.metrics?.trust).label }}
@@ -2633,7 +2633,7 @@ function handleExportWorld() {
             <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 flex items-center justify-between">
               <div class="flex items-center space-x-3">
                 <div class="w-8 h-8 rounded-xl bg-emerald-950/80 border border-emerald-800 text-emerald-400 flex items-center justify-center">
-                  <DashboardOutlined class="text-[NaNpx]" />
+                  <PhHeartbeat class="text-[16px]" />
                 </div>
                 <div>
                   <div class="text-xs font-bold text-white flex items-center gap-2">
@@ -2655,7 +2655,7 @@ function handleExportWorld() {
             <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                  <ReadOutlined class="text-[NaNpx] text-amber-400" /> 角色独立已知记忆与心结 (Personal Memories)
+                  <PhBookOpen class="text-[16px] text-amber-400" /> 角色独立已知记忆与心结 (Personal Memories)
                 </span>
                 <span class="text-[10px] text-gray-500 font-mono">
                   {{ inspectingCharacter.memory_notes?.length || 0 }} 条已知事迹
@@ -2681,7 +2681,7 @@ function handleExportWorld() {
           <div class="space-y-2.5 pt-2 border-t border-gray-800/80">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-teal-300 flex items-center gap-1.5">
-                <BulbOutlined class="text-[NaNpx] text-teal-400" /> 交互策略与快捷指令 (点击直接向TA行动)
+                <PhLightbulb class="text-[14px] text-teal-400" /> 交互策略与快捷指令 (点击直接向TA行动)
               </span>
               <span class="text-[10px] text-gray-500">将基于其性格产生真实的心理量化反馈</span>
             </div>
@@ -2692,7 +2692,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-rose-950/60 border border-gray-800 hover:border-rose-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-rose-300 text-xs font-bold group-hover:text-rose-200">
-                  <HeartOutlined class="text-[NaNpx]" /> 赠礼示好
+                  <PhHeart class="text-[14px]" /> 赠礼示好
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">敬酒拉近距离，提升好感与信任</div>
               </button>
@@ -2702,7 +2702,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-amber-950/60 border border-gray-800 hover:border-amber-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-amber-300 text-xs font-bold group-hover:text-amber-200">
-                  <SmileOutlined class="text-[NaNpx]" /> 赞美关怀
+                  <PhSmiley class="text-[14px]" /> 赞美关怀
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">言辞温和，改善心境并消除戒备</div>
               </button>
@@ -2712,7 +2712,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-teal-300 text-xs font-bold group-hover:text-teal-200">
-                  <SafetyOutlined class="text-[NaNpx]" /> 试探秘辛
+                  <PhShield class="text-[14px]" /> 试探秘辛
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">考验信任，挖掘情报或探知虚实</div>
               </button>
@@ -2722,7 +2722,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-teal-300 text-xs font-bold group-hover:text-teal-200">
-                  <EyeOutlined class="text-[NaNpx]" /> 拔刃威慑
+                  <PhEye class="text-[14px]" /> 拔刃威慑
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">提升恐惧与服从，可能恶化好感</div>
               </button>
@@ -2732,7 +2732,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-blue-950/60 border border-gray-800 hover:border-blue-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-blue-300 text-xs font-bold group-hover:text-blue-200">
-                  <TeamOutlined class="text-[NaNpx]" /> 提议结盟
+                  <PhHand class="text-[14px]" /> 提议结盟
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">以利益契约建立牢固协作</div>
               </button>
@@ -2742,7 +2742,7 @@ function handleExportWorld() {
                 class="p-2.5 rounded-xl bg-gray-900 hover:bg-emerald-950/60 border border-gray-800 hover:border-emerald-700/50 text-left transition-all group"
               >
                 <div class="flex items-center gap-1.5 text-emerald-300 text-xs font-bold group-hover:text-emerald-200">
-                  <DashboardOutlined class="text-[NaNpx]" /> 施术疗伤
+                  <PhHeartbeat class="text-[14px]" /> 施术疗伤
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">恢复其生命，大幅增进情感信任</div>
               </button>
@@ -2756,7 +2756,7 @@ function handleExportWorld() {
             @click="emit('chat-with-character', inspectingCharacter); closeCharacterDossier()"
             class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/60 text-xs font-bold text-rose-300 flex items-center gap-1.5 transition-all"
           >
-            <MessageOutlined class="text-[NaNpx]" />
+            <PhChatCircle class="text-[14px]" />
             <span>切换为1对1专属深度剧情</span>
           </button>
 
@@ -2786,7 +2786,7 @@ function handleExportWorld() {
           class="pointer-events-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-950/95 via-gray-950/95 to-rose-950/95 border border-teal-500/80 shadow-2xl shadow-teal-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white"
         >
           <div class="w-8 h-8 rounded-xl bg-teal-900/60 border border-teal-400/50 flex items-center justify-center text-teal-300 flex-shrink-0 animate-pulse">
-            <BulbOutlined class="text-[NaNpx] text-teal-300" />
+            <PhLightbulb class="text-[16px] text-teal-300" />
           </div>
           <div class="min-w-0">
             <div class="flex items-center space-x-1.5 font-bold">
@@ -2798,7 +2798,7 @@ function handleExportWorld() {
             </div>
           </div>
           <button @click="metricToast = null" class="ml-3 p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[14px]" />
           </button>
         </div>
       </transition>
@@ -2817,11 +2817,11 @@ function handleExportWorld() {
           class="pointer-events-auto px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border"
           :class="toolFeedback.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50'"
         >
-          <CheckOutlined v-if="toolFeedback.type === 'success'" class="text-[NaNpx] text-emerald-400 flex-shrink-0" />
-          <AlertOutlined v-else class="text-[NaNpx] text-rose-400 flex-shrink-0" />
+          <PhCheck v-if="toolFeedback.type === 'success'" class="text-[16px] text-emerald-400 flex-shrink-0" />
+          <PhWarningCircle v-else class="text-[16px] text-rose-400 flex-shrink-0" />
           <span class="max-w-md leading-relaxed">{{ toolFeedback.message }}</span>
           <button @click="toolFeedback = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
-            <CloseOutlined class="text-[NaNpx]" />
+            <PhX class="text-[14px]" />
           </button>
         </div>
       </transition>

@@ -2,7 +2,10 @@
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import type { World, WorldMessage, Settings, InventoryItem, ShopItem, CharacterMetrics, NPCDelta } from '../types'
 import * as api from '../api'
-import { confirmAction } from '../confirm'
+import { formatNarrative, getUserActionForDM } from '../utils/novelFormat'
+import { getAffectionInfo, getFearInfo, getObedienceInfo, getTrustInfo } from '../utils/worldMetrics'
+import { getItemTypeLabel, getItemTypeBadgeClass } from '../utils/itemLabels'
+import { useWorldTools } from '../composables/useWorldTools'
 import {
   ArrowLeft,
   RotateCcw,
@@ -116,25 +119,23 @@ function isDirectorMsg(msg: WorldMessage): boolean {
   return msg.mode === 'director' || msg.speaker_name?.includes('导演') || isDirectorAction(msg.content)
 }
 
-// Deterministic Tool Modals State
-const activeToolModal = ref<'backpack' | 'shop' | 'bank' | null>(null)
-const toolLoading = ref(false)
-const toolFeedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
-
-// Tool tabs & inputs
-const backpackFilter = ref<string>('all')
-const shopTab = ref<'buy' | 'sell'>('buy')
-const bankMode = ref<'deposit' | 'withdraw'>('deposit')
-const bankAmount = ref<number>(20)
-
-function showFeedback(type: 'success' | 'error', message: string) {
-  toolFeedback.value = { type, message }
-  setTimeout(() => {
-    if (toolFeedback.value?.message === message) {
-      toolFeedback.value = null
-    }
-  }, 4500)
-}
+// Deterministic tool modals (backpack / shop / bank): state + handlers
+// live in the useWorldTools composable to keep this component manageable.
+const {
+  activeToolModal,
+  toolLoading,
+  toolFeedback,
+  backpackFilter,
+  shopTab,
+  bankMode,
+  bankAmount,
+  showFeedback,
+  handleUseItem,
+  handleDropItem,
+  handleBuyItem,
+  handleSellItem,
+  handleBankExecute,
+} = useWorldTools(props.world, (w, newMsg) => emit('update-world', w, newMsg))
 
 // Psychological Dossier & Metric State
 const inspectingCharacter = ref<any | null>(null)
@@ -200,39 +201,6 @@ function handleQuickRoleplayAction(targetName: string, actionDesc: string) {
 }
 
 // Quantitative Status Helpers
-function getAffectionInfo(val?: number) {
-  const v = Math.min(100, Math.max(0, val ?? 35))
-  if (v >= 80) return { label: '倾心誓约', color: 'text-rose-400', barColor: 'bg-rose-500', badgeBg: 'bg-rose-950/80 border-rose-700/60 text-rose-300' }
-  if (v >= 60) return { label: '信赖亲密', color: 'text-pink-400', barColor: 'bg-pink-500', badgeBg: 'bg-pink-950/60 border-pink-700/40 text-pink-300' }
-  if (v >= 40) return { label: '友善相知', color: 'text-amber-300', barColor: 'bg-amber-400', badgeBg: 'bg-amber-950/60 border-amber-700/40 text-amber-300' }
-  if (v >= 20) return { label: '客套疏离', color: 'text-gray-400', barColor: 'bg-gray-500', badgeBg: 'bg-gray-900 border-gray-700/50 text-gray-400' }
-  return { label: '戒备敌意', color: 'text-red-400', barColor: 'bg-red-500', badgeBg: 'bg-red-950/80 border-red-700/60 text-red-300' }
-}
-
-function getFearInfo(val?: number) {
-  const v = Math.min(100, Math.max(0, val ?? 5))
-  if (v >= 70) return { label: '恐慌崩溃', color: 'text-purple-300', barColor: 'bg-purple-600', badgeBg: 'bg-purple-950/90 border-purple-700 text-purple-200' }
-  if (v >= 40) return { label: '畏惧忌惮', color: 'text-violet-400', barColor: 'bg-violet-500', badgeBg: 'bg-violet-950/60 border-violet-700/40 text-violet-300' }
-  if (v >= 20) return { label: '心存防备', color: 'text-indigo-400', barColor: 'bg-indigo-500', badgeBg: 'bg-indigo-950/60 border-indigo-700/40 text-indigo-300' }
-  return { label: '从容镇定', color: 'text-emerald-400', barColor: 'bg-emerald-500', badgeBg: 'bg-emerald-950/60 border-emerald-700/40 text-emerald-300' }
-}
-
-function getObedienceInfo(val?: number) {
-  const v = Math.min(100, Math.max(0, val ?? 15))
-  if (v >= 70) return { label: '唯命是从', color: 'text-yellow-400', barColor: 'bg-yellow-400', badgeBg: 'bg-yellow-950/80 border-yellow-700/60 text-yellow-300' }
-  if (v >= 40) return { label: '顺从听令', color: 'text-amber-400', barColor: 'bg-amber-500', badgeBg: 'bg-amber-950/60 border-amber-700/40 text-amber-300' }
-  if (v >= 20) return { label: '独立自主', color: 'text-sky-400', barColor: 'bg-sky-500', badgeBg: 'bg-sky-950/60 border-sky-700/40 text-sky-300' }
-  return { label: '桀骜不驯', color: 'text-rose-400', barColor: 'bg-rose-500', badgeBg: 'bg-rose-950/60 border-rose-700/40 text-rose-300' }
-}
-
-function getTrustInfo(val?: number) {
-  const v = Math.min(100, Math.max(0, val ?? 30))
-  if (v >= 75) return { label: '推心置腹', color: 'text-teal-300', barColor: 'bg-teal-400' }
-  if (v >= 50) return { label: '深切认可', color: 'text-emerald-400', barColor: 'bg-emerald-500' }
-  if (v >= 25) return { label: '试探观察', color: 'text-blue-400', barColor: 'bg-blue-500' }
-  return { label: '深怀猜忌', color: 'text-zinc-400', barColor: 'bg-zinc-500' }
-}
-
 // Current location info
 const currentLocationInfo = computed(() => {
   return props.world.locations.find((l) => l.name === props.world.current_location) || props.world.locations[0]
@@ -340,126 +308,6 @@ const currentLocationHasBank = computed(() => {
 })
 
 // Tool API Operations
-async function handleUseItem(item: InventoryItem) {
-  if (toolLoading.value) return
-  toolLoading.value = true
-  try {
-    const res = await api.useInventoryItem(props.world.id, item.name)
-    emit('update-world', res.world, res.system_message)
-    showFeedback('success', res.message)
-  } catch (err: any) {
-    showFeedback('error', err.message || '使用物品失败')
-  } finally {
-    toolLoading.value = false
-  }
-}
-
-async function handleDropItem(item: InventoryItem) {
-  if (toolLoading.value) return
-  const confirmed = await confirmAction({
-    title: '丢弃物品',
-    detail: item.name,
-    message: `确定要从行囊中丢弃【${item.name}】吗？丢弃后该物品会留在当前场景。`,
-    confirmLabel: '确认丢弃',
-  })
-  if (!confirmed) return
-  toolLoading.value = true
-  try {
-    const res = await api.dropInventoryItem(props.world.id, item.name, 1)
-    emit('update-world', res.world, res.system_message)
-    showFeedback('success', res.message)
-  } catch (err: any) {
-    showFeedback('error', err.message || '丢弃物品失败')
-  } finally {
-    toolLoading.value = false
-  }
-}
-
-async function handleBuyItem(shopItem: ShopItem) {
-  if (toolLoading.value) return
-  const currentGold = props.world.player?.gold || 0
-  if (currentGold < shopItem.price) {
-    showFeedback('error', `随身金币不足！购买【${shopItem.name}】需 ${shopItem.price} G，您随身仅有 ${currentGold} G。`)
-    return
-  }
-  toolLoading.value = true
-  try {
-    const res = await api.buyShopItem(props.world.id, shopItem.id || shopItem.name, 1)
-    emit('update-world', res.world, res.system_message)
-    showFeedback('success', res.message)
-  } catch (err: any) {
-    showFeedback('error', err.message || '购买商品失败')
-  } finally {
-    toolLoading.value = false
-  }
-}
-
-async function handleSellItem(item: InventoryItem) {
-  if (toolLoading.value) return
-  toolLoading.value = true
-  try {
-    const res = await api.sellShopItem(props.world.id, item.name, 1)
-    emit('update-world', res.world, res.system_message)
-    showFeedback('success', res.message)
-  } catch (err: any) {
-    showFeedback('error', err.message || '出售物品失败')
-  } finally {
-    toolLoading.value = false
-  }
-}
-
-async function handleBankExecute() {
-  if (toolLoading.value) return
-  const amt = Math.floor(bankAmount.value)
-  if (!amt || amt <= 0) {
-    showFeedback('error', '请输入有效的金额（必须大于0）')
-    return
-  }
-  if (bankMode.value === 'deposit' && (props.world.player?.gold || 0) < amt) {
-    showFeedback('error', `随身现金不足！您打算存入 ${amt} G，但随身现金仅有 ${props.world.player?.gold || 0} G。`)
-    return
-  }
-  if (bankMode.value === 'withdraw' && (props.world.player?.bank_gold || 0) < amt) {
-    showFeedback('error', `钱庄储蓄不足！您打算支取 ${amt} G，但钱庄储蓄仅有 ${props.world.player?.bank_gold || 0} G。`)
-    return
-  }
-
-  toolLoading.value = true
-  try {
-    if (bankMode.value === 'deposit') {
-      const res = await api.bankDeposit(props.world.id, amt)
-      emit('update-world', res.world, res.system_message)
-      showFeedback('success', res.message)
-    } else {
-      const res = await api.bankWithdraw(props.world.id, amt)
-      emit('update-world', res.world, res.system_message)
-      showFeedback('success', res.message)
-    }
-  } catch (err: any) {
-    showFeedback('error', err.message || '钱庄操作失败')
-  } finally {
-    toolLoading.value = false
-  }
-}
-
-function getItemTypeLabel(type: string): string {
-  switch (type) {
-    case 'consumable': return '消耗品'
-    case 'weapon': return '武器'
-    case 'armor': return '防具'
-    default: return '杂物'
-  }
-}
-
-function getItemTypeBadgeClass(type: string): string {
-  switch (type) {
-    case 'consumable': return 'bg-emerald-950/80 text-emerald-300 border-emerald-800/40'
-    case 'weapon': return 'bg-rose-950/80 text-rose-300 border-rose-800/40'
-    case 'armor': return 'bg-blue-950/80 text-blue-300 border-blue-800/40'
-    default: return 'bg-gray-800 text-gray-300 border-gray-700/50'
-  }
-}
-
 // Get latest DM choices with intelligent fallbacks
 const latestChoices = computed(() => {
   for (let i = props.messages.length - 1; i >= 0; i--) {
@@ -680,314 +528,6 @@ function handleSelectNPCTarget(npcName: string) {
   if (!inputAction.value.includes(`@${npcName}`)) {
     inputAction.value = `@${npcName} ` + inputAction.value
   }
-}
-
-function escapeHtml(text: string): string {
-  if (!text) return ''
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
-}
-
-function getCharacterTheme(name: string) {
-  if (name === '你' || name.startsWith('你') || name === props.world.player?.name) {
-    return {
-      badgeBg: 'bg-gradient-to-r from-amber-950/90 to-purple-950/90 border-amber-500/70 text-amber-200',
-      ringColor: 'ring-amber-400/80',
-      quoteBg: 'bg-amber-950/30 border-amber-500/50 text-amber-100 font-medium',
-      borderAccent: 'border-amber-400',
-    }
-  }
-  if (name.includes('黛玉')) {
-    return {
-      badgeBg: 'bg-rose-950/80 border-rose-500/50 text-rose-200',
-      ringColor: 'ring-rose-400/60',
-      quoteBg: 'bg-rose-950/25 border-rose-500/40 text-rose-50',
-      borderAccent: 'border-rose-400',
-    }
-  }
-  if (name.includes('宝钗')) {
-    return {
-      badgeBg: 'bg-amber-950/80 border-amber-500/50 text-amber-200',
-      ringColor: 'ring-amber-400/60',
-      quoteBg: 'bg-amber-950/25 border-amber-500/40 text-amber-50',
-      borderAccent: 'border-amber-400',
-    }
-  }
-  if (name.includes('宝玉')) {
-    return {
-      badgeBg: 'bg-red-950/80 border-red-500/50 text-red-200',
-      ringColor: 'ring-red-400/60',
-      quoteBg: 'bg-red-950/25 border-red-500/40 text-red-50',
-      borderAccent: 'border-red-400',
-    }
-  }
-  if (name.includes('凤姐') || name.includes('熙凤')) {
-    return {
-      badgeBg: 'bg-yellow-950/80 border-yellow-500/50 text-yellow-200',
-      ringColor: 'ring-yellow-400/60',
-      quoteBg: 'bg-yellow-950/25 border-yellow-500/40 text-yellow-50',
-      borderAccent: 'border-yellow-400',
-    }
-  }
-  if (name.includes('紫鹃') || name.includes('袭人') || name.includes('侍女') || name.includes('丫鬟') || name.includes('雪雁') || name.includes('晴雯')) {
-    return {
-      badgeBg: 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200',
-      ringColor: 'ring-emerald-400/60',
-      quoteBg: 'bg-emerald-950/25 border-emerald-500/40 text-emerald-50',
-      borderAccent: 'border-emerald-400',
-    }
-  }
-  if (name.includes('太医') || name.includes('大夫') || name.includes('医生') || name.includes('王太医')) {
-    return {
-      badgeBg: 'bg-cyan-950/80 border-cyan-500/50 text-cyan-200',
-      ringColor: 'ring-cyan-400/60',
-      quoteBg: 'bg-cyan-950/25 border-cyan-500/40 text-cyan-50',
-      borderAccent: 'border-cyan-400',
-    }
-  }
-  if (name.includes('湘云')) {
-    return {
-      badgeBg: 'bg-orange-950/80 border-orange-500/50 text-orange-200',
-      ringColor: 'ring-orange-400/60',
-      quoteBg: 'bg-orange-950/25 border-orange-500/40 text-orange-50',
-      borderAccent: 'border-orange-400',
-    }
-  }
-  if (name.includes('探春')) {
-    return {
-      badgeBg: 'bg-sky-950/80 border-sky-500/50 text-sky-200',
-      ringColor: 'ring-sky-400/60',
-      quoteBg: 'bg-sky-950/25 border-sky-500/40 text-sky-50',
-      borderAccent: 'border-sky-400',
-    }
-  }
-  if (name.includes('妙玉')) {
-    return {
-      badgeBg: 'bg-teal-950/80 border-teal-500/50 text-teal-200',
-      ringColor: 'ring-teal-400/60',
-      quoteBg: 'bg-teal-950/25 border-teal-500/40 text-teal-50',
-      borderAccent: 'border-teal-400',
-    }
-  }
-  if (name.includes('可卿') || name.includes('仙姑') || name.includes('警幻')) {
-    return {
-      badgeBg: 'bg-fuchsia-950/80 border-fuchsia-500/50 text-fuchsia-200',
-      ringColor: 'ring-fuchsia-400/60',
-      quoteBg: 'bg-fuchsia-950/25 border-fuchsia-500/40 text-fuchsia-50',
-      borderAccent: 'border-fuchsia-400',
-    }
-  }
-  if (name.includes('贾母') || name.includes('太君')) {
-    return {
-      badgeBg: 'bg-purple-950/80 border-purple-500/50 text-purple-200',
-      ringColor: 'ring-purple-400/60',
-      quoteBg: 'bg-purple-950/25 border-purple-500/40 text-purple-50',
-      borderAccent: 'border-purple-400',
-    }
-  }
-
-  // Default theme
-  return {
-    badgeBg: 'bg-indigo-950/80 border-indigo-500/50 text-indigo-200',
-    ringColor: 'ring-indigo-400/60',
-    quoteBg: 'bg-indigo-950/25 border-indigo-500/40 text-indigo-50',
-    borderAccent: 'border-indigo-400',
-  }
-}
-
-function getCharacterInfo(name: string) {
-  const cleanName = name.replace(/[*#_~`【】「」]/g, '').trim()
-  const playerName = props.world.player?.name || '你'
-
-  if (
-    cleanName === '你' ||
-    cleanName === '我' ||
-    cleanName.startsWith('你') ||
-    cleanName.includes('主角') ||
-    cleanName === playerName
-  ) {
-    return {
-      name: playerName.includes('你') ? playerName : `你 (${playerName})`,
-      avatar: props.world.player?.avatar || '',
-      colorTheme: getCharacterTheme('你'),
-      isPlayer: true,
-    }
-  }
-
-  if (allBoundCharacters.value && allBoundCharacters.value.length > 0) {
-    const found = allBoundCharacters.value.find(
-      (c) => c.name === cleanName || c.name.includes(cleanName) || cleanName.includes(c.name)
-    )
-    if (found) {
-      return {
-        name: found.name,
-        avatar: found.avatar || '',
-        colorTheme: getCharacterTheme(found.name),
-        isPlayer: false,
-      }
-    }
-  }
-  if (props.world.npcs && props.world.npcs.length > 0) {
-    const found = props.world.npcs.find(
-      (n) => n.name === cleanName || n.name.includes(cleanName) || cleanName.includes(n.name)
-    )
-    if (found) {
-      return {
-        name: found.name,
-        avatar: found.avatar || '',
-        colorTheme: getCharacterTheme(found.name),
-        isPlayer: false,
-      }
-    }
-  }
-
-  return {
-    name: cleanName,
-    avatar: '',
-    colorTheme: getCharacterTheme(cleanName),
-    isPlayer: false,
-  }
-}
-
-function getUserActionForDM(idx: number): string | null {
-  for (let i = idx - 1; i >= 0; i--) {
-    if (props.messages[i].role === 'user') {
-      return props.messages[i].content
-    }
-  }
-  return null
-}
-
-function formatNovelParagraph(text: string): string {
-  let clean = text.replace(/^\*+|\*+$/g, '').trim()
-  if (!clean) return ''
-
-  // 1. Robust dialogue extraction: handles **贾探春**：, 贾探春**：, 贾探春*：, 贾探春：, etc.
-  const m = clean.match(/^[*#\s]*([^：:\s*「“『"（(]{1,10})[*#\s]*[：:]\s*(.*)$/)
-  if (m) {
-    const rawSpeaker = m[1].replace(/^\*+|\*+$/g, '').trim()
-    let rest = m[2].replace(/^\*+\s+(?=\*)/, '').trim()
-
-    let stage = ''
-    const stageMatch = rest.match(/^(?:[\*（(]([^*）)]+)[\*）)]|\*([^*]+)\*)\s*(.*)$/)
-    if (stageMatch) {
-      stage = (stageMatch[1] || stageMatch[2]).trim()
-      rest = stageMatch[3].trim()
-    } else {
-      // Check for orphan closing asterisk before quotes (e.g. 贾探春*：神态动作* “台词”)
-      const orphanStage = rest.match(/^([^*「“『"（()]+)\*\s*([「“『"][\s\S]*)$/)
-      if (orphanStage) {
-        stage = orphanStage[1].trim()
-        rest = orphanStage[2].trim()
-      }
-    }
-
-    if (rest || stage) {
-      const isPlayer = rawSpeaker === '你' || rawSpeaker === (props.world.player?.name || '')
-      const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
-      const badgeText = escapeHtml(rawSpeaker)
-
-      let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
-      html += `<span class="${speakerClass}">${badgeText}${rest ? '：' : ''}</span>`
-      if (stage) {
-        html += `<span class="text-gray-400 text-xs sm:text-sm italic ${rest ? 'mr-1.5' : 'ml-1.5'}">(${escapeHtml(stage)})</span>`
-      }
-      if (rest) {
-        let formattedSpeech = escapeHtml(rest)
-        formattedSpeech = formattedSpeech.replace(
-          /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
-          '<span class="text-amber-100 font-medium">$1</span>'
-        )
-        html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
-      }
-      html += `</div>`
-      return html
-    }
-  }
-
-  // 2. Normal prose paragraph (clean up rogue asterisks around colons)
-  clean = clean.replace(/\*{1,3}([：:])\*{0,3}/g, '$1')
-  let formatted = escapeHtml(clean)
-  formatted = formatted.replace(
-    /\*\*([^*]+)\*\*/g,
-    '<strong class="text-purple-200 font-semibold">$1</strong>'
-  )
-  formatted = formatted.replace(
-    /\*([^*]+)\*/g,
-    '<span class="text-gray-400 text-xs sm:text-sm italic">($1)</span>'
-  )
-  formatted = formatted.replace(
-    /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
-    '<span class="text-amber-100 font-medium">$1</span>'
-  )
-
-  return `<p class="my-2.5 text-[15px] md:text-base text-gray-200 leading-[1.85] tracking-wide select-text font-normal">${formatted}</p>`
-}
-
-// Convert narrative into clean, immersive novel / script reading text
-function formatNarrative(text: string): string {
-  if (!text) return ''
-
-  // 1. Strip system/choices/state tags
-  let cleanText = text
-    .replace(/<choices>[\s\S]*?<\/choices>/g, '')
-    .replace(/<state_update>[\s\S]*?<\/state_update>/g, '')
-
-  // 2. Strip artificial meta-headers e.g. 【分镜 · 蕉阴暗处·导演旁观】, 【幕后暗涌】, 【隔帘私语】
-  cleanText = cleanText.replace(/【(?:分镜|镜头|导演|幕后|隔帘|离场|场外|配角|不在场|暗中|调度)[^】\n]*】/g, '')
-
-  // 3. Split by newlines into paragraphs
-  const rawSections = cleanText
-    .split(/\n{2,}/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-
-  const renderedBlocks: string[] = []
-
-  for (let i = 0; i < rawSections.length; i++) {
-    const sec = rawSections[i]
-    const nextSec = i + 1 < rawSections.length ? rawSections[i + 1] : null
-
-    // Filter choices or metadata
-    if (
-      sec.startsWith('**当前可行动选项') ||
-      sec.startsWith('当前可行动选项') ||
-      sec.startsWith('**行动选项') ||
-      sec.startsWith('---') ||
-      sec === '***'
-    ) {
-      continue
-    }
-
-    // Clean location / scene indicator (format like screenplay scene heading)
-    if (sec.startsWith('【地点') || sec.startsWith('【场景') || sec.startsWith('【时间')) {
-      const sceneTitle = sec.replace(/[【】]/g, '').trim()
-      renderedBlocks.push(
-        `<div class="text-xs text-purple-300/80 font-mono my-3 tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>${escapeHtml(sceneTitle)}</span></div>`
-      )
-      continue
-    }
-
-    // Lead-in followed by quote in next paragraph (e.g. 林黛玉轻叹道： \n\n “宝玉...”)
-    const cleanSec = sec.replace(/^\*+|\*+$/g, '').trim()
-    const isLeadIn = /(?:说道|道|笑问|喝道|冷笑|颤声|急道|轻叹|柔声|正色|怒道|忙道|接口|笑道|问|：|:)[：:，,]?\s*\*?$/.test(cleanSec)
-    const nextIsQuote = nextSec && /^[「“『"]/.test(nextSec.trim())
-
-    if (isLeadIn && nextIsQuote) {
-      renderedBlocks.push(formatNovelParagraph(`${cleanSec} ${nextSec.trim()}`))
-      i++
-      continue
-    }
-
-    // Standard novel paragraph
-    renderedBlocks.push(formatNovelParagraph(sec))
-  }
-
-  return renderedBlocks.join('')
 }
 
 function handleExportWorld() {
@@ -1653,12 +1193,12 @@ function handleExportWorld() {
 
               <!-- Origin Action Lead-in (Subtle, clean novel-heading style) -->
               <div
-                v-if="getUserActionForDM(idx)"
+                v-if="getUserActionForDM(messages, idx)"
                 class="text-xs text-gray-400/80 pb-2 mb-2.5 border-b border-gray-800/60 flex items-center gap-1.5 min-w-0"
               >
-                <span :class="isDirectorAction(getUserActionForDM(idx)!) ? 'text-amber-400 font-bold' : 'text-purple-400 font-bold'">↳</span>
-                <span class="font-medium shrink-0">{{ isDirectorAction(getUserActionForDM(idx)!) ? '🎬 导演调度：' : '承接行动：' }}</span>
-                <span class="text-gray-300 italic truncate select-text">“{{ getUserActionForDM(idx) }}”</span>
+                <span :class="isDirectorAction(getUserActionForDM(messages, idx)!) ? 'text-amber-400 font-bold' : 'text-purple-400 font-bold'">↳</span>
+                <span class="font-medium shrink-0">{{ isDirectorAction(getUserActionForDM(messages, idx)!) ? '🎬 导演调度：' : '承接行动：' }}</span>
+                <span class="text-gray-300 italic truncate select-text">“{{ getUserActionForDM(messages, idx) }}”</span>
               </div>
 
               <!-- Case 1: Actively streaming or completed narrative content -->
@@ -1666,7 +1206,7 @@ function handleExportWorld() {
                 v-if="msg.content && msg.content.trim()"
                 class="rp-content text-[15px] md:text-base leading-relaxed text-gray-200 tracking-wide font-normal"
               >
-                <div v-html="formatNarrative(msg.content)"></div>
+                <div v-html="formatNarrative(msg.content, world.player?.name || '你')"></div>
                 <!-- Inline typing pulse when this is the actively generating message -->
                 <span
                   v-if="isGenerating && idx === messages.length - 1"

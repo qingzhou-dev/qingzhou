@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"qingzhou/server/internal/auth"
 	"qingzhou/server/internal/model"
 	"qingzhou/server/internal/service"
 	"qingzhou/server/internal/storage"
@@ -47,6 +48,20 @@ func NewHandler(store *storage.Storage, uploadDir string) *Handler {
 func (h *Handler) RegisterRoutes(r *gin.Engine) {
 	api := r.Group("/api/v1")
 	{
+		// Public auth endpoints (no token required)
+		auth := api.Group("/auth")
+		{
+			auth.POST("/setup", h.SetupPassword)
+			auth.POST("/login", h.Login)
+			auth.POST("/logout", h.Logout)
+		}
+
+		// Everything below requires a valid bearer token once a password is configured.
+		api.Use(h.authMiddleware())
+
+		// Password change requires an active session.
+		api.POST("/auth/password", h.ChangePassword)
+
 		// ================= 1-on-1 Character Routes =================
 		api.GET("/characters", h.ListCharacters)
 		api.GET("/characters/:id", h.GetCharacter)
@@ -2113,20 +2128,214 @@ func (h *Handler) GetSettings(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, st)
+	c.JSON(http.StatusOK, publicSettings(st))
+}
+
+// publicSettings strips secrets and masks the API key for client responses.
+func publicSettings(st *model.Settings) gin.H {
+	return gin.H{
+		"provider":       st.Provider,
+		"base_url":       st.BaseURL,
+		"api_key":        auth.MaskAPIKey(st.APIKey),
+		"model":          st.Model,
+		"user_persona":   st.UserPersona,
+		"user_desc":      st.UserDesc,
+		"temperature":    st.Temperature,
+		"top_p":          st.TopP,
+		"max_tokens":     st.MaxTokens,
+		"context_limit":  st.ContextLimit,
+		"mock_mode":      st.MockMode,
+	}
 }
 
 func (h *Handler) UpdateSettings(c *gin.Context) {
-	var st model.Settings
-	if err := c.ShouldBindJSON(&st); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	if err := h.store.SaveSettings(&st); err != nil {
+	st, err := h.store.GetSettings()
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, st)
+	var patch model.Settings
+	if err := c.ShouldBindJSON(&patch); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Password changes go through the dedicated endpoint (POST /auth/password),
+	// which re-hashes and keeps the same signing secret.
+	if patch.APIKey != "" && !auth.IsMaskedAPIKey(patch.APIKey) {
+		st.APIKey = patch.APIKey
+	}
+	if patch.Provider != "" {
+		st.Provider = patch.Provider
+	}
+	if patch.BaseURL != "" {
+		st.BaseURL = patch.BaseURL
+	}
+	if patch.Model != "" {
+		st.Model = patch.Model
+	}
+	st.UserPersona = patch.UserPersona
+	st.UserDesc = patch.UserDesc
+	if patch.Temperature != 0 {
+		st.Temperature = patch.Temperature
+	}
+	if patch.TopP != 0 {
+		st.TopP = patch.TopP
+	}
+	if patch.MaxTokens != 0 {
+		st.MaxTokens = patch.MaxTokens
+	}
+	if patch.ContextLimit != 0 {
+		st.ContextLimit = patch.ContextLimit
+	}
+	st.MockMode = patch.MockMode
+
+	if err := h.store.SaveSettings(st); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, publicSettings(st))
+}
+
+// SetupPassword configures the initial password; only available before any
+// password exists (the forced-configuration bootstrap flow).
+func (h *Handler) SetupPassword(c *gin.Context) {
+	st, err := h.store.GetSettings()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if st.AuthPasswordHash != "" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "密码已配置，请直接登录"})
+		return
+	}
+
+	var req struct {
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if len([]rune(req.Password)) < 8 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "密码至少 8 个字符"})
+		return
+	}
+
+	hash, err := auth.HashPassword(req.Password)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	st.AuthPasswordHash = hash
+	if st.AuthSecret == "" {
+		if secret, err := auth.NewSecret(); err == nil {
+			st.AuthSecret = secret
+		}
+	}
+	if err := h.store.SaveSettings(st); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	token, err := auth.IssueToken(st.AuthSecret, time.Now())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "token": token})
+}
+
+// Login verifies the password and issues a session token.
+func (h *Handler) Login(c *gin.Context) {
+	var req struct {
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	st, err := h.store.GetSettings()
+	if err != nil || st.AuthPasswordHash == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "平台尚未设置访问密码，请先设置初始密码", "code": "auth_not_configured"})
+		return
+	}
+	if !auth.VerifyPassword(req.Password, st.AuthPasswordHash) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "密码错误", "code": "auth_invalid"})
+		return
+	}
+	token, err := auth.IssueToken(st.AuthSecret, time.Now())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "token": token})
+}
+
+// Logout is a client-side token clear; kept as an endpoint for symmetry.
+func (h *Handler) Logout(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// ChangePassword changes the access password for an authenticated session.
+func (h *Handler) ChangePassword(c *gin.Context) {
+	var req struct {
+		Old string `json:"old"`
+		New string `json:"new"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if len([]rune(req.New)) < 8 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "新密码至少 8 个字符"})
+		return
+	}
+
+	st, err := h.store.GetSettings()
+	if err != nil || st.AuthPasswordHash == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "平台尚未设置访问密码", "code": "auth_not_configured"})
+		return
+	}
+	if !auth.VerifyPassword(req.Old, st.AuthPasswordHash) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "旧密码错误", "code": "auth_invalid"})
+		return
+	}
+
+	hash, err := auth.HashPassword(req.New)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	st.AuthPasswordHash = hash
+	if err := h.store.SaveSettings(st); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// authMiddleware gates the API group once a password is configured.
+func (h *Handler) authMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		st, err := h.store.GetSettings()
+		if err != nil || st.AuthPasswordHash == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "平台尚未设置访问密码，请先设置初始密码",
+				"code":  "auth_not_configured",
+			})
+			return
+		}
+		token := strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer ")
+		if !auth.VerifyToken(st.AuthSecret, token, time.Now()) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error": "未登录或登录已过期，请重新登录",
+				"code":  "auth_required",
+			})
+			return
+		}
+		c.Next()
+	}
 }
 
 // FetchModelsRequest specifies optional overrides for testing/fetching models

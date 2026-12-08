@@ -219,6 +219,8 @@ type Settings struct {
 	MaxTokens    int     `json:"max_tokens"`
 	ContextLimit int     `json:"context_limit"`
 	MockMode     bool    `json:"mock_mode"`
+	AuthPasswordHash string `json:"auth_password_hash,omitempty"` // PBKDF2 哈希；空 = 未配置密码
+	AuthSecret       string `json:"auth_secret,omitempty"`       // token 签名密钥（随机生成）
 }
 
 // TavernCardV2 representation for card import

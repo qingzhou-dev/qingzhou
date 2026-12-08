@@ -10,7 +10,9 @@ import SettingsModal from './components/SettingsModal.vue'
 import WorldEditorModal from './components/WorldEditorModal.vue'
 import CharacterEditorModal from './components/CharacterEditorModal.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import LoginGate from './components/LoginGate.vue'
 import { confirmAction } from './confirm'
+import { authed } from './auth'
 
 // State
 const worlds = ref<World[]>([])
@@ -85,6 +87,11 @@ onUnmounted(() => {
     window.visualViewport?.removeEventListener('scroll', updateAppHeight)
   }
 })
+
+async function onAuthed() {
+  // LoginGate already set authed + token; reload all platform data.
+  await loadInitialData()
+}
 
 function loadErrorMessage(error: unknown, fallback: string): string {
   console.error(fallback, error)
@@ -532,6 +539,8 @@ async function handleSaveSettings(newSettings: Settings) {
 
 <template>
   <div :style="{ height: appHeight }" class="fixed inset-0 w-full flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
+    <LoginGate v-if="!authed" @ready="onAuthed" />
+    <template v-else>
     <!-- View 1: 大世界与独立角色大厅 (Hall) -->
     <ScenarioHall
       v-if="currentView === 'hall'"
@@ -642,5 +651,6 @@ async function handleSaveSettings(newSettings: Settings) {
         </button>
       </div>
     </transition>
+    </template>
   </div>
 </template>

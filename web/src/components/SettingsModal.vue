@@ -12,7 +12,8 @@ import {
   Check,
   Sparkles,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Lock
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -42,6 +43,34 @@ const fetchingModels = ref(false)
 const availableModels = ref<string[]>([])
 const fetchError = ref('')
 const customModelMode = ref(false)
+
+const oldPwd = ref('')
+const newPwd = ref('')
+const pwdError = ref('')
+const pwdSaving = ref(false)
+
+async function changePwd() {
+  pwdError.value = ''
+  if (newPwd.value.length < 8) {
+    pwdError.value = '新密码至少 8 个字符'
+    return
+  }
+  pwdSaving.value = true
+  try {
+    const res = await api.changePassword(oldPwd.value, newPwd.value)
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      throw new Error(body.error || '修改失败')
+    }
+    oldPwd.value = ''
+    newPwd.value = ''
+    emit('close')
+  } catch (e) {
+    pwdError.value = e instanceof Error ? e.message : '修改失败'
+  } finally {
+    pwdSaving.value = false
+  }
+}
 
 watch(
   () => form.value.api_key,
@@ -339,6 +368,38 @@ function handleSave() {
             />
           </div>
         </div>
+      </div>
+
+      <!-- Access password -->
+      <div class="px-6 py-4 border-t border-gray-800 bg-[#11131c]">
+        <div class="flex items-center gap-1.5 mb-3">
+          <Lock class="w-3.5 h-3.5 text-amber-400" />
+          <label class="text-xs font-semibold text-gray-300">平台访问密码</label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input
+            v-model="oldPwd"
+            type="password"
+            autocomplete="current-password"
+            placeholder="旧密码"
+            class="bg-gray-950/80 border border-gray-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-gray-100 placeholder-gray-600 focus:outline-none"
+          />
+          <input
+            v-model="newPwd"
+            type="password"
+            autocomplete="new-password"
+            placeholder="新密码（≥8 字符）"
+            class="bg-gray-950/80 border border-gray-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-gray-100 placeholder-gray-600 focus:outline-none"
+          />
+        </div>
+        <p v-if="pwdError" class="text-[11px] text-red-400 mt-2">{{ pwdError }}</p>
+        <button
+          @click="changePwd"
+          :disabled="pwdSaving || !oldPwd || !newPwd"
+          class="mt-3 px-4 py-1.5 rounded-lg text-xs bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-600/40 disabled:opacity-40 transition-colors"
+        >
+          {{ pwdSaving ? '修改中…' : '修改访问密码' }}
+        </button>
       </div>
 
       <!-- Footer -->

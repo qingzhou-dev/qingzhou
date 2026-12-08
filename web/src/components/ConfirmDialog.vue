@@ -59,7 +59,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       :aria-label="options.title"
       @click.self="cancel"
     >
-      <div class="w-full max-w-md rounded-3xl border border-rose-900/50 bg-gradient-to-b from-[#1a1520] to-[#121520] shadow-2xl shadow-black/60 overflow-hidden">
+      <div class="w-full max-w-md rounded-3xl border border-rose-900/50 bg-gradient-to-b from-[#1a1520] to-[#0f1a22] shadow-2xl shadow-black/60 overflow-hidden">
         <div class="flex items-start gap-3 px-6 pt-5">
           <div class="w-10 h-10 rounded-2xl bg-rose-950/70 border border-rose-700/60 flex items-center justify-center shrink-0">
             <AlertTriangle class="w-5 h-5 text-rose-400" />

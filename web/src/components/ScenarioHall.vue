@@ -106,17 +106,17 @@ function handleExportCharacter(char: Character, e: Event) {
 </script>
 
 <template>
-  <div class="flex-1 min-h-0 overflow-y-auto bg-[#0a0c12] text-gray-100 flex flex-col select-none">
+  <div class="flex-1 min-h-0 overflow-y-auto bg-[#0b1219] text-gray-100 flex flex-col select-none">
     <!-- Top Header in Hall -->
-    <header class="border-b border-gray-800/80 px-4 md:px-6 py-2.5 md:py-0 h-auto md:h-16 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0e111a]/85 backdrop-blur-md sticky top-0 z-20">
+    <header class="border-b border-gray-800/80 px-4 md:px-6 py-2.5 md:py-0 h-auto md:h-16 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0d1a22]/85 backdrop-blur-md sticky top-0 z-20">
       <div class="flex items-center justify-between w-full md:w-auto">
         <div class="flex items-center space-x-2.5">
-          <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-tr from-rose-500 via-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-900/30">
-            <Compass class="w-4 h-4 md:w-5 md:h-5 text-white" />
+          <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-teal-950/80 border border-teal-600/40 flex items-center justify-center shadow-lg shadow-teal-900/20">
+            <Compass class="w-4 h-4 md:w-5 md:h-5 text-teal-300" />
           </div>
           <div>
-            <h1 class="font-bold text-sm md:text-base bg-gradient-to-r from-rose-400 via-purple-300 to-indigo-300 bg-clip-text text-transparent">
-              卿舟 Qingzhou · 世界引擎
+            <h1 class="font-bold text-sm md:text-base text-gray-100">
+              卿舟 <span class="text-teal-300">Qingzhou</span> · 世界引擎
             </h1>
             <p class="text-[10px] text-gray-400 hidden xs:block">开放大世界探索 & 独立角色剧本双模驱动</p>
           </div>
@@ -126,14 +126,14 @@ function handleExportCharacter(char: Character, e: Event) {
         <div class="flex items-center space-x-1.5 md:hidden">
           <button
             @click="fileInput?.click()"
-            class="p-2 rounded-xl bg-purple-950/60 border border-purple-800/60 text-purple-200 text-xs"
+            class="p-2 rounded-xl bg-teal-950/60 border border-teal-800/60 text-teal-200 text-xs"
             title="导入"
           >
             <Upload class="w-3.5 h-3.5" />
           </button>
           <button
             @click="activeTab === 'worlds' ? emit('create-world') : emit('create-character')"
-            class="p-2 rounded-xl bg-purple-600 text-white text-xs font-semibold"
+            class="p-2 rounded-xl bg-teal-600 text-white text-xs font-semibold"
             title="新建"
           >
             <Plus class="w-3.5 h-3.5" />
@@ -152,7 +152,7 @@ function handleExportCharacter(char: Character, e: Event) {
       <div class="flex items-center justify-center bg-gray-950/80 p-1 rounded-2xl border border-gray-800 shadow-inner w-full md:w-auto">
         <button
           @click="activeTab = 'worlds'; selectedTag = '全部'"
-          :class="activeTab === 'worlds' ? 'bg-gradient-to-r from-purple-700 to-indigo-700 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
+          :class="activeTab === 'worlds' ? 'bg-teal-500/12 text-teal-200 border border-teal-500/25 font-semibold' : 'text-gray-400 hover:text-gray-200 border border-transparent'"
           class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
           <Compass class="w-3.5 h-3.5" />
@@ -161,7 +161,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
         <button
           @click="activeTab = 'characters'; selectedTag = '全部'"
-          :class="activeTab === 'characters' ? 'bg-gradient-to-r from-rose-600 to-purple-700 text-white font-bold shadow-md' : 'text-gray-400 hover:text-gray-200'"
+          :class="activeTab === 'characters' ? 'bg-rose-500/12 border border-rose-500/30 text-rose-200 font-semibold' : 'text-gray-400 hover:text-gray-200 border border-transparent'"
           class="flex-1 md:flex-none flex items-center justify-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs transition-all"
         >
           <UserCheck class="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ function handleExportCharacter(char: Character, e: Event) {
         <button
           v-if="activeTab === 'worlds'"
           @click="emit('create-world')"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md transition-all"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>新建大世界</span>
@@ -193,7 +193,7 @@ function handleExportCharacter(char: Character, e: Event) {
         <!-- Import Card -->
         <button
           @click="fileInput?.click()"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-medium transition-all shadow-sm"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-medium transition-all shadow-sm"
           title="导入青舟大世界规范包 (.world.json) 或 SillyTavern 角色卡 (PNG / JSON)"
         >
           <Upload class="w-3.5 h-3.5" />
@@ -227,10 +227,10 @@ function handleExportCharacter(char: Character, e: Event) {
       </div>
 
       <!-- Hero Banner -->
-      <div class="relative rounded-3xl overflow-hidden border border-purple-900/30 bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-gray-950/50 p-8 shadow-2xl">
+      <div class="relative rounded-3xl overflow-hidden border border-slate-700/40 bg-[radial-gradient(ellipse_at_top_right,rgba(45,212,191,0.12),transparent_55%),#0e1a22] p-8">
         <div class="relative z-10 max-w-3xl space-y-3">
-          <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-purple-900/60 border border-purple-600/50 text-[11px] text-purple-200 font-semibold shadow-sm">
-            <Sparkles class="w-3.5 h-3.5 text-purple-300" />
+          <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-teal-900/50 border border-teal-600/40 text-[11px] text-teal-200 font-medium shadow-sm">
+            <Sparkles class="w-3.5 h-3.5 text-teal-300" />
             <span>{{ activeTab === 'worlds' ? '开放大世界跑团探索模式' : '独立角色专属剧情与深度对话' }}</span>
           </div>
 
@@ -251,11 +251,11 @@ function handleExportCharacter(char: Character, e: Event) {
 
       <div v-if="activeTab === 'worlds' && worldsError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
         <div><strong class="block text-rose-200">世界列表暂时无法加载</strong><span class="text-rose-100/70">{{ worldsError }}</span></div>
-        <button @click="emit('retry-worlds')" class="shrink-0 rounded-xl bg-purple-700 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-600">重试</button>
+        <button @click="emit('retry-worlds')" class="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-600">重试</button>
       </div>
       <div v-if="activeTab === 'worlds' && worldSelectionError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
         <div><strong class="block text-rose-200">暂时无法进入该世界</strong><span class="text-rose-100/70">{{ worldSelectionError }}</span></div>
-        <button @click="emit('retry-world-selection')" class="shrink-0 rounded-xl bg-purple-700 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-600">重试</button>
+        <button @click="emit('retry-world-selection')" class="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-600">重试</button>
       </div>
       <div v-if="activeTab === 'characters' && charactersError" role="alert" class="flex items-center justify-between gap-4 rounded-2xl border border-rose-800/60 bg-rose-950/30 px-4 py-3 text-sm">
         <div><strong class="block text-rose-200">角色列表暂时无法加载</strong><span class="text-rose-100/70">{{ charactersError }}</span></div>
@@ -273,7 +273,7 @@ function handleExportCharacter(char: Character, e: Event) {
             v-for="tag in allTags"
             :key="tag"
             @click="selectedTag = tag"
-            :class="selectedTag === tag ? 'bg-purple-600 text-white font-semibold shadow-md shadow-purple-900/40' : 'bg-gray-900/80 text-gray-400 hover:bg-gray-800 hover:text-gray-200 border border-gray-800'"
+            :class="selectedTag === tag ? 'bg-teal-500/12 border border-teal-500/30 text-teal-200 font-semibold' : 'bg-gray-900/80 text-gray-400 hover:bg-gray-800 hover:text-gray-200 border border-gray-800'"
             class="px-3 py-1.5 rounded-xl transition-all whitespace-nowrap"
           >
             {{ tag }}
@@ -281,7 +281,7 @@ function handleExportCharacter(char: Character, e: Event) {
         </div>
 
         <div class="text-xs text-gray-400">
-          已就绪 <span class="text-purple-300 font-bold">{{ activeTab === 'worlds' ? filteredWorlds.length : filteredCharacters.length }}</span> 个可游玩项目
+          已就绪 <span class="text-teal-300 font-bold">{{ activeTab === 'worlds' ? filteredWorlds.length : filteredCharacters.length }}</span> 个可游玩项目
         </div>
       </div>
 
@@ -291,12 +291,12 @@ function handleExportCharacter(char: Character, e: Event) {
         @dragleave.prevent="isDragging = false"
         @drop.prevent="handleDrop"
         @click="fileInput?.click()"
-        :class="isDragging ? 'border-purple-500 bg-purple-950/40' : 'border-gray-800/80 hover:border-purple-500/40 bg-[#111420]/60'"
+        :class="isDragging ? 'border-teal-500 bg-teal-950/40' : 'border-gray-800/80 hover:border-teal-500/40 bg-[#0f1a22]/60'"
         class="border-2 border-dashed rounded-2xl py-3 px-6 text-center cursor-pointer transition-all flex items-center justify-center space-x-3 group"
       >
-        <Upload class="w-5 h-5 text-purple-400 group-hover:scale-110 transition-transform" />
+        <Upload class="w-5 h-5 text-teal-400 group-hover:scale-110 transition-transform" />
         <span class="text-xs text-gray-300 font-medium">
-          点击或拖拽上传 <span class="text-purple-300 font-bold">青舟大世界规范包 (.world.json)</span> 或 <span class="text-rose-300 font-bold">SillyTavern 角色卡 (PNG / JSON)</span>，即插即玩
+          点击或拖拽上传 <span class="text-teal-300 font-bold">青舟大世界规范包 (.world.json)</span> 或 <span class="text-rose-300 font-bold">SillyTavern 角色卡 (PNG / JSON)</span>，即插即玩
         </span>
       </div>
 
@@ -306,7 +306,7 @@ function handleExportCharacter(char: Character, e: Event) {
           v-for="world in filteredWorlds"
           :key="world.id"
           @click="emit('select-world', world)"
-          class="group rounded-3xl border border-gray-800/90 bg-[#121520] hover:border-purple-500/50 hover:bg-[#151928] transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-xl cursor-pointer hover:shadow-2xl hover:shadow-purple-950/30"
+          class="group rounded-3xl border border-gray-800/90 bg-[#0f1a22] hover:border-teal-500/50 hover:bg-[#131f2a] transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer hover:shadow-lg hover:shadow-teal-950/20"
         >
           <div class="relative h-52 w-full overflow-hidden bg-gray-900">
             <img
@@ -314,7 +314,7 @@ function handleExportCharacter(char: Character, e: Event) {
               :alt="world.title"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter brightness-90 contrast-105"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#121520] via-black/40 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0f1a22] via-black/40 to-transparent"></div>
 
             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span
@@ -328,7 +328,7 @@ function handleExportCharacter(char: Character, e: Event) {
               <span
                 v-for="t in (world.tags || []).slice(0, 3)"
                 :key="t"
-                class="px-2.5 py-0.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 text-[10px] text-purple-200 font-medium"
+                class="px-2.5 py-0.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 text-[10px] text-teal-200 font-medium"
               >
                 {{ t }}
               </span>
@@ -343,7 +343,7 @@ function handleExportCharacter(char: Character, e: Event) {
               </span>
               <span
                 v-else
-                class="px-2.5 py-0.5 rounded-full bg-purple-950/90 border border-purple-500/40 text-purple-200 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
+                class="px-2.5 py-0.5 rounded-full bg-teal-950/90 border border-teal-500/40 text-teal-200 text-[11px] font-semibold backdrop-blur-md flex items-center gap-1 shadow-sm"
               >
                 <Sparkles class="w-3 h-3" /> 全新大世界
               </span>
@@ -357,7 +357,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
           <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
             <div class="space-y-3">
-              <h3 class="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
+              <h3 class="text-lg font-bold text-white group-hover:text-teal-300 transition-colors">
                 {{ world.title }}
               </h3>
 
@@ -367,7 +367,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
               <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
                 <div class="p-2.5 rounded-xl bg-gray-900/80 border border-gray-800 flex items-center space-x-2">
-                  <MapPin class="w-4 h-4 text-purple-400 flex-shrink-0" />
+                  <MapPin class="w-4 h-4 text-teal-400 flex-shrink-0" />
                   <div class="min-w-0">
                     <span class="text-[10px] text-gray-500 block">开放探索区域</span>
                     <span class="text-xs font-semibold text-gray-200 truncate block">
@@ -388,15 +388,15 @@ function handleExportCharacter(char: Character, e: Event) {
               </div>
 
               <!-- Bound Characters Section -->
-              <div class="p-3 rounded-2xl bg-[#161a29]/90 border border-purple-950/60 space-y-2">
+              <div class="p-3 rounded-2xl bg-[#12212b]/90 border border-teal-950/60 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-bold text-gray-200 flex items-center gap-1.5">
-                    <Users class="w-3.5 h-3.5 text-purple-400" />
+                    <Users class="w-3.5 h-3.5 text-teal-400" />
                     已绑定入驻角色 ({{ (world.characters || []).length || (world.npcs || []).length }})
                   </span>
                   <button
                     @click.stop="emit('edit-world', world)"
-                    class="text-[11px] text-purple-400 hover:text-purple-300 font-medium"
+                    class="text-[11px] text-teal-400 hover:text-teal-300 font-medium"
                     title="在此大世界中添加或解绑角色"
                   >
                     + 绑定/调整角色
@@ -409,7 +409,7 @@ function handleExportCharacter(char: Character, e: Event) {
                     :key="c.id || c.name"
                     class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-gray-900/90 border border-gray-800"
                   >
-                    <img :src="c.avatar" :alt="c.name" class="w-5 h-5 rounded-lg object-cover ring-1 ring-purple-500/40" />
+                    <img :src="c.avatar" :alt="c.name" class="w-5 h-5 rounded-lg object-cover ring-1 ring-teal-500/40" />
                     <span class="text-xs font-medium text-gray-200">{{ c.name }}</span>
                   </div>
                 </div>
@@ -420,7 +420,7 @@ function handleExportCharacter(char: Character, e: Event) {
             </div>
 
             <div class="pt-4 border-t border-gray-800/80 flex items-center justify-between">
-              <div class="flex items-center space-x-2 text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2 rounded-xl shadow-lg shadow-purple-900/30 group-hover:from-purple-500 group-hover:to-indigo-500 transition-all">
+              <div class="flex items-center space-x-2 text-xs font-bold text-teal-200 bg-teal-500/10 border border-teal-500/30 px-4 py-2 rounded-xl group-hover:bg-teal-500/20 transition-all">
                 <Compass class="w-4 h-4" />
                 <span>{{ world.message_count && world.message_count > 1 ? '继续世界冒险' : '进入大世界游玩' }}</span>
                 <ArrowRight class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -437,7 +437,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
                 <button
                   @click.stop="emit('edit-world', world)"
-                  class="p-1.5 rounded-lg text-gray-500 hover:text-purple-300 hover:bg-gray-800/80 transition-colors"
+                  class="p-1.5 rounded-lg text-gray-500 hover:text-teal-300 hover:bg-gray-800/80 transition-colors"
                   title="编辑世界背景故事、地点与NPC"
                 >
                   <Pencil class="w-3.5 h-3.5" />
@@ -472,7 +472,7 @@ function handleExportCharacter(char: Character, e: Event) {
           v-for="char in filteredCharacters"
           :key="char.id"
           @click="emit('select-character', char)"
-          class="group rounded-3xl border border-gray-800/90 bg-[#121520] hover:border-rose-500/50 hover:bg-[#161a29] transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-xl cursor-pointer hover:shadow-2xl hover:shadow-rose-950/30"
+          class="group rounded-3xl border border-gray-800/90 bg-[#0f1a22] hover:border-rose-500/50 hover:bg-[#131f2a] transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer hover:shadow-lg hover:shadow-rose-950/20"
         >
           <!-- Card Top: Avatar Banner -->
           <div class="relative h-44 w-full overflow-hidden bg-gray-900">
@@ -481,7 +481,7 @@ function handleExportCharacter(char: Character, e: Event) {
               :alt="char.name"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter brightness-90 contrast-105"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#121520] via-black/30 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0f1a22] via-black/30 to-transparent"></div>
 
             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span

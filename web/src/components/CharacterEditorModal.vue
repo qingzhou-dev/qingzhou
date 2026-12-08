@@ -177,7 +177,7 @@ function removeAlternateGreeting(index: number) {
       </div>
     </transition>
 
-    <div class="bg-[#121520] border border-gray-800 rounded-3xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
+    <div class="bg-[#0f1a22] border border-gray-800 rounded-3xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
       <!-- Modal Header -->
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-[#151928]">
         <div class="flex items-center space-x-3">
@@ -356,14 +356,14 @@ function removeAlternateGreeting(index: number) {
 
         <!-- System Prompt -->
         <div>
-          <label class="block text-xs font-semibold text-purple-300 mb-1.5 flex items-center gap-1.5">
-            <Sparkles class="w-3.5 h-3.5 text-purple-400" />
+          <label class="block text-xs font-semibold text-teal-300 mb-1.5 flex items-center gap-1.5">
+            <Sparkles class="w-3.5 h-3.5 text-teal-400" />
             角色核心 System Prompt (人设注入提示词)
           </label>
           <textarea
             v-model="form.system_prompt"
             rows="4"
-            class="w-full bg-gray-900/90 border border-purple-900/50 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
+            class="w-full bg-gray-900/90 border border-teal-900/50 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
             placeholder="你将扮演该角色与 {{user}} 展开角色扮演。保持人物性格鲜明，对话富有生动细节与心理描写。"
           ></textarea>
         </div>
@@ -473,7 +473,7 @@ function removeAlternateGreeting(index: number) {
 
           <button
             @click="handleSave"
-            class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-rose-900/40 transition-all"
+            class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-900/30 transition-all"
           >
             <Save class="w-4 h-4" />
             <span>保存角色设定</span>

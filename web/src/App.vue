@@ -538,7 +538,7 @@ async function handleSaveSettings(newSettings: Settings) {
 </script>
 
 <template>
-  <div :style="{ height: appHeight }" class="fixed inset-0 w-full flex flex-col bg-[#0a0c12] text-gray-100 overflow-hidden font-sans">
+  <div :style="{ height: appHeight }" class="fixed inset-0 w-full flex flex-col bg-[#0b1219] text-gray-100 overflow-hidden font-sans">
     <LoginGate v-if="!authed" @ready="onAuthed" />
     <template v-else>
     <!-- View 1: 大世界与独立角色大厅 (Hall) -->
@@ -641,7 +641,7 @@ async function handleSaveSettings(newSettings: Settings) {
       <div
         v-if="appToast"
         class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border pointer-events-auto"
-        :class="appToast.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : (appToast.type === 'error' ? 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50' : 'bg-purple-950/95 border-purple-500/80 text-purple-200 shadow-purple-950/50')"
+        :class="appToast.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : (appToast.type === 'error' ? 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50' : 'bg-teal-950/95 border-teal-500/80 text-teal-200 shadow-teal-950/50')"
       >
         <Check v-if="appToast.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
         <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />

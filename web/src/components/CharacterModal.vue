@@ -48,7 +48,7 @@ function handleFileChange(e: Event) {
       <!-- Modal Header -->
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
         <div class="flex items-center space-x-2.5">
-          <div class="p-2 rounded-xl bg-purple-950/60 border border-purple-800/40 text-purple-300">
+          <div class="p-2 rounded-xl bg-teal-950/60 border border-teal-800/40 text-teal-300">
             <Sparkles class="w-4 h-4" />
           </div>
           <div>
@@ -72,7 +72,7 @@ function handleFileChange(e: Event) {
           @dragleave.prevent="isDragging = false"
           @drop.prevent="handleDrop"
           @click="uploadInput?.click()"
-          :class="isDragging ? 'border-purple-500 bg-purple-950/30' : 'border-gray-800 hover:border-purple-500/50 bg-[#161a29]/60'"
+          :class="isDragging ? 'border-teal-500 bg-teal-950/30' : 'border-gray-800 hover:border-teal-500/50 bg-[#12212b]/60'"
           class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center space-y-2 group"
         >
           <input
@@ -82,7 +82,7 @@ function handleFileChange(e: Event) {
             class="hidden"
             @change="handleFileChange"
           />
-          <div class="w-12 h-12 rounded-2xl bg-gray-900 border border-gray-800 group-hover:border-purple-500/40 flex items-center justify-center text-purple-400 transition-colors">
+          <div class="w-12 h-12 rounded-2xl bg-gray-900 border border-gray-800 group-hover:border-teal-500/40 flex items-center justify-center text-teal-400 transition-colors">
             <Upload class="w-6 h-6" />
           </div>
           <div>
@@ -106,13 +106,13 @@ function handleFileChange(e: Event) {
               v-for="char in characters"
               :key="char.id"
               @click="emit('select', char)"
-              :class="activeCharacter?.id === char.id ? 'ring-2 ring-purple-500 bg-[#1e2336]/80' : 'border border-gray-800/80 bg-[#171a27]/60 hover:bg-[#1a1f30]'"
+              :class="activeCharacter?.id === char.id ? 'ring-2 ring-teal-500 bg-[#1e2336]/80' : 'border border-gray-800/80 bg-[#171a27]/60 hover:bg-[#1a1f30]'"
               class="rounded-2xl p-4 cursor-pointer transition-all flex flex-col justify-between group relative overflow-hidden shadow-lg"
             >
               <!-- Active Tag -->
               <div
                 v-if="activeCharacter?.id === char.id"
-                class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-purple-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-md"
+                class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-teal-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-md"
               >
                 <Check class="w-3 h-3" /> 当前
               </div>
@@ -124,14 +124,14 @@ function handleFileChange(e: Event) {
                     v-if="char.avatar"
                     :src="char.avatar"
                     :alt="char.name"
-                    class="w-12 h-12 rounded-xl object-cover ring-1 ring-purple-500/30"
+                    class="w-12 h-12 rounded-xl object-cover ring-1 ring-teal-500/30"
                   />
-                  <div v-else class="w-12 h-12 rounded-xl bg-purple-950 flex items-center justify-center text-purple-300">
+                  <div v-else class="w-12 h-12 rounded-xl bg-teal-950 flex items-center justify-center text-teal-300">
                     <Bot class="w-6 h-6" />
                   </div>
 
                   <div class="min-w-0 flex-1">
-                    <h4 class="font-bold text-sm text-gray-100 truncate group-hover:text-purple-300 transition-colors">
+                    <h4 class="font-bold text-sm text-gray-100 truncate group-hover:text-teal-300 transition-colors">
                       {{ char.name }}
                     </h4>
                     <p class="text-xs text-gray-400 truncate mt-0.5">

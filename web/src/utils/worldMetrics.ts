@@ -19,7 +19,7 @@ export function getAffectionInfo(val?: number): MetricInfo {
 
 export function getFearInfo(val?: number): MetricInfo {
   const v = Math.min(100, Math.max(0, val ?? 5))
-  if (v >= 70) return { label: '恐慌崩溃', color: 'text-purple-300', barColor: 'bg-purple-600', badgeBg: 'bg-purple-950/90 border-purple-700 text-purple-200' }
+  if (v >= 70) return { label: '恐慌崩溃', color: 'text-teal-300', barColor: 'bg-teal-600', badgeBg: 'bg-teal-950/90 border-teal-700 text-teal-200' }
   if (v >= 40) return { label: '畏惧忌惮', color: 'text-violet-400', barColor: 'bg-violet-500', badgeBg: 'bg-violet-950/60 border-violet-700/40 text-violet-300' }
   if (v >= 20) return { label: '心存防备', color: 'text-indigo-400', barColor: 'bg-indigo-500', badgeBg: 'bg-indigo-950/60 border-indigo-700/40 text-indigo-300' }
   return { label: '从容镇定', color: 'text-emerald-400', barColor: 'bg-emerald-500', badgeBg: 'bg-emerald-950/60 border-emerald-700/40 text-emerald-300' }

@@ -208,7 +208,7 @@ function handleSave() {
         <!-- LLM Gateway Configuration -->
         <div class="space-y-4">
           <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Cpu class="w-3.5 h-3.5 text-purple-400" /> 模型服务接口 (OpenAI 兼容协议)
+            <Cpu class="w-3.5 h-3.5 text-teal-400" /> 模型服务接口 (OpenAI 兼容协议)
           </h3>
 
           <!-- Quick Presets -->
@@ -246,7 +246,7 @@ function handleSave() {
               v-model="form.base_url"
               type="text"
               placeholder="https://api.deepseek.com"
-              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-teal-500"
             />
           </div>
 
@@ -259,7 +259,7 @@ function handleSave() {
               v-model="form.api_key"
               type="password"
               placeholder="sk-..."
-              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-teal-500"
             />
           </div>
 
@@ -271,7 +271,7 @@ function handleSave() {
                 type="button"
                 @click="fetchModels"
                 :disabled="fetchingModels || !form.base_url"
-                class="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors disabled:opacity-50"
+                class="text-xs text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors disabled:opacity-50"
                 title="向当前 Base URL 请求 /v1/models 获取可用模型"
               >
                 <RefreshCw class="w-3 h-3" :class="{ 'animate-spin': fetchingModels }" />
@@ -284,7 +284,7 @@ function handleSave() {
               <div class="flex gap-2">
                 <select
                   v-model="form.model"
-                  class="flex-1 bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none focus:border-purple-500"
+                  class="flex-1 bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none focus:border-teal-500"
                 >
                   <option v-for="m in availableModels" :key="m" :value="m">{{ m }}</option>
                 </select>
@@ -307,13 +307,13 @@ function handleSave() {
                   v-model="form.model"
                   type="text"
                   placeholder="deepseek-chat 或 gpt-4o"
-                  class="flex-1 bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+                  class="flex-1 bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-teal-500"
                 />
                 <button
                   v-if="availableModels.length > 0"
                   type="button"
                   @click="customModelMode = false"
-                  class="px-3 py-2 rounded-xl text-xs bg-purple-950/60 hover:bg-purple-900 border border-purple-800 text-purple-300 whitespace-nowrap"
+                  class="px-3 py-2 rounded-xl text-xs bg-teal-950/60 hover:bg-teal-900 border border-teal-800 text-teal-300 whitespace-nowrap"
                 >
                   选择下拉
                 </button>
@@ -339,7 +339,7 @@ function handleSave() {
               v-model="form.user_persona"
               type="text"
               placeholder="旅行者"
-              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-teal-500"
             />
           </div>
 
@@ -349,7 +349,7 @@ function handleSave() {
               v-model="form.user_desc"
               rows="2"
               placeholder="例如：一位戴着银色徽章的年轻游侠，腰挂短剑，性格沉稳冷静……"
-              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+              class="w-full bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-teal-500"
             ></textarea>
           </div>
         </div>
@@ -364,7 +364,7 @@ function handleSave() {
               max="1.5"
               step="0.05"
               v-model.number="form.temperature"
-              class="w-48 accent-purple-500"
+              class="w-48 accent-teal-500"
             />
           </div>
         </div>
@@ -412,7 +412,7 @@ function handleSave() {
         </button>
         <button
           @click="handleSave"
-          class="px-5 py-2 rounded-xl text-xs bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold flex items-center gap-1.5 shadow-lg shadow-purple-900/30 transition-all"
+          class="px-5 py-2 rounded-xl text-xs bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 text-white font-semibold flex items-center gap-1.5 shadow-lg shadow-teal-900/30 transition-all"
         >
           <Check class="w-3.5 h-3.5" /> 保存配置
         </button>

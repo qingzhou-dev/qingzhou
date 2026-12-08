@@ -723,11 +723,11 @@ function handleSave() {
       </div>
     </transition>
 
-    <div class="bg-[#121520] border border-gray-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
+    <div class="bg-[#0f1a22] border border-gray-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-gray-100">
       <!-- Modal Header -->
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-[#151928]">
         <div class="flex items-center space-x-3">
-          <div class="p-2 rounded-xl bg-purple-950/70 border border-purple-800/50 text-purple-300">
+          <div class="p-2 rounded-xl bg-teal-950/70 border border-teal-800/50 text-teal-300">
             <BookOpen class="w-5 h-5" />
           </div>
           <div>
@@ -749,10 +749,10 @@ function handleSave() {
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="px-6 py-2 border-b border-gray-800/80 bg-[#0e111a] flex items-center space-x-2 text-xs overflow-x-auto">
+      <div class="px-6 py-2 border-b border-gray-800/80 bg-[#0d1a22] flex items-center space-x-2 text-xs overflow-x-auto">
         <button
           @click="activeTab = 'characters'"
-          :class="activeTab === 'characters' ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+          :class="activeTab === 'characters' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
           <Users class="w-3.5 h-3.5" />
@@ -761,7 +761,7 @@ function handleSave() {
 
         <button
           @click="activeTab = 'lore'"
-          :class="activeTab === 'lore' ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+          :class="activeTab === 'lore' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
           <Sparkles class="w-3.5 h-3.5" />
@@ -770,7 +770,7 @@ function handleSave() {
 
         <button
           @click="activeTab = 'locations'"
-          :class="activeTab === 'locations' ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+          :class="activeTab === 'locations' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
           <MapPin class="w-3.5 h-3.5" />
@@ -788,7 +788,7 @@ function handleSave() {
 
         <button
           @click="activeTab = 'player'"
-          :class="activeTab === 'player' ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+          :class="activeTab === 'player' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
           <Backpack class="w-3.5 h-3.5" />
@@ -800,10 +800,10 @@ function handleSave() {
       <div class="flex-1 overflow-y-auto p-6 select-text space-y-6">
         <!-- TAB 1: Bound Characters in this Big World -->
         <div v-show="activeTab === 'characters'" class="space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-purple-950/20 p-4 rounded-2xl border border-purple-900/40">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-teal-950/20 p-4 rounded-2xl border border-teal-900/40">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
-                <Users class="w-4 h-4 text-purple-400" />
+                <Users class="w-4 h-4 text-teal-400" />
                 本大世界已入驻角色 ({{ boundCharacters.length }})
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">
@@ -814,7 +814,7 @@ function handleSave() {
             <div class="flex items-center space-x-2">
               <button
                 @click="showCharacterPicker = !showCharacterPicker"
-                class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md transition-all whitespace-nowrap"
+                class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all whitespace-nowrap"
               >
                 <Link2 class="w-3.5 h-3.5" />
                 <span>{{ showCharacterPicker ? '收起角色库' : '+ 从角色库绑定角色' }}</span>
@@ -834,10 +834,10 @@ function handleSave() {
           <!-- Character Picker Dropdown Panel -->
           <div
             v-if="showCharacterPicker"
-            class="p-4 rounded-2xl bg-[#161a29] border border-purple-500/40 space-y-3 transition-all"
+            class="p-4 rounded-2xl bg-[#12212b] border border-teal-500/40 space-y-3 transition-all"
           >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-300">选择要绑定至本大世界的角色：</span>
+              <span class="text-xs font-bold text-teal-300">选择要绑定至本大世界的角色：</span>
               <span class="text-[11px] text-gray-400">点击角色一键入驻</span>
             </div>
 
@@ -846,22 +846,22 @@ function handleSave() {
                 v-for="char in unbondedCharacters"
                 :key="char.id"
                 @click="handleBindCharacter(char)"
-                class="p-2.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-purple-500 hover:bg-purple-950/30 cursor-pointer flex items-center space-x-2.5 transition-all group"
+                class="p-2.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-teal-500 hover:bg-teal-950/30 cursor-pointer flex items-center space-x-2.5 transition-all group"
               >
                 <img
                   :src="char.avatar"
                   :alt="char.name"
-                  class="w-10 h-10 rounded-xl object-cover ring-1 ring-gray-700 group-hover:ring-purple-400 flex-shrink-0"
+                  class="w-10 h-10 rounded-xl object-cover ring-1 ring-gray-700 group-hover:ring-teal-400 flex-shrink-0"
                 />
                 <div class="min-w-0 flex-1">
-                  <span class="text-xs font-bold text-white group-hover:text-purple-300 truncate block">
+                  <span class="text-xs font-bold text-white group-hover:text-teal-300 truncate block">
                     {{ char.name }}
                   </span>
                   <span class="text-[10px] text-gray-400 truncate block">
                     {{ char.personality || char.scenario_title }}
                   </span>
                 </div>
-                <div class="w-6 h-6 rounded-lg bg-purple-950 border border-purple-800 flex items-center justify-center text-purple-300 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <div class="w-6 h-6 rounded-lg bg-teal-950 border border-teal-800 flex items-center justify-center text-teal-300 group-hover:bg-teal-600 group-hover:text-white transition-colors">
                   <Plus class="w-3.5 h-3.5" />
                 </div>
               </div>
@@ -876,7 +876,7 @@ function handleSave() {
             <div
               v-for="char in boundCharacters"
               :key="char.id"
-              class="p-4 rounded-2xl bg-gray-900/80 border border-gray-800 flex flex-col space-y-3.5 group hover:border-purple-500/40 transition-all shadow-md"
+              class="p-4 rounded-2xl bg-gray-900/80 border border-gray-800 flex flex-col space-y-3.5 group hover:border-teal-500/40 transition-all shadow-md"
             >
               <!-- Top Row: Avatar, Info, Location dropdown, Unbind button -->
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -884,14 +884,14 @@ function handleSave() {
                   <img
                     :src="char.avatar"
                     :alt="char.name"
-                    class="w-12 h-12 rounded-2xl object-cover ring-2 ring-purple-500/40 shadow-md flex-shrink-0"
+                    class="w-12 h-12 rounded-2xl object-cover ring-2 ring-teal-500/40 shadow-md flex-shrink-0"
                   />
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2">
-                      <span class="text-sm font-bold text-white group-hover:text-purple-300 transition-colors truncate">
+                      <span class="text-sm font-bold text-white group-hover:text-teal-300 transition-colors truncate">
                         {{ char.name }}
                       </span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40">
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800/40">
                         {{ char.scenario_title || '入驻角色' }}
                       </span>
                     </div>
@@ -909,7 +909,7 @@ function handleSave() {
                     <select
                       :value="char.location || form.current_location"
                       @change="(e: any) => handleUpdateCharacterLocation(char, e.target.value)"
-                      class="bg-transparent text-xs text-purple-300 font-semibold focus:outline-none"
+                      class="bg-transparent text-xs text-teal-300 font-semibold focus:outline-none"
                     >
                       <option v-for="l in form.locations" :key="l.name" :value="l.name" class="bg-gray-900 text-gray-200">
                         {{ l.name }}
@@ -930,8 +930,8 @@ function handleSave() {
               <!-- Psychological & Relationship Quantitative Settings -->
               <div class="p-3 bg-gray-950/70 rounded-xl border border-gray-800/70 space-y-2.5 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-[11px] font-bold text-purple-300 flex items-center gap-1.5">
-                    <Activity class="w-3.5 h-3.5 text-purple-400" />
+                  <span class="text-[11px] font-bold text-teal-300 flex items-center gap-1.5">
+                    <Activity class="w-3.5 h-3.5 text-teal-400" />
                     <span>心理与量化属性初始设定</span>
                   </span>
 
@@ -965,7 +965,7 @@ function handleSave() {
                     <button
                       @click="applyArchetypePreset(char, 'captive')"
                       type="button"
-                      class="px-2 py-0.5 rounded-lg bg-purple-950/50 hover:bg-purple-900/60 border border-purple-800/40 text-[10px] text-purple-300 transition-colors"
+                      class="px-2 py-0.5 rounded-lg bg-teal-950/50 hover:bg-teal-900/60 border border-teal-800/40 text-[10px] text-teal-300 transition-colors"
                       title="好感:10 | 恐惧:75 | 服从:65 | 信任:15"
                     >
                       畏缩俘虏
@@ -994,14 +994,14 @@ function handleSave() {
                       max="100"
                       :value="ensureCharMetrics(char).affection"
                       @input="(e: any) => handleUpdateCharMetric(char, 'affection', Number(e.target.value))"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-rose-200 font-mono text-xs focus:border-rose-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-rose-200 font-mono text-xs focus:border-rose-500 focus:outline-none"
                     />
                   </div>
 
                   <!-- Fear -->
                   <div class="space-y-1">
-                    <label class="text-[10px] font-semibold text-purple-300 flex items-center gap-1">
-                      <Eye class="w-3 h-3 text-purple-400" /> 恐惧度
+                    <label class="text-[10px] font-semibold text-teal-300 flex items-center gap-1">
+                      <Eye class="w-3 h-3 text-teal-400" /> 恐惧度
                     </label>
                     <input
                       type="number"
@@ -1009,7 +1009,7 @@ function handleSave() {
                       max="100"
                       :value="ensureCharMetrics(char).fear"
                       @input="(e: any) => handleUpdateCharMetric(char, 'fear', Number(e.target.value))"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-purple-200 font-mono text-xs focus:border-purple-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-teal-200 font-mono text-xs focus:border-teal-500 focus:outline-none"
                     />
                   </div>
 
@@ -1024,7 +1024,7 @@ function handleSave() {
                       max="100"
                       :value="ensureCharMetrics(char).obedience"
                       @input="(e: any) => handleUpdateCharMetric(char, 'obedience', Number(e.target.value))"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-amber-200 font-mono text-xs focus:border-amber-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-amber-200 font-mono text-xs focus:border-amber-500 focus:outline-none"
                     />
                   </div>
 
@@ -1039,7 +1039,7 @@ function handleSave() {
                       max="100"
                       :value="ensureCharMetrics(char).trust"
                       @input="(e: any) => handleUpdateCharMetric(char, 'trust', Number(e.target.value))"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-teal-200 font-mono text-xs focus:border-teal-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-teal-200 font-mono text-xs focus:border-teal-500 focus:outline-none"
                     />
                   </div>
 
@@ -1054,7 +1054,7 @@ function handleSave() {
                       max="9999"
                       :value="ensureCharMetrics(char).hp"
                       @input="(e: any) => { const v = Number(e.target.value); handleUpdateCharMetric(char, 'hp', v); handleUpdateCharMetric(char, 'max_hp', v); }"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-emerald-200 font-mono text-xs focus:border-emerald-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-emerald-200 font-mono text-xs focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
 
@@ -1067,7 +1067,7 @@ function handleSave() {
                       type="text"
                       :value="ensureCharMetrics(char).mood || '平静'"
                       @input="(e: any) => handleUpdateCharMetric(char, 'mood', e.target.value)"
-                      class="w-full bg-[#161a29] border border-gray-800 rounded-xl px-2.5 py-1 text-white text-xs focus:border-purple-500 focus:outline-none"
+                      class="w-full bg-[#12212b] border border-gray-800 rounded-xl px-2.5 py-1 text-white text-xs focus:border-teal-500 focus:outline-none"
                       placeholder="平静/戒备"
                     />
                   </div>
@@ -1080,7 +1080,7 @@ function handleSave() {
             <p class="text-xs text-gray-400">当前大世界尚未绑定任何角色卡</p>
             <button
               @click="showCharacterPicker = true"
-              class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-md mt-2"
+              class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-md mt-2"
             >
               <Link2 class="w-3.5 h-3.5" />
               <span>立即从角色库挑选角色绑定入驻</span>
@@ -1103,7 +1103,7 @@ function handleSave() {
               <div
                 v-for="npc in standaloneNPCs"
                 :key="npc.id"
-                class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#161a29] border border-gray-800"
+                class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#12212b] border border-gray-800"
               >
                 <div class="min-w-0">
                   <span class="text-xs font-bold text-white truncate block">{{ npc.name }}</span>
@@ -1148,7 +1148,7 @@ function handleSave() {
               <input
                 v-model="form.title"
                 type="text"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 placeholder="例如：边境风雪：老橡木避难所与迷失古矿"
               />
             </div>
@@ -1161,7 +1161,7 @@ function handleSave() {
                 <input
                   v-model="form.cover_image"
                   type="text"
-                  class="flex-1 bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                  class="flex-1 bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                   placeholder="https://... 或 /uploads/..."
                 />
                 <div v-if="form.cover_image" class="w-9 h-9 rounded-xl overflow-hidden border border-gray-700 flex-shrink-0">
@@ -1178,7 +1178,7 @@ function handleSave() {
             <input
               v-model="form.tagsInput"
               type="text"
-              class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+              class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
               placeholder="奇幻大世界, TRPG跑团, 地下城探索, 赛博朋克"
             />
           </div>
@@ -1190,17 +1190,17 @@ function handleSave() {
             <textarea
               v-model="form.description"
               rows="3"
-              class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+              class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
               placeholder="极北寒冬，一场百年不遇的暴风雪封锁了大地..."
             ></textarea>
           </div>
 
           <!-- Story AI Model Selection -->
-          <div class="p-4 rounded-2xl bg-[#161a29] border border-purple-900/50 space-y-2.5">
+          <div class="p-4 rounded-2xl bg-[#12212b] border border-teal-900/50 space-y-2.5">
             <div class="flex items-center justify-between">
               <div>
-                <label class="block text-xs font-semibold text-purple-200 flex items-center gap-1.5">
-                  <Cpu class="w-3.5 h-3.5 text-purple-400" />
+                <label class="block text-xs font-semibold text-teal-200 flex items-center gap-1.5">
+                  <Cpu class="w-3.5 h-3.5 text-teal-400" />
                   本故事独立执行模型 (Story AI Model)
                 </label>
                 <p class="text-[11px] text-gray-400 mt-0.5">
@@ -1211,7 +1211,7 @@ function handleSave() {
                 type="button"
                 @click="fetchModels"
                 :disabled="fetchingModels"
-                class="px-2.5 py-1 rounded-lg bg-purple-950 hover:bg-purple-900 border border-purple-700/60 text-xs text-purple-300 flex items-center gap-1 transition-all disabled:opacity-50"
+                class="px-2.5 py-1 rounded-lg bg-teal-950 hover:bg-teal-900 border border-teal-700/60 text-xs text-teal-300 flex items-center gap-1 transition-all disabled:opacity-50"
                 title="向当前配置的 AI 平台获取模型列表"
               >
                 <RefreshCw class="w-3 h-3" :class="{ 'animate-spin': fetchingModels }" />
@@ -1222,7 +1222,7 @@ function handleSave() {
             <div v-if="availableModels.length > 0 && !customModelMode" class="flex gap-2">
               <select
                 v-model="form.model"
-                class="flex-1 bg-gray-900 border border-gray-700 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none"
+                class="flex-1 bg-gray-900 border border-gray-700 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none"
               >
                 <option value="">跟随全局默认 (当前设置: {{ defaultGlobalModel }})</option>
                 <option v-for="m in availableModels" :key="m" :value="m">{{ m }}</option>
@@ -1239,14 +1239,14 @@ function handleSave() {
               <input
                 v-model="form.model"
                 type="text"
-                class="flex-1 bg-gray-900 border border-gray-700 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                class="flex-1 bg-gray-900 border border-gray-700 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 placeholder="留空则跟随全局默认；或输入特定模型名称如 gpt-4o、deepseek-reasoner"
               />
               <button
                 v-if="availableModels.length > 0"
                 type="button"
                 @click="customModelMode = false"
-                class="px-3 py-2 rounded-xl text-xs bg-purple-950 hover:bg-purple-900 border border-purple-700 text-purple-300 whitespace-nowrap"
+                class="px-3 py-2 rounded-xl text-xs bg-teal-950 hover:bg-teal-900 border border-teal-700 text-teal-300 whitespace-nowrap"
               >
                 下拉选择
               </button>
@@ -1259,8 +1259,8 @@ function handleSave() {
 
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
-                <Sparkles class="w-3.5 h-3.5 text-purple-400" />
+              <label class="text-xs font-semibold text-teal-300 flex items-center gap-1.5">
+                <Sparkles class="w-3.5 h-3.5 text-teal-400" />
                 核心世界背景故事与自然法则 (World Lore)
               </label>
               <span class="text-[11px] text-gray-400">地下城主 (DM) 推演世界事件的核心准则</span>
@@ -1268,7 +1268,7 @@ function handleSave() {
             <textarea
               v-model="form.worldview"
               rows="8"
-              class="w-full bg-gray-900/90 border border-purple-900/40 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
+              class="w-full bg-gray-900/90 border border-teal-900/40 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
               placeholder="请在此详细阐述本大世界的背景设定，例如：
 1. 力量与魔法法则：魔法由以太构成，外界暴风雪具有以太侵蚀效果。
 2. 历史渊源与传说：三千年前地下曾存在远古矮人矿坑，如今被封印的地窖隐隐发出龙吟。
@@ -1285,7 +1285,7 @@ function handleSave() {
               <span class="text-xs font-semibold text-gray-300">当前初始驻留地点:</span>
               <select
                 v-model="form.current_location"
-                class="bg-gray-800 border border-gray-700 text-purple-300 text-xs font-bold rounded-lg px-2.5 py-1.5 focus:outline-none"
+                class="bg-gray-800 border border-gray-700 text-teal-300 text-xs font-bold rounded-lg px-2.5 py-1.5 focus:outline-none"
               >
                 <option v-for="loc in form.locations" :key="loc.id" :value="loc.name">
                   {{ loc.name }}
@@ -1295,7 +1295,7 @@ function handleSave() {
 
             <button
               @click="addLocation"
-              class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md transition-all"
+              class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>添加探索地点</span>
@@ -1310,11 +1310,11 @@ function handleSave() {
             >
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2 flex-1 max-w-md">
-                  <span class="text-xs text-purple-400 font-bold">#{{ idx + 1 }}</span>
+                  <span class="text-xs text-teal-400 font-bold">#{{ idx + 1 }}</span>
                   <input
                     v-model="loc.name"
                     type="text"
-                    class="bg-gray-800/90 border border-gray-700 focus:border-purple-500 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-gray-500 focus:outline-none flex-1"
+                    class="bg-gray-800/90 border border-gray-700 focus:border-teal-500 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-gray-500 focus:outline-none flex-1"
                     placeholder="地点名称，如：酒馆大堂 / 古老矿道"
                   />
                   <span
@@ -1341,7 +1341,7 @@ function handleSave() {
                 <textarea
                   v-model="loc.description"
                   rows="2"
-                  class="w-full bg-gray-800/60 border border-gray-700 focus:border-purple-500 rounded-lg p-2 text-xs text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+                  class="w-full bg-gray-800/60 border border-gray-700 focus:border-teal-500 rounded-lg p-2 text-xs text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
                   placeholder="壁炉烧得噼啪作响，空气中弥漫着麦酒香气..."
                 ></textarea>
               </div>
@@ -1354,7 +1354,7 @@ function handleSave() {
                   :value="(loc.connected || []).join(', ')"
                   @input="(e: any) => loc.connected = e.target.value.split(/[,，]/).map((s: string) => s.trim()).filter(Boolean)"
                   type="text"
-                  class="w-full bg-gray-800/60 border border-gray-700 focus:border-purple-500 rounded-lg px-2.5 py-1 text-xs text-gray-200 placeholder-gray-500 focus:outline-none"
+                  class="w-full bg-gray-800/60 border border-gray-700 focus:border-teal-500 rounded-lg px-2.5 py-1 text-xs text-gray-200 placeholder-gray-500 focus:outline-none"
                   placeholder="例如：酒馆地窖密道, 风雪小镇广场"
                 />
               </div>
@@ -1663,7 +1663,7 @@ function handleSave() {
               <input
                 v-model="form.player.name"
                 type="text"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 placeholder="你的称呼"
               />
             </div>
@@ -1675,7 +1675,7 @@ function handleSave() {
               <input
                 v-model="form.player.title"
                 type="text"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 placeholder="初出茅庐的探求者"
               />
             </div>
@@ -1687,7 +1687,7 @@ function handleSave() {
               <input
                 v-model="form.player.status"
                 type="text"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
                 placeholder="健康 / 饥饿 / 受到以太轻微侵蚀"
               />
             </div>
@@ -1703,13 +1703,13 @@ function handleSave() {
                 <input
                   v-model.number="form.player.hp"
                   type="number"
-                  class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-emerald-400 font-bold focus:outline-none"
+                  class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-emerald-400 font-bold focus:outline-none"
                 />
                 <span class="text-gray-500">/</span>
                 <input
                   v-model.number="form.player.max_hp"
                   type="number"
-                  class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-gray-400 focus:outline-none"
+                  class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-gray-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -1723,7 +1723,7 @@ function handleSave() {
                 v-model.number="form.player.gold"
                 type="number"
                 min="0"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-amber-400 font-bold focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-amber-400 font-bold focus:outline-none"
                 placeholder="随身携带现金"
               />
             </div>
@@ -1737,7 +1737,7 @@ function handleSave() {
                 v-model.number="form.player.bank_gold"
                 type="number"
                 min="0"
-                class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl px-3.5 py-2 text-sm text-blue-400 font-bold focus:outline-none"
+                class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl px-3.5 py-2 text-sm text-blue-400 font-bold focus:outline-none"
                 placeholder="钱庄保险库储蓄"
               />
             </div>
@@ -1750,7 +1750,7 @@ function handleSave() {
             <textarea
               v-model="playerInventoryInput"
               rows="3"
-              class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+              class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
               placeholder="精钢短剑, 冒险者火把, 行军干粮 x3, 治愈药膏"
             ></textarea>
           </div>
@@ -1762,7 +1762,7 @@ function handleSave() {
             <textarea
               v-model="playerQuestsInput"
               rows="2"
-              class="w-full bg-gray-900/90 border border-gray-800 focus:border-purple-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
+              class="w-full bg-gray-900/90 border border-gray-800 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
               placeholder="向麦格老板打听地下矿道的入口, 寻找避难所的秘密"
             ></textarea>
           </div>
@@ -1785,7 +1785,7 @@ function handleSave() {
 
           <button
             @click="handleSave"
-            class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-purple-900/40 transition-all"
+            class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-900/30 transition-all"
           >
             <Save class="w-4 h-4" />
             <span>保存大世界与角色设定</span>

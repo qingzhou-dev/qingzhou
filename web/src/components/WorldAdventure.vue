@@ -536,9 +536,9 @@ function handleExportWorld() {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#0a0c12] select-none text-gray-100 relative">
+  <div class="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#0b1219] select-none text-gray-100 relative">
     <!-- Top Adventure Header -->
-    <header class="h-14 border-b border-gray-800/90 bg-[#10131d]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20 shrink-0">
+    <header class="h-14 border-b border-gray-800/90 bg-[#0d1a22]/90 backdrop-blur-md px-3 md:px-4 flex items-center justify-between z-20 shrink-0">
       <!-- Left: Back Button & Location / Mobile HUD Trigger -->
       <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
         <button
@@ -546,7 +546,7 @@ function handleExportWorld() {
           class="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-gray-800/90 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group shrink-0"
           title="离开大世界返回剧本大厅"
         >
-          <ArrowLeft class="w-4 h-4 text-purple-400 group-hover:-translate-x-0.5 transition-transform" />
+          <ArrowLeft class="w-4 h-4 text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
           <span class="hidden sm:inline">大厅</span>
         </button>
 
@@ -573,12 +573,12 @@ function handleExportWorld() {
         <!-- 🎒 Backpack Tool Button -->
         <button
           @click="activeToolModal = 'backpack'"
-          class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+          class="flex items-center space-x-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all shadow-sm"
           title="打开行囊背包（消耗品、武器与物品管理）"
         >
-          <Backpack class="w-3.5 h-3.5 text-purple-400" />
+          <Backpack class="w-3.5 h-3.5 text-teal-400" />
           <span class="hidden md:inline">行囊</span>
-          <span class="px-1.5 py-0.2 rounded-full bg-purple-800/80 text-[10px] text-white font-mono">
+          <span class="px-1.5 py-0.2 rounded-full bg-teal-800/80 text-[10px] text-white font-mono">
             {{ structuredInventory.length }}
           </span>
         </button>
@@ -624,23 +624,23 @@ function handleExportWorld() {
         </button>
 
         <!-- Story Model Switcher / Indicator -->
-        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-purple-950/40 border border-purple-800/50 text-xs">
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-teal-950/40 border border-teal-800/50 text-xs">
           <span
             class="w-1.5 h-1.5 rounded-full"
             :class="isGenerating ? 'bg-amber-400 animate-ping' : (settings?.mock_mode ? 'bg-amber-400' : 'bg-emerald-400')"
           ></span>
-          <Cpu class="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+          <Cpu class="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
           <span class="text-[11px] text-gray-400 hidden lg:inline">模型:</span>
           <select
             :value="props.world.model || ''"
             @change="handleQuickModelChange"
-            class="bg-transparent text-purple-200 text-xs font-semibold focus:outline-none cursor-pointer max-w-[130px] truncate"
+            class="bg-transparent text-teal-200 text-xs font-semibold focus:outline-none cursor-pointer max-w-[130px] truncate"
             title="点击为当前故事切换 AI 模型"
           >
-            <option value="" class="bg-[#121520] text-gray-300">
+            <option value="" class="bg-[#0f1a22] text-gray-300">
               全局: {{ props.settings?.model || 'deepseek-chat' }}
             </option>
-            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#121520] text-gray-100">
+            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#0f1a22] text-gray-100">
               {{ m }}
             </option>
           </select>
@@ -659,7 +659,7 @@ function handleExportWorld() {
         <!-- Edit World Lore & NPCs -->
         <button
           @click="emit('edit-world', world)"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all shadow-sm"
           title="编辑世界背景故事、地点与住民NPC"
         >
           <BookOpen class="w-3.5 h-3.5" />
@@ -692,7 +692,7 @@ function handleExportWorld() {
           class="p-2 rounded-xl text-gray-300 hover:text-white bg-gray-900/90 border border-gray-800 hover:border-gray-700 transition-colors shadow-sm"
           title="更多操作菜单"
         >
-          <MoreVertical class="w-4 h-4 text-purple-400" />
+          <MoreVertical class="w-4 h-4 text-teal-400" />
         </button>
       </div>
     </header>
@@ -746,10 +746,10 @@ function handleExportWorld() {
                 :key="loc"
                 @click="handleMoveTo(loc)"
                 :disabled="isGenerating"
-                class="px-2.5 py-1.5 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-600/50 text-left text-xs text-purple-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40"
+                class="px-2.5 py-1.5 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-600/50 text-left text-xs text-teal-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40"
               >
                 <span>前往【{{ loc }}】</span>
-                <span class="text-[10px] text-gray-500 group-hover:text-purple-300">移动 →</span>
+                <span class="text-[10px] text-gray-500 group-hover:text-teal-300">移动 →</span>
               </button>
             </div>
           </div>
@@ -759,11 +759,11 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <Users class="w-4 h-4 text-purple-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+              <Users class="w-4 h-4 text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
             </span>
             <button
               @click="emit('edit-world', world)"
-              class="text-[10px] text-purple-400 hover:text-purple-300"
+              class="text-[10px] text-teal-400 hover:text-teal-300"
               title="管理本大世界角色"
             >
               + 管理角色
@@ -774,7 +774,7 @@ function handleExportWorld() {
             <div
               v-for="c in presentCharacters"
               :key="c.id || c.name"
-              class="p-3 rounded-2xl bg-[#191d2c] border border-gray-800/90 hover:border-purple-500/50 transition-all flex flex-col space-y-2.5 group shadow-sm"
+              class="p-3 rounded-2xl bg-[#12212b] border border-gray-800/90 hover:border-teal-500/50 transition-all flex flex-col space-y-2.5 group shadow-sm"
             >
               <!-- Character Header -->
               <div class="flex items-start space-x-2.5">
@@ -782,11 +782,11 @@ function handleExportWorld() {
                   <img
                     :src="c.avatar"
                     :alt="c.name"
-                    class="w-11 h-11 rounded-xl object-cover ring-2 ring-purple-500/40 group-hover:ring-purple-400 transition-all shadow-md flex-shrink-0"
+                    class="w-11 h-11 rounded-xl object-cover ring-2 ring-teal-500/40 group-hover:ring-teal-400 transition-all shadow-md flex-shrink-0"
                   />
                   <!-- Mood chip overlay -->
                   <span
-                    class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-purple-300 ring-1 ring-purple-500/50 font-medium scale-90"
+                    class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-teal-300 ring-1 ring-teal-500/50 font-medium scale-90"
                   >
                     {{ c.metrics?.mood || '平静' }}
                   </span>
@@ -795,11 +795,11 @@ function handleExportWorld() {
                   <div class="flex items-center justify-between">
                     <span
                       @click="openCharacterDossier(c)"
-                      class="text-xs font-bold text-white group-hover:text-purple-300 transition-colors truncate cursor-pointer hover:underline"
+                      class="text-xs font-bold text-white group-hover:text-teal-300 transition-colors truncate cursor-pointer hover:underline"
                     >
                       {{ c.name }}
                     </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/40 truncate max-w-[90px]">
+                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-800/40 truncate max-w-[90px]">
                       {{ c.scenario_title || '入驻角色' }}
                     </span>
                   </div>
@@ -854,7 +854,7 @@ function handleExportWorld() {
                   <!-- Fear (恐惧) -->
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
-                      <span class="flex items-center gap-0.5 text-purple-400">
+                      <span class="flex items-center gap-0.5 text-teal-400">
                         <Eye class="w-2 h-2" /> 恐惧
                       </span>
                       <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono scale-90 origin-right">
@@ -917,16 +917,16 @@ function handleExportWorld() {
                   class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1 transition-colors"
                   title="查看TA的心境演变与量化详情"
                 >
-                  <Activity class="w-3 h-3 text-purple-400" />
+                  <Activity class="w-3 h-3 text-teal-400" />
                   <span>心境档案</span>
                 </button>
 
                 <button
                   @click="handleSelectNPCTarget(c.name)"
-                  class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-purple-950/60 border border-gray-800 text-[10px] text-purple-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1 transition-colors"
                   title="在当前大世界剧情中向TA搭话"
                 >
-                  <Users class="w-3 h-3 text-purple-400" />
+                  <Users class="w-3 h-3 text-teal-400" />
                   <span>场景交谈</span>
                 </button>
 
@@ -959,11 +959,11 @@ function handleExportWorld() {
                 <div class="flex items-center space-x-2 min-w-0">
                   <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
                   <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
-                  <span class="text-[10px] text-purple-400">在【{{ c.location }}】</span>
+                  <span class="text-[10px] text-teal-400">在【{{ c.location }}】</span>
                 </div>
                 <button
                   @click="handleMoveTo(c.location!)"
-                  class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
+                  class="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
                 >
                   <span>前往 →</span>
                 </button>
@@ -1024,10 +1024,10 @@ function handleExportWorld() {
           <div class="grid grid-cols-3 gap-1.5 pt-1">
             <button
               @click="activeToolModal = 'backpack'"
-              class="py-1.5 px-1.5 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-800/40 text-purple-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
+              class="py-1.5 px-1.5 rounded-xl bg-teal-950/40 hover:bg-teal-900/60 border border-teal-800/40 text-teal-200 text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-all shadow-sm"
               title="打开背包整理道具"
             >
-              <Backpack class="w-3.5 h-3.5 text-purple-400" />
+              <Backpack class="w-3.5 h-3.5 text-teal-400" />
               <span>行囊({{ structuredInventory.length }})</span>
             </button>
 
@@ -1054,11 +1054,11 @@ function handleExportWorld() {
           <div class="pt-2 border-t border-gray-800/80 space-y-1.5">
             <div class="flex items-center justify-between text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
               <span class="flex items-center gap-1">
-                <Package class="w-3 h-3 text-purple-400" /> 随身行囊道具:
+                <Package class="w-3 h-3 text-teal-400" /> 随身行囊道具:
               </span>
               <button
                 @click="activeToolModal = 'backpack'"
-                class="text-purple-400 hover:text-purple-300 normal-case"
+                class="text-teal-400 hover:text-teal-300 normal-case"
               >
                 全部详情 →
               </button>
@@ -1111,9 +1111,9 @@ function handleExportWorld() {
           <!-- Quests / Rumors -->
           <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
             <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-              <Scroll class="w-3 h-3 text-purple-400" /> 当前调查目标 / 线索:
+              <Scroll class="w-3 h-3 text-teal-400" /> 当前调查目标 / 线索:
             </span>
-            <ul class="space-y-1 text-[11px] text-purple-200 list-disc list-inside">
+            <ul class="space-y-1 text-[11px] text-teal-200 list-disc list-inside">
               <li v-for="q in world.player.quests" :key="q" class="leading-tight">
                 {{ q }}
               </li>
@@ -1125,11 +1125,11 @@ function handleExportWorld() {
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-              <BookOpen class="w-4 h-4 text-purple-400" /> 世界背景与法则
+              <BookOpen class="w-4 h-4 text-teal-400" /> 世界背景与法则
             </span>
             <button
               @click="emit('edit-world', world)"
-              class="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 transition-colors"
+              class="text-[11px] text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors"
             >
               <Pencil class="w-3 h-3" />
               <span>编辑</span>
@@ -1142,7 +1142,7 @@ function handleExportWorld() {
       </aside>
 
       <!-- Center & Right: DM Narrative Stream & Action Dock -->
-      <main class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-[#0a0c12]">
+      <main class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-[#0b1219]">
         <!-- Messages Narrative Scroll -->
         <div
           ref="messagesContainer"
@@ -1157,21 +1157,21 @@ function handleExportWorld() {
             <!-- DM World Narrative Card -->
             <div
               v-if="msg.role === 'dm'"
-              class="relative rounded-3xl p-5 md:p-7 bg-gradient-to-b from-[#15192c]/95 via-[#111422]/95 to-[#0d0f18]/95 border border-purple-500/25 shadow-2xl shadow-purple-950/25 backdrop-blur-md overflow-hidden space-y-4 transition-all"
+              class="relative rounded-3xl p-5 md:p-7 bg-[#101a22]/95 border border-slate-700/40 backdrop-blur-md overflow-hidden space-y-4 transition-all"
             >
               <!-- Decorative Top Accent Glow Line -->
-              <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-purple-500/70 to-transparent"></div>
+              <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-teal-500/70 to-transparent"></div>
 
-              <div class="flex items-center justify-between pb-3 border-b border-purple-900/30">
+              <div class="flex items-center justify-between pb-3 border-b border-teal-900/30">
                 <div class="flex items-center space-x-2.5">
-                  <div class="w-7 h-7 rounded-xl bg-purple-900/60 border border-purple-500/40 flex items-center justify-center text-purple-300 shadow-md">
+                  <div class="w-7 h-7 rounded-xl bg-teal-900/60 border border-teal-500/40 flex items-center justify-center text-teal-300 shadow-md">
                     <Sparkles class="w-3.5 h-3.5" />
                   </div>
-                  <span class="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-200 to-indigo-200">
+                  <span class="text-xs font-bold text-teal-200">
                     {{ msg.speaker_name || '世界意志 (DM)' }}
                   </span>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-800/50 text-purple-300 flex items-center gap-1 shadow-inner">
-                    <MapPin class="w-2.5 h-2.5 text-purple-400" />
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-teal-950/80 border border-teal-800/50 text-teal-300 flex items-center gap-1 shadow-inner">
+                    <MapPin class="w-2.5 h-2.5 text-teal-400" />
                     {{ msg.location || world.current_location }}
                   </span>
                 </div>
@@ -1182,10 +1182,10 @@ function handleExportWorld() {
                   <button
                     v-if="idx === messages.length - 1 && !isGenerating"
                     @click="emit('regenerate')"
-                    class="px-2 py-1 rounded-lg bg-purple-950/80 hover:bg-purple-900/80 border border-purple-700/50 hover:border-purple-500/80 text-purple-200 hover:text-white text-[11px] flex items-center gap-1 transition-all shadow-sm group"
+                    class="px-2 py-1 rounded-lg bg-teal-950/80 hover:bg-teal-900/80 border border-teal-700/50 hover:border-teal-500/80 text-teal-200 hover:text-white text-[11px] flex items-center gap-1 transition-all shadow-sm group"
                     title="重新生成本轮推演"
                   >
-                    <RotateCcw class="w-3 h-3 text-purple-400 group-hover:-rotate-90 transition-transform" />
+                    <RotateCcw class="w-3 h-3 text-teal-400 group-hover:-rotate-90 transition-transform" />
                     <span>重新生成</span>
                   </button>
                 </div>
@@ -1196,7 +1196,7 @@ function handleExportWorld() {
                 v-if="getUserActionForDM(messages, idx)"
                 class="text-xs text-gray-400/80 pb-2 mb-2.5 border-b border-gray-800/60 flex items-center gap-1.5 min-w-0"
               >
-                <span :class="isDirectorAction(getUserActionForDM(messages, idx)!) ? 'text-amber-400 font-bold' : 'text-purple-400 font-bold'">↳</span>
+                <span :class="isDirectorAction(getUserActionForDM(messages, idx)!) ? 'text-amber-400 font-bold' : 'text-teal-400 font-bold'">↳</span>
                 <span class="font-medium shrink-0">{{ isDirectorAction(getUserActionForDM(messages, idx)!) ? '🎬 导演调度：' : '承接行动：' }}</span>
                 <span class="text-gray-300 italic truncate select-text">“{{ getUserActionForDM(messages, idx) }}”</span>
               </div>
@@ -1210,18 +1210,18 @@ function handleExportWorld() {
                 <!-- Inline typing pulse when this is the actively generating message -->
                 <span
                   v-if="isGenerating && idx === messages.length - 1"
-                  class="inline-block w-2 h-4 ml-1.5 align-middle bg-purple-400 animate-pulse rounded-sm"
+                  class="inline-block w-2 h-4 ml-1.5 align-middle bg-teal-400 animate-pulse rounded-sm"
                 ></span>
               </div>
 
               <!-- Case 2: Actively Generating / Inferring, but content has not yet arrived (Reasoning / Warmup) -->
               <div
                 v-else-if="isGenerating"
-                class="py-6 flex flex-col items-center justify-center space-y-3 text-purple-300/80"
+                class="py-6 flex flex-col items-center justify-center space-y-3 text-teal-300/80"
               >
                 <div class="relative flex items-center justify-center">
-                  <div class="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin"></div>
-                  <Sparkles class="w-3.5 h-3.5 text-purple-300 absolute" />
+                  <div class="w-8 h-8 rounded-full border-2 border-teal-500/30 border-t-teal-400 animate-spin"></div>
+                  <Sparkles class="w-3.5 h-3.5 text-teal-300 absolute" />
                 </div>
                 <div class="text-xs font-medium tracking-wide animate-pulse flex items-center gap-1.5">
                   <span>世界意志正在深度推演局势与角色反应...</span>
@@ -1272,9 +1272,9 @@ function handleExportWorld() {
               <!-- Case B: Protagonist Player Action Card -->
               <div
                 v-else
-                class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-purple-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5"
+                class="max-w-xl rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-700/80 to-teal-700/80 border border-indigo-400/40 text-white shadow-xl space-y-1.5"
               >
-                <div class="text-[11px] font-semibold text-purple-200 flex items-center gap-1.5">
+                <div class="text-[11px] font-semibold text-teal-200 flex items-center gap-1.5">
                   <Footprints class="w-3 h-3" />
                   <span>你的行动抉择与表达:</span>
                 </div>
@@ -1309,15 +1309,15 @@ function handleExportWorld() {
           <!-- Typing indicator while streaming -->
           <div
             v-if="isGenerating"
-            class="max-w-3xl mx-auto flex items-center space-x-2 text-purple-400 text-xs py-2 px-4 rounded-xl bg-purple-950/30 border border-purple-800/30"
+            class="max-w-3xl mx-auto flex items-center space-x-2 text-teal-400 text-xs py-2 px-4 rounded-xl bg-teal-950/30 border border-teal-800/30"
           >
-            <Sparkles class="w-4 h-4 animate-spin text-purple-400" />
+            <Sparkles class="w-4 h-4 animate-spin text-teal-400" />
             <span>世界意志正在推演各方动态与事件后果...</span>
           </div>
         </div>
 
         <!-- Bottom Action Dock -->
-        <div class="shrink-0 relative z-30 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0e111a]/98 border-t border-gray-800/90 backdrop-blur-md shadow-2xl">
+        <div class="shrink-0 relative z-30 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0d1a22]/98 border-t border-gray-800/90 backdrop-blur-md shadow-2xl">
           <div class="max-w-3xl mx-auto space-y-2 sm:space-y-2.5">
             <!-- Compact Single-Line Control Toolbar -->
             <div class="flex items-center justify-between gap-1.5 px-0.5">
@@ -1327,7 +1327,7 @@ function handleExportWorld() {
                   type="button"
                   @click="interactionMode = 'player'"
                   :class="interactionMode === 'player'
-                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow font-bold'
+                    ? 'bg-gradient-to-r from-teal-600 to-indigo-600 text-white shadow font-bold'
                     : 'text-gray-400 hover:text-gray-200'"
                   class="px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 transition-all"
                   title="以主角身份行动与对话"
@@ -1356,15 +1356,15 @@ function handleExportWorld() {
                   type="button"
                   @click="showChoices = !showChoices"
                   :class="showChoices
-                    ? 'bg-purple-900/60 text-purple-200 border-purple-500/60 shadow-purple-950/40'
+                    ? 'bg-teal-900/60 text-teal-200 border-teal-500/60 shadow-teal-950/40'
                     : 'bg-[#151928] text-gray-300 hover:text-white border-gray-800'"
                   class="px-2.5 py-1 rounded-xl border text-xs flex items-center gap-1.5 transition-all shadow-sm font-medium"
                   title="展开/收起情境行动建议"
                 >
-                  <HelpCircle class="w-3.5 h-3.5 text-purple-400" />
+                  <HelpCircle class="w-3.5 h-3.5 text-teal-400" />
                   <span>建议 ({{ latestChoices.length }})</span>
                   <ChevronDown
-                    class="w-3 h-3 text-purple-400 transition-transform duration-200"
+                    class="w-3 h-3 text-teal-400 transition-transform duration-200"
                     :class="{ 'rotate-180': showChoices }"
                   />
                 </button>
@@ -1394,11 +1394,11 @@ function handleExportWorld() {
             >
               <div
                 v-if="showChoices && latestChoices.length > 0 && !isGenerating"
-                class="p-2 sm:p-2.5 rounded-2xl bg-[#121522]/95 border border-purple-500/30 shadow-xl backdrop-blur-md space-y-1.5"
+                class="p-2 sm:p-2.5 rounded-2xl bg-[#121522]/95 border border-teal-500/30 shadow-xl backdrop-blur-md space-y-1.5"
               >
-                <div class="flex items-center justify-between text-[11px] text-purple-300 font-semibold px-1 pb-1 border-b border-purple-900/30">
+                <div class="flex items-center justify-between text-[11px] text-teal-300 font-semibold px-1 pb-1 border-b border-teal-900/30">
                   <span class="flex items-center gap-1">
-                    <Sparkles class="w-3 h-3 text-purple-400" /> 当前情境行动建议 (点击直接执行):
+                    <Sparkles class="w-3 h-3 text-teal-400" /> 当前情境行动建议 (点击直接执行):
                   </span>
                   <button
                     @click="showChoices = false"
@@ -1412,13 +1412,13 @@ function handleExportWorld() {
                     v-for="(choice, cIdx) in latestChoices"
                     :key="cIdx"
                     @click="handleChooseChoice(choice)"
-                    class="w-full text-left px-3 py-1.5 sm:py-2 rounded-xl bg-[#171b29] hover:bg-purple-900/60 border border-gray-800 hover:border-purple-500/50 text-xs text-gray-200 hover:text-white transition-all shadow-sm flex items-center justify-between gap-2 group"
+                    class="w-full text-left px-3 py-1.5 sm:py-2 rounded-xl bg-[#171b29] hover:bg-teal-900/60 border border-gray-800 hover:border-teal-500/50 text-xs text-gray-200 hover:text-white transition-all shadow-sm flex items-center justify-between gap-2 group"
                   >
                     <div class="flex items-center gap-2 min-w-0">
-                      <span class="text-purple-400 font-bold group-hover:scale-110 transition-transform shrink-0">▸</span>
+                      <span class="text-teal-400 font-bold group-hover:scale-110 transition-transform shrink-0">▸</span>
                       <span class="leading-relaxed truncate sm:whitespace-normal">{{ choice }}</span>
                     </div>
-                    <span class="text-[10px] text-purple-400/70 group-hover:text-purple-300 shrink-0 font-mono">执行</span>
+                    <span class="text-[10px] text-teal-400/70 group-hover:text-teal-300 shrink-0 font-mono">执行</span>
                   </button>
                 </div>
               </div>
@@ -1467,7 +1467,7 @@ function handleExportWorld() {
               <div
                 :class="interactionMode === 'director'
                   ? 'bg-[#181512] border-amber-500/50 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-500/30'
-                  : 'bg-[#151825] border-gray-800 focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500/30'"
+                  : 'bg-[#151825] border-gray-800 focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500/30'"
                 class="flex-1 border rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center space-x-2 shadow-inner transition-all select-text min-w-0"
               >
                 <!-- Leading badge for director mode -->
@@ -1509,10 +1509,10 @@ function handleExportWorld() {
               <button
                 v-if="!isGenerating && messages.length > 1"
                 @click="emit('regenerate')"
-                class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-[#1d2238] hover:bg-purple-900/60 border border-purple-800/40 hover:border-purple-600/60 text-purple-200 hover:text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0"
+                class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-[#1d2238] hover:bg-teal-900/60 border border-teal-800/40 hover:border-teal-600/60 text-teal-200 hover:text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0"
                 title="重新生成上一轮推演"
               >
-                <RotateCcw class="w-3.5 h-3.5 text-purple-400" />
+                <RotateCcw class="w-3.5 h-3.5 text-teal-400" />
                 <span class="hidden sm:inline">重推</span>
               </button>
 
@@ -1523,7 +1523,7 @@ function handleExportWorld() {
                 :disabled="!inputAction.trim()"
                 :class="interactionMode === 'director'
                   ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-900/40'
-                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-900/40'"
+                  : 'bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 shadow-teal-900/40'"
                 class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 shadow-lg transition-all shrink-0 active:scale-95"
                 :title="interactionMode === 'director' ? '下达导演调度分镜' : '执行主角行动'"
               >
@@ -1543,13 +1543,13 @@ function handleExportWorld() {
       @click="showMobileHUD = false"
     >
       <div
-        class="bg-[#0e111a] border-t border-purple-500/40 rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+        class="bg-[#0d1a22] border-t border-teal-500/40 rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
         @click.stop
       >
         <!-- Header -->
         <div class="px-5 py-3.5 border-b border-gray-800/90 flex items-center justify-between bg-[#131624]">
           <div class="flex items-center space-x-2">
-            <Compass class="w-4 h-4 text-purple-400" />
+            <Compass class="w-4 h-4 text-teal-400" />
             <span class="text-sm font-bold text-white">大世界全景 HUD 面板</span>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-950/90 text-rose-300 border border-rose-800/50">
               {{ world.current_location }}
@@ -1608,10 +1608,10 @@ function handleExportWorld() {
                   :key="loc"
                   @click="handleMoveTo(loc)"
                   :disabled="isGenerating"
-                  class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-600/50 text-left text-xs text-purple-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40 active:scale-[0.99]"
+                  class="px-3 py-2 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-600/50 text-left text-xs text-teal-200 font-medium transition-all flex items-center justify-between group disabled:opacity-40 active:scale-[0.99]"
                 >
                   <span>前往【{{ loc }}】</span>
-                  <span class="text-[10px] text-gray-500 group-hover:text-purple-300">移动 →</span>
+                  <span class="text-[10px] text-gray-500 group-hover:text-teal-300">移动 →</span>
                 </button>
               </div>
             </div>
@@ -1621,11 +1621,11 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <Users class="w-4 h-4 text-purple-400" /> 在场入驻角色 ({{ presentCharacters.length }})
+                <Users class="w-4 h-4 text-teal-400" /> 在场入驻角色 ({{ presentCharacters.length }})
               </span>
               <button
                 @click="emit('edit-world', world); showMobileHUD = false"
-                class="text-[10px] text-purple-400 hover:text-purple-300"
+                class="text-[10px] text-teal-400 hover:text-teal-300"
               >
                 + 管理角色
               </button>
@@ -1635,7 +1635,7 @@ function handleExportWorld() {
               <div
                 v-for="c in presentCharacters"
                 :key="c.id || c.name"
-                class="p-3 rounded-2xl bg-[#191d2c] border border-gray-800/90 transition-all flex flex-col space-y-2.5 shadow-sm"
+                class="p-3 rounded-2xl bg-[#12212b] border border-gray-800/90 transition-all flex flex-col space-y-2.5 shadow-sm"
               >
                 <!-- Character Header -->
                 <div class="flex items-start space-x-2.5">
@@ -1643,10 +1643,10 @@ function handleExportWorld() {
                     <img
                       :src="c.avatar"
                       :alt="c.name"
-                      class="w-11 h-11 rounded-xl object-cover ring-2 ring-purple-500/40 shadow-md flex-shrink-0"
+                      class="w-11 h-11 rounded-xl object-cover ring-2 ring-teal-500/40 shadow-md flex-shrink-0"
                     />
                     <span
-                      class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-purple-300 ring-1 ring-purple-500/50 font-medium scale-90"
+                      class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-teal-300 ring-1 ring-teal-500/50 font-medium scale-90"
                     >
                       {{ c.metrics?.mood || '平静' }}
                     </span>
@@ -1659,7 +1659,7 @@ function handleExportWorld() {
                       >
                         {{ c.name }}
                       </span>
-                      <span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/40 truncate max-w-[90px]">
+                      <span class="text-[9px] px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-800/40 truncate max-w-[90px]">
                         {{ c.scenario_title || '入驻角色' }}
                       </span>
                     </div>
@@ -1707,7 +1707,7 @@ function handleExportWorld() {
                   <div class="grid grid-cols-3 gap-1.5 pt-0.5 border-t border-gray-900">
                     <div class="space-y-0.5">
                       <div class="flex items-center justify-between text-[8px]">
-                        <span class="text-purple-400">恐惧</span>
+                        <span class="text-teal-400">恐惧</span>
                         <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono">{{ c.metrics?.fear ?? 5 }}</span>
                       </div>
                       <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
@@ -1741,14 +1741,14 @@ function handleExportWorld() {
                     @click="openCharacterDossier(c); showMobileHUD = false"
                     class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1"
                   >
-                    <Activity class="w-3 h-3 text-purple-400" />
+                    <Activity class="w-3 h-3 text-teal-400" />
                     <span>心境档案</span>
                   </button>
                   <button
                     @click="handleSelectNPCTarget(c.name)"
-                    class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-purple-950/60 border border-gray-800 text-[10px] text-purple-300 font-medium flex items-center justify-center space-x-1"
+                    class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1"
                   >
-                    <Users class="w-3 h-3 text-purple-400" />
+                    <Users class="w-3 h-3 text-teal-400" />
                     <span>场景交谈</span>
                   </button>
                   <button
@@ -1779,11 +1779,11 @@ function handleExportWorld() {
                   <div class="flex items-center space-x-2 min-w-0">
                     <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
                     <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
-                    <span class="text-[10px] text-purple-400">在【{{ c.location }}】</span>
+                    <span class="text-[10px] text-teal-400">在【{{ c.location }}】</span>
                   </div>
                   <button
                     @click="handleMoveTo(c.location!)"
-                    class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
+                    class="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-0.5 ml-2 whitespace-nowrap"
                   >
                     <span>前往 →</span>
                   </button>
@@ -1841,9 +1841,9 @@ function handleExportWorld() {
             <!-- Quests -->
             <div v-if="world.player?.quests && world.player.quests.length > 0" class="pt-2 border-t border-gray-800/80 space-y-1.5">
               <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-                <Scroll class="w-3 h-3 text-purple-400" /> 当前调查目标 / 线索:
+                <Scroll class="w-3 h-3 text-teal-400" /> 当前调查目标 / 线索:
               </span>
-              <ul class="space-y-1 text-[11px] text-purple-200 list-disc list-inside">
+              <ul class="space-y-1 text-[11px] text-teal-200 list-disc list-inside">
                 <li v-for="q in world.player.quests" :key="q" class="leading-tight">
                   {{ q }}
                 </li>
@@ -1855,11 +1855,11 @@ function handleExportWorld() {
           <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-2.5 shadow-md">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-gray-200 flex items-center gap-1.5">
-                <BookOpen class="w-4 h-4 text-purple-400" /> 世界背景与法则
+                <BookOpen class="w-4 h-4 text-teal-400" /> 世界背景与法则
               </span>
               <button
                 @click="emit('edit-world', world); showMobileHUD = false"
-                class="text-[10px] text-purple-400 hover:text-purple-300 flex items-center gap-0.5"
+                class="text-[10px] text-teal-400 hover:text-teal-300 flex items-center gap-0.5"
               >
                 <Pencil class="w-2.5 h-2.5" /> 编辑
               </button>
@@ -1879,12 +1879,12 @@ function handleExportWorld() {
       @click="showMobileMoreMenu = false"
     >
       <div
-        class="bg-[#121522] border-t border-purple-500/40 rounded-t-3xl p-5 space-y-4 shadow-2xl"
+        class="bg-[#121522] border-t border-teal-500/40 rounded-t-3xl p-5 space-y-4 shadow-2xl"
         @click.stop
       >
         <div class="flex items-center justify-between pb-3 border-b border-gray-800">
           <span class="text-sm font-bold text-white flex items-center gap-2">
-            <SettingsIcon class="w-4 h-4 text-purple-400" /> 世界与系统菜单
+            <SettingsIcon class="w-4 h-4 text-teal-400" /> 世界与系统菜单
           </span>
           <button
             @click="showMobileMoreMenu = false"
@@ -1897,17 +1897,17 @@ function handleExportWorld() {
         <!-- Model Switcher in Mobile Sheet -->
         <div class="space-y-1.5">
           <label class="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
-            <Cpu class="w-3.5 h-3.5 text-purple-400" /> 本故事 AI 模型:
+            <Cpu class="w-3.5 h-3.5 text-teal-400" /> 本故事 AI 模型:
           </label>
           <select
             :value="props.world.model || ''"
             @change="handleQuickModelChange"
-            class="w-full bg-[#181d2e] border border-gray-700 rounded-xl px-3 py-2 text-xs text-purple-200 font-semibold focus:outline-none"
+            class="w-full bg-[#181d2e] border border-gray-700 rounded-xl px-3 py-2 text-xs text-teal-200 font-semibold focus:outline-none"
           >
-            <option value="" class="bg-[#121520] text-gray-300">
+            <option value="" class="bg-[#0f1a22] text-gray-300">
               全局默认: {{ props.settings?.model || 'deepseek-chat' }}
             </option>
-            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#121520] text-gray-100">
+            <option v-for="m in availableModels" :key="m" :value="m" class="bg-[#0f1a22] text-gray-100">
               {{ m }}
             </option>
           </select>
@@ -1919,15 +1919,15 @@ function handleExportWorld() {
             v-if="messages.length > 1"
             :disabled="isGenerating"
             @click="emit('regenerate'); showMobileMoreMenu = false"
-            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-purple-900/70 hover:bg-purple-800 border border-purple-600/60 text-purple-100 text-xs font-semibold col-span-2 disabled:opacity-50"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-teal-900/70 hover:bg-teal-800 border border-teal-600/60 text-teal-100 text-xs font-semibold col-span-2 disabled:opacity-50"
           >
-            <RotateCcw class="w-4 h-4 text-purple-300" />
+            <RotateCcw class="w-4 h-4 text-teal-300" />
             <span>重新推演上一轮</span>
           </button>
 
           <button
             @click="emit('edit-world', world); showMobileMoreMenu = false"
-            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-purple-950/60 hover:bg-purple-900 border border-purple-800/60 text-purple-200 text-xs font-semibold"
+            class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-teal-950/60 hover:bg-teal-900 border border-teal-800/60 text-teal-200 text-xs font-semibold"
           >
             <BookOpen class="w-4 h-4" />
             <span>编辑世界</span>
@@ -1953,7 +1953,7 @@ function handleExportWorld() {
             @click="emit('open-settings'); showMobileMoreMenu = false"
             class="flex items-center justify-center space-x-1.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-200 text-xs font-semibold"
           >
-            <SettingsIcon class="w-4 h-4 text-purple-400" />
+            <SettingsIcon class="w-4 h-4 text-teal-400" />
             <span>系统设置</span>
           </button>
         </div>
@@ -1970,15 +1970,15 @@ function handleExportWorld() {
         @click.stop
       >
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-xl bg-purple-950/80 border border-purple-800/50 flex items-center justify-center text-purple-300">
+            <div class="w-9 h-9 rounded-xl bg-teal-950/80 border border-teal-800/50 flex items-center justify-center text-teal-300">
               <Backpack class="w-5 h-5" />
             </div>
             <div>
               <div class="flex items-center space-x-2">
                 <h3 class="text-sm font-bold text-white">冒险者行囊</h3>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40">
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800/40">
                   {{ structuredInventory.length }} 件随身物品
                 </span>
               </div>
@@ -1997,7 +1997,7 @@ function handleExportWorld() {
         <div class="px-6 py-2.5 flex items-center space-x-1.5 border-b border-gray-800/60 bg-[#141826] overflow-x-auto">
           <button
             @click="backpackFilter = 'all'"
-            :class="backpackFilter === 'all' ? 'bg-purple-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
+            :class="backpackFilter === 'all' ? 'bg-teal-600 text-white font-bold' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
             class="px-3 py-1 rounded-lg text-xs transition-colors whitespace-nowrap"
           >
             全部 ({{ structuredInventory.length }})
@@ -2038,7 +2038,7 @@ function handleExportWorld() {
             <div
               v-for="item in filteredInventory"
               :key="item.id"
-              class="p-3 rounded-2xl bg-[#171b29] border border-gray-800/90 hover:border-purple-600/40 transition-all flex items-start justify-between gap-3 group"
+              class="p-3 rounded-2xl bg-[#171b29] border border-gray-800/90 hover:border-teal-600/40 transition-all flex items-start justify-between gap-3 group"
             >
               <div class="flex items-start space-x-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -2051,7 +2051,7 @@ function handleExportWorld() {
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center space-x-2">
                     <span class="text-xs font-bold text-white">{{ item.name }}</span>
-                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-purple-300 font-semibold">
+                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-teal-300 font-semibold">
                       x{{ item.count }}
                     </span>
                     <span :class="getItemTypeBadgeClass(item.type)" class="text-[9px] px-1.5 py-0.2 rounded border">
@@ -2117,7 +2117,7 @@ function handleExportWorld() {
         @click.stop
       >
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-800/50 flex items-center justify-center text-amber-300">
               <Store class="w-5 h-5" />
@@ -2229,7 +2229,7 @@ function handleExportWorld() {
               <div class="pt-2">
                 <button
                   @click="handleMoveTo('破损之盾酒馆'); activeToolModal = null"
-                  class="px-4 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-800/60 text-purple-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
+                  class="px-4 py-2 rounded-xl bg-teal-950/80 hover:bg-teal-900 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
                 >
                   <Footprints class="w-3.5 h-3.5" />
                   <span>动身前往【破损之盾酒馆】采购</span>
@@ -2257,7 +2257,7 @@ function handleExportWorld() {
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center space-x-2">
                       <span class="text-xs font-bold text-white">{{ item.name }}</span>
-                      <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-purple-300 font-semibold">
+                      <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-gray-800 text-teal-300 font-semibold">
                         x{{ item.count }}
                       </span>
                       <span :class="getItemTypeBadgeClass(item.type)" class="text-[9px] px-1.5 py-0.2 rounded border">
@@ -2308,7 +2308,7 @@ function handleExportWorld() {
         @click.stop
       >
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#161a29]">
+        <div class="px-6 py-4 border-b border-gray-800/80 flex items-center justify-between bg-[#12212b]">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-800/50 flex items-center justify-center text-blue-300">
               <Landmark class="w-5 h-5" />
@@ -2458,15 +2458,15 @@ function handleExportWorld() {
         class="bg-[#121522] border border-gray-800 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-gray-100"
       >
         <!-- Modal Top Banner & Portrait -->
-        <div class="relative bg-gradient-to-b from-purple-950/60 to-[#121522] p-6 pb-4 border-b border-gray-800 flex items-start justify-between">
+        <div class="relative bg-gradient-to-b from-teal-950/60 to-[#121522] p-6 pb-4 border-b border-gray-800 flex items-start justify-between">
           <div class="flex items-center space-x-4">
             <div class="relative">
               <img
                 :src="inspectingCharacter.avatar"
                 :alt="inspectingCharacter.name"
-                class="w-16 h-16 rounded-2xl object-cover ring-2 ring-purple-500/50 shadow-xl"
+                class="w-16 h-16 rounded-2xl object-cover ring-2 ring-teal-500/50 shadow-xl"
               />
-              <span class="absolute -bottom-1 -right-1 text-[9px] px-1.5 py-0.5 rounded-full bg-purple-900 text-purple-200 border border-purple-600 font-bold">
+              <span class="absolute -bottom-1 -right-1 text-[9px] px-1.5 py-0.5 rounded-full bg-teal-900 text-teal-200 border border-teal-600 font-bold">
                 {{ inspectingCharacter.metrics?.mood || '平静' }}
               </span>
             </div>
@@ -2475,7 +2475,7 @@ function handleExportWorld() {
                 <h3 class="text-base font-extrabold text-white">
                   {{ inspectingCharacter.name }}
                 </h3>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40 font-medium">
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800/40 font-medium">
                   {{ inspectingCharacter.scenario_title || '入驻角色' }}
                 </span>
                 <span class="text-[10px] text-gray-400">
@@ -2501,7 +2501,7 @@ function handleExportWorld() {
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <h4 class="text-xs font-bold text-gray-300 flex items-center gap-1.5 uppercase tracking-wider">
-                <Activity class="w-4 h-4 text-purple-400" />
+                <Activity class="w-4 h-4 text-teal-400" />
                 <span>心理量化与羁绊状态指标</span>
               </h4>
               <span class="text-[10px] text-gray-500">
@@ -2538,7 +2538,7 @@ function handleExportWorld() {
               <!-- Fear Card -->
               <div class="p-3.5 rounded-2xl bg-[#171b29] border border-gray-800 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-teal-400 flex items-center gap-1.5">
                     <Eye class="w-4 h-4" /> 恐惧威慑 (Fear)
                   </span>
                   <span :class="getFearInfo(inspectingCharacter.metrics?.fear).badgeBg" class="text-[10px] px-2 py-0.5 rounded-full border font-bold">
@@ -2662,8 +2662,8 @@ function handleExportWorld() {
           <!-- 2. Quick RPG Interaction Chips -->
           <div class="space-y-2.5 pt-2 border-t border-gray-800/80">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
-                <Sparkles class="w-3.5 h-3.5 text-purple-400" /> 交互策略与快捷指令 (点击直接向TA行动)
+              <span class="text-xs font-bold text-teal-300 flex items-center gap-1.5">
+                <Sparkles class="w-3.5 h-3.5 text-teal-400" /> 交互策略与快捷指令 (点击直接向TA行动)
               </span>
               <span class="text-[10px] text-gray-500">将基于其性格产生真实的心理量化反馈</span>
             </div>
@@ -2701,9 +2701,9 @@ function handleExportWorld() {
 
               <button
                 @click="handleQuickRoleplayAction(inspectingCharacter.name, '面色骤然一沉，按紧腰间兵刃，以冷酷锋利的姿态施加威慑')"
-                class="p-2.5 rounded-xl bg-gray-900 hover:bg-purple-950/60 border border-gray-800 hover:border-purple-700/50 text-left transition-all group"
+                class="p-2.5 rounded-xl bg-gray-900 hover:bg-teal-950/60 border border-gray-800 hover:border-teal-700/50 text-left transition-all group"
               >
-                <div class="flex items-center gap-1.5 text-purple-300 text-xs font-bold group-hover:text-purple-200">
+                <div class="flex items-center gap-1.5 text-teal-300 text-xs font-bold group-hover:text-teal-200">
                   <Eye class="w-3.5 h-3.5" /> 拔刃威慑
                 </div>
                 <div class="text-[9px] text-gray-400 mt-1">提升恐惧与服从，可能恶化好感</div>
@@ -2733,7 +2733,7 @@ function handleExportWorld() {
         </div>
 
         <!-- Modal Footer -->
-        <div class="px-6 py-3.5 border-t border-gray-800 bg-[#161a29] flex items-center justify-between">
+        <div class="px-6 py-3.5 border-t border-gray-800 bg-[#12212b] flex items-center justify-between">
           <button
             @click="emit('chat-with-character', inspectingCharacter); closeCharacterDossier()"
             class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/60 text-xs font-bold text-rose-300 flex items-center gap-1.5 transition-all"
@@ -2765,17 +2765,17 @@ function handleExportWorld() {
       >
         <div
           v-if="metricToast"
-          class="pointer-events-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-950/95 via-gray-950/95 to-rose-950/95 border border-purple-500/80 shadow-2xl shadow-purple-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white"
+          class="pointer-events-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-950/95 via-gray-950/95 to-rose-950/95 border border-teal-500/80 shadow-2xl shadow-teal-950/80 backdrop-blur-md flex items-center space-x-3 text-xs text-white"
         >
-          <div class="w-8 h-8 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center text-purple-300 flex-shrink-0 animate-pulse">
-            <Sparkles class="w-4 h-4 text-purple-300" />
+          <div class="w-8 h-8 rounded-xl bg-teal-900/60 border border-teal-400/50 flex items-center justify-center text-teal-300 flex-shrink-0 animate-pulse">
+            <Sparkles class="w-4 h-4 text-teal-300" />
           </div>
           <div class="min-w-0">
             <div class="flex items-center space-x-1.5 font-bold">
-              <span class="text-purple-300 truncate">【{{ metricToast.npc_name }}】</span>
+              <span class="text-teal-300 truncate">【{{ metricToast.npc_name }}】</span>
               <span class="text-gray-200">心理状态发生演变</span>
             </div>
-            <div class="text-[11px] text-purple-200/90 font-medium mt-0.5">
+            <div class="text-[11px] text-teal-200/90 font-medium mt-0.5">
               {{ metricToast.text }}
             </div>
           </div>

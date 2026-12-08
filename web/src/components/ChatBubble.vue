@@ -111,10 +111,10 @@ const emotionBadge = computed(() => {
             v-if="character?.avatar"
             :src="character.avatar"
             :alt="character.name"
-            class="w-9 h-9 rounded-xl object-cover ring-1 ring-purple-500/40 shadow-md"
+            class="w-9 h-9 rounded-xl object-cover ring-1 ring-teal-500/40 shadow-md"
           />
-          <div v-else class="w-9 h-9 rounded-xl bg-purple-900/60 flex items-center justify-center ring-1 ring-purple-500/40">
-            <Bot class="w-5 h-5 text-purple-300" />
+          <div v-else class="w-9 h-9 rounded-xl bg-teal-900/60 flex items-center justify-center ring-1 ring-teal-500/40">
+            <Bot class="w-5 h-5 text-teal-300" />
           </div>
         </template>
         <template v-else>
@@ -150,8 +150,8 @@ const emotionBadge = computed(() => {
           class="relative rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-lg backdrop-blur-sm transition-all"
           :class="[
             isAssistant
-              ? 'bg-[#181b24]/90 border border-gray-800 text-gray-100 rounded-tl-sm'
-              : 'bg-gradient-to-br from-indigo-600/90 to-purple-700/90 text-white rounded-tr-sm shadow-indigo-900/20'
+              ? 'bg-[#101a22]/90 border border-slate-700/60 text-gray-100 rounded-tl-sm'
+              : 'bg-[#12303a] border border-teal-500/30 text-gray-100 rounded-tr-sm'
           ]"
         >
           <!-- Editing Mode -->
@@ -159,7 +159,7 @@ const emotionBadge = computed(() => {
             <textarea
               v-model="editContent"
               rows="4"
-              class="w-full rounded-lg bg-gray-900/90 border border-gray-700 p-2 text-sm text-gray-100 focus:outline-none focus:border-purple-500"
+              class="w-full rounded-lg bg-gray-900/90 border border-gray-700 p-2 text-sm text-gray-100 focus:outline-none focus:border-teal-500"
             ></textarea>
             <div class="flex justify-end space-x-2">
               <button
@@ -170,7 +170,7 @@ const emotionBadge = computed(() => {
               </button>
               <button
                 @click="saveEdit"
-                class="px-2.5 py-1 rounded text-xs bg-purple-600 hover:bg-purple-500 text-white font-medium flex items-center gap-1"
+                class="px-2.5 py-1 rounded text-xs bg-teal-600 hover:bg-teal-500 text-white font-medium flex items-center gap-1"
               >
                 <Check class="w-3.5 h-3.5" /> 保存
               </button>
@@ -187,7 +187,7 @@ const emotionBadge = computed(() => {
             <!-- Streaming typing cursor indicator -->
             <span
               v-if="isStreaming"
-              class="inline-block w-1.5 h-4 ml-1 bg-purple-400 animate-pulse align-middle"
+              class="inline-block w-1.5 h-4 ml-1 bg-teal-400 animate-pulse align-middle"
             ></span>
           </div>
         </div>
@@ -226,7 +226,7 @@ const emotionBadge = computed(() => {
             v-if="isAssistant"
             @click="emit('reswipe', message.id)"
             :disabled="isGenerating"
-            class="p-1 rounded hover:bg-gray-800 hover:text-purple-300 transition-colors disabled:opacity-40"
+            class="p-1 rounded hover:bg-gray-800 hover:text-teal-300 transition-colors disabled:opacity-40"
             title="生成新的替代回答 (Swipe)"
           >
             <RefreshCw class="w-3.5 h-3.5" />

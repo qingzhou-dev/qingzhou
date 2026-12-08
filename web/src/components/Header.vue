@@ -29,7 +29,7 @@ const statusText = computed(() => {
 </script>
 
 <template>
-  <header class="h-16 border-b border-gray-800 bg-[#10131d]/90 backdrop-blur-md px-4 md:px-6 flex items-center justify-between select-none z-30">
+  <header class="h-16 border-b border-gray-800 bg-[#0d1a22]/90 backdrop-blur-md px-4 md:px-6 flex items-center justify-between select-none z-30">
     <!-- Left: Back to Hall & Active Scenario Info -->
     <div class="flex items-center space-x-3">
       <!-- Back to Scenarios Hall Button -->
@@ -38,7 +38,7 @@ const statusText = computed(() => {
         class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
         title="返回剧本大厅选择其他剧本"
       >
-        <ArrowLeft class="w-4 h-4 text-purple-400 group-hover:-translate-x-0.5 transition-transform" />
+        <ArrowLeft class="w-4 h-4 text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
         <span>剧本大厅</span>
       </button>
 
@@ -50,10 +50,10 @@ const statusText = computed(() => {
           v-if="activeCharacter?.avatar"
           :src="activeCharacter.avatar"
           :alt="activeCharacter.name"
-          class="w-8 h-8 rounded-xl object-cover ring-1 ring-purple-500/50 shadow-md"
+          class="w-8 h-8 rounded-xl object-cover ring-1 ring-teal-500/50 shadow-md"
         />
-        <div v-else class="w-8 h-8 rounded-xl bg-purple-900/60 flex items-center justify-center text-xs">
-          <Bot class="w-4 h-4 text-purple-300" />
+        <div v-else class="w-8 h-8 rounded-xl bg-teal-900/60 flex items-center justify-center text-xs">
+          <Bot class="w-4 h-4 text-teal-300" />
         </div>
 
         <div class="flex flex-col">
@@ -61,7 +61,7 @@ const statusText = computed(() => {
             <h2 class="text-xs md:text-sm font-bold text-gray-100 truncate max-w-[200px] md:max-w-md">
               {{ activeCharacter?.scenario_title || activeCharacter?.name }}
             </h2>
-            <span class="hidden md:inline px-1.5 py-0.5 rounded bg-purple-950/70 border border-purple-800/40 text-[10px] text-purple-300">
+            <span class="hidden md:inline px-1.5 py-0.5 rounded bg-teal-950/70 border border-teal-800/40 text-[10px] text-teal-300">
               {{ activeCharacter?.name }}
             </span>
           </div>

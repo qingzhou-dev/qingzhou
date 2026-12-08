@@ -109,14 +109,14 @@ const sceneBackdrop = computed(() => {
         <!-- Floating emotion badge -->
         <div
           v-if="currentMessage?.emotion && currentMessage.emotion !== 'neutral'"
-          class="mb-3 px-3 py-1 rounded-full bg-purple-900/80 border border-purple-500/50 text-xs font-semibold text-purple-200 backdrop-blur-md shadow-lg shadow-purple-900/40 flex items-center gap-1.5"
+          class="mb-3 px-3 py-1 rounded-full bg-teal-900/80 border border-teal-500/50 text-xs font-semibold text-teal-200 backdrop-blur-md shadow-lg shadow-teal-900/40 flex items-center gap-1.5"
         >
-          <Sparkles class="w-3.5 h-3.5 text-purple-300" />
+          <Sparkles class="w-3.5 h-3.5 text-teal-300" />
           <span>{{ currentMessage.emotion }}</span>
         </div>
 
         <!-- Sprite Box -->
-        <div class="relative w-48 h-48 md:w-64 md:h-64 rounded-3xl overflow-hidden ring-2 ring-purple-500/40 shadow-2xl shadow-purple-950/80 bg-gray-900/70 backdrop-blur-sm transition-transform duration-500 hover:scale-105">
+        <div class="relative w-48 h-48 md:w-64 md:h-64 rounded-3xl overflow-hidden ring-2 ring-teal-500/40 shadow-2xl shadow-teal-950/80 bg-gray-900/70 backdrop-blur-sm transition-transform duration-500 hover:scale-105">
           <img
             v-if="character?.avatar"
             :src="character.avatar"
@@ -124,7 +124,7 @@ const sceneBackdrop = computed(() => {
             class="w-full h-full object-cover object-top"
           />
           <div v-else class="w-full h-full flex items-center justify-center">
-            <Bot class="w-20 h-20 text-purple-400" />
+            <Bot class="w-20 h-20 text-teal-400" />
           </div>
         </div>
       </div>
@@ -132,11 +132,11 @@ const sceneBackdrop = computed(() => {
 
     <!-- Bottom ADV Dialogue Box -->
     <div class="relative z-20 w-full max-w-4xl mx-auto px-4 pb-4">
-      <div class="bg-[#121520]/95 border border-purple-500/30 rounded-2xl shadow-2xl backdrop-blur-xl p-5 flex flex-col space-y-3">
+      <div class="bg-[#0f1a22]/95 border border-teal-500/30 rounded-2xl shadow-2xl backdrop-blur-xl p-5 flex flex-col space-y-3">
         <!-- Dialogue Header: Nameplate & Controls -->
         <div class="flex items-center justify-between">
           <div class="flex items-center space-x-2">
-            <div class="px-3.5 py-1 rounded-lg bg-gradient-to-r from-purple-800 to-indigo-800 text-purple-100 font-bold text-sm tracking-wide shadow-md ring-1 ring-purple-400/40">
+            <div class="px-3.5 py-1 rounded-lg bg-gradient-to-r from-teal-800 to-indigo-800 text-teal-100 font-bold text-sm tracking-wide shadow-md ring-1 ring-teal-400/40">
               {{ isAssistant ? (character?.name || '角色') : (userPersona || '你') }}
             </div>
             <span class="text-xs text-gray-400 font-mono">
@@ -173,7 +173,7 @@ const sceneBackdrop = computed(() => {
               v-if="isAssistant && currentMessage"
               @click="emit('reswipe', currentMessage.id)"
               :disabled="isGenerating"
-              class="p-1 rounded-md bg-purple-900/60 hover:bg-purple-800 text-purple-200 disabled:opacity-30"
+              class="p-1 rounded-md bg-teal-900/60 hover:bg-teal-800 text-teal-200 disabled:opacity-30"
               title="重绘此句 (Swipe)"
             >
               <RefreshCw class="w-4 h-4" />
@@ -201,12 +201,12 @@ const sceneBackdrop = computed(() => {
             type="text"
             :disabled="isGenerating"
             :placeholder="`对 ${character?.name || '角色'} 说些什么... (按回车发送)`"
-            class="flex-1 bg-gray-950/70 border border-gray-800 rounded-xl px-4 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-colors"
+            class="flex-1 bg-gray-950/70 border border-gray-800 rounded-xl px-4 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-teal-500 transition-colors"
           />
           <button
             @click="handleSend"
             :disabled="isGenerating || !inputMessage.trim()"
-            class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 rounded-xl text-white font-medium text-xs flex items-center gap-1.5 shadow-md shadow-purple-900/30 transition-all"
+            class="px-4 py-2 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 disabled:opacity-40 rounded-xl text-white font-medium text-xs flex items-center gap-1.5 shadow-md shadow-teal-900/30 transition-all"
           >
             <Send class="w-3.5 h-3.5" />
             <span>推进</span>
@@ -224,7 +224,7 @@ const sceneBackdrop = computed(() => {
       <div class="w-full max-w-lg h-full bg-[#11141e] border-l border-gray-800 flex flex-col p-6 shadow-2xl">
         <div class="flex items-center justify-between pb-4 border-b border-gray-800">
           <h3 class="font-bold text-gray-100 text-base flex items-center gap-2">
-            <History class="w-4 h-4 text-purple-400" /> 对话回放日志 (Backlog)
+            <History class="w-4 h-4 text-teal-400" /> 对话回放日志 (Backlog)
           </h3>
           <button
             @click="showLogDrawer = false"
@@ -238,7 +238,7 @@ const sceneBackdrop = computed(() => {
             v-for="(m, i) in messages"
             :key="m.id"
             class="p-3 rounded-xl border text-xs leading-relaxed"
-            :class="m.role === 'assistant' ? 'bg-[#181b24] border-gray-800 text-gray-200' : 'bg-purple-950/30 border-purple-900/40 text-purple-200'"
+            :class="m.role === 'assistant' ? 'bg-[#101a22] border-gray-800 text-gray-200' : 'bg-teal-950/30 border-teal-900/40 text-teal-200'"
           >
             <div class="font-bold text-[11px] mb-1 text-gray-400">
               #{{ i + 1 }} {{ m.role === 'assistant' ? character?.name : userPersona }}

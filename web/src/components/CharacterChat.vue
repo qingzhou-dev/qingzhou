@@ -338,7 +338,7 @@ function handleExportCharacter() {
 <template>
   <div class="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-[#0c0e14] select-none text-gray-100">
     <!-- Top Header -->
-    <header class="h-14 border-b border-gray-800 bg-[#10131d]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
+    <header class="h-14 border-b border-gray-800 bg-[#0d1a22]/90 backdrop-blur-md px-4 flex items-center justify-between z-20">
       <div class="flex items-center space-x-3">
         <button
           @click="emit('back-to-hall')"
@@ -381,7 +381,7 @@ function handleExportCharacter() {
       <!-- Character Psychological Metrics HUD -->
       <div v-if="character.metrics" class="hidden lg:flex items-center space-x-3 px-3 py-1 rounded-xl bg-gray-900/90 border border-gray-800 text-[11px]">
         <!-- Mood -->
-        <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-800/50 text-purple-300 font-bold">
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950/80 border border-teal-800/50 text-teal-300 font-bold">
           心境: {{ character.metrics.mood || '平静' }}
         </span>
 
@@ -393,8 +393,8 @@ function handleExportCharacter() {
         </div>
 
         <!-- Fear -->
-        <div class="flex items-center space-x-1 text-purple-300 font-medium" :title="`恐惧度: ${character.metrics.fear}/100`">
-          <Eye class="w-3.5 h-3.5 text-purple-400" />
+        <div class="flex items-center space-x-1 text-teal-300 font-medium" :title="`恐惧度: ${character.metrics.fear}/100`">
+          <Eye class="w-3.5 h-3.5 text-teal-400" />
           <span>恐惧 {{ character.metrics.fear }}</span>
         </div>
 
@@ -468,7 +468,7 @@ function handleExportCharacter() {
         <button
           v-if="hasOlderMessages && !isLoadingOlderMessages"
           @click="loadOlderMessages"
-          class="rounded-xl border border-purple-800/60 bg-purple-950/50 px-4 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-900/70"
+          class="rounded-xl border border-teal-800/60 bg-teal-950/50 px-4 py-2 text-xs font-semibold text-teal-200 hover:bg-teal-900/70"
         >
           {{ olderMessagesError ? '重试加载更早消息' : '加载更早消息' }}
         </button>
@@ -512,7 +512,7 @@ function handleExportCharacter() {
     </div>
 
     <!-- Bottom Input Dock -->
-    <div class="shrink-0 p-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0f121b]/95 border-t border-gray-800/80 backdrop-blur-md shadow-2xl">
+    <div class="shrink-0 p-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0d1a22]/95 border-t border-slate-700/50 backdrop-blur-md shadow-lg shadow-black/30">
       <div class="max-w-4xl mx-auto flex items-end gap-2.5">
         <div class="flex-1 bg-[#171a27] border border-gray-800 focus-within:border-rose-500/70 rounded-2xl p-2.5 shadow-inner transition-colors select-text">
           <textarea
@@ -540,7 +540,7 @@ function handleExportCharacter() {
             v-else
             @click="() => handleSend()"
             :disabled="!inputMessage.trim() || isChatLoading || !activeChat"
-            class="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-900/40 transition-all"
+            class="px-4 py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-teal-900/30 transition-all"
             title="发送对话"
           >
             <Send class="w-4 h-4" />

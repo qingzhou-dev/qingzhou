@@ -38,7 +38,7 @@ export function formatNovelParagraph(text: string, playerName: string): string {
 
     if (rest || stage) {
       const isPlayer = rawSpeaker === '你' || rawSpeaker === playerName
-      const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
+      const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-teal-300 font-bold'
       const badgeText = escapeHtml(rawSpeaker)
 
       let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
@@ -64,7 +64,7 @@ export function formatNovelParagraph(text: string, playerName: string): string {
   let formatted = escapeHtml(clean)
   formatted = formatted.replace(
     /\*\*([^*]+)\*\*/g,
-    '<strong class="text-purple-200 font-semibold">$1</strong>'
+    '<strong class="text-teal-200 font-semibold">$1</strong>'
   )
   formatted = formatted.replace(
     /\*([^*]+)\*/g,
@@ -117,7 +117,7 @@ export function formatNarrative(text: string, playerName: string): string {
     if (sec.startsWith('【地点') || sec.startsWith('【场景') || sec.startsWith('【时间')) {
       const sceneTitle = sec.replace(/[【】]/g, '').trim()
       renderedBlocks.push(
-        `<div class="text-xs text-purple-300/80 font-mono my-3 tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>${escapeHtml(sceneTitle)}</span></div>`
+        `<div class="text-xs text-teal-300/80 font-mono my-3 tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span><span>${escapeHtml(sceneTitle)}</span></div>`
       )
       continue
     }

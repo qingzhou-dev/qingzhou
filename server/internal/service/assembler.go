@@ -72,6 +72,17 @@ func (ca *ContextAssembler) AssemblePrompt(
 		sysBuilder.WriteString(fmt.Sprintf("【玩家（%s）的设定】:\n%s\n\n", userPersona, replaceMacros(userDesc)))
 	}
 
+	if char.MemorySummary != "" || len(char.MemoryNotes) > 0 {
+		sysBuilder.WriteString("【长期剧情记忆（此前发生的关键剧情，持续生效）】:\n")
+		if char.MemorySummary != "" {
+			sysBuilder.WriteString("* 剧情摘要: " + char.MemorySummary + "\n")
+		}
+		for _, mem := range char.MemoryNotes {
+			sysBuilder.WriteString(fmt.Sprintf("* %s\n", mem))
+		}
+		sysBuilder.WriteString("\n")
+	}
+
 	messages = append(messages, LLMMessage{
 		Role:    "system",
 		Content: strings.TrimSpace(sysBuilder.String()),
@@ -439,11 +450,61 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		sys.WriteString(fmt.Sprintf("【持续跟随玩家的人物（与玩家同行，即使不在以上的地点名单中也视为在场）】: %s\n", strings.Join(followers, "、")))
 	}
 
+	// Two-tier dossier: full profile only for the interaction target and
+	// characters who spoke recently; everyone else gets a one-line sketch.
+	recentTexts := make([]string, 0, 3)
+	for i := len(history) - 1; i >= 0 && len(recentTexts) < 3; i-- {
+		if strings.TrimSpace(history[i].Content) != "" {
+			recentTexts = append(recentTexts, history[i].Content)
+		}
+	}
+	featured := map[string]bool{}
+	if targetNPC != "" {
+		featured[targetNPC] = true
+	}
+	scanTexts := append([]string{}, recentTexts...)
+	scanTexts = append(scanTexts, newAction)
+	for _, txt := range scanTexts {
+		for _, c := range world.Characters {
+			if strings.Contains(txt, c.Name) {
+				featured[c.Name] = true
+			}
+		}
+		for _, n := range world.NPCs {
+			if strings.Contains(txt, n.Name) {
+				featured[n.Name] = true
+			}
+		}
+	}
+	// A lone present character (or NPC) is always the de facto focus.
+	if len(presentChars)+len(presentNPCs) <= 1 {
+		for _, c := range presentChars {
+			featured[c.Name] = true
+		}
+		for _, n := range presentNPCs {
+			featured[n.Name] = true
+		}
+	}
+	dossierLine := func(name, personality, desc string) string {
+		base := personality
+		if base == "" {
+			base = desc
+		}
+		if base == "" {
+			return ""
+		}
+		if len([]rune(base)) > 40 {
+			base = string([]rune(base)[:40]) + "…"
+		}
+		return fmt.Sprintf("- **%s**：性格速览 %s（本轮非重点交互对象，保持基本人设即可，无需展开）\n", name, base)
+	}
+
 	sys.WriteString("【当前场景中在场的角色与重要人物（量化状态与个人记忆）】:\n")
 	hasCharactersOrNPCs := false
 	if len(presentChars) > 0 {
 		hasCharactersOrNPCs = true
 		for _, c := range presentChars {
+			if featured[c.Name] {
 			sys.WriteString(fmt.Sprintf("- **%s** (%s):\n", c.Name, c.ScenarioTitle))
 			sys.WriteString(fmt.Sprintf("  - 性格人设: %s\n", c.Personality))
 			sys.WriteString(fmt.Sprintf("  - 外貌身世: %s\n", c.Description))
@@ -471,7 +532,10 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 			if c.PostHistoryInstruction != "" {
 				sys.WriteString(fmt.Sprintf("  - 历史后指令: %s\n", replacePromptMacros(c.PostHistoryInstruction, c.Name, world.Player.Name)))
 			}
+		} else {
+			sys.WriteString(dossierLine(c.Name, c.Personality, c.Description))
 		}
+	}
 	}
 	for _, npc := range presentNPCs {
 		alreadyAdded := false
@@ -483,18 +547,22 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		}
 		if !alreadyAdded {
 			hasCharactersOrNPCs = true
-			sys.WriteString(fmt.Sprintf("- **%s** (%s): 性格[%s]，外貌与特征[%s]\n  - 量化心理状态: %s\n", npc.Name, npc.Title, npc.Personality, npc.Description, formatCharacterMetrics(npc.Metrics)))
-			if npc.MemorySummary != "" || len(npc.MemoryNotes) > 0 {
-				sys.WriteString("  - 🧠 个人专属已知记忆:\n")
-				if npc.MemorySummary != "" {
-					sys.WriteString(fmt.Sprintf("    * 长期记忆摘要: %s\n", npc.MemorySummary))
+			if featured[npc.Name] {
+				sys.WriteString(fmt.Sprintf("- **%s** (%s): 性格[%s]，外貌与特征[%s]\n  - 量化心理状态: %s\n", npc.Name, npc.Title, npc.Personality, npc.Description, formatCharacterMetrics(npc.Metrics)))
+				if npc.MemorySummary != "" || len(npc.MemoryNotes) > 0 {
+					sys.WriteString("  - 🧠 个人专属已知记忆:\n")
+					if npc.MemorySummary != "" {
+						sys.WriteString(fmt.Sprintf("    * 长期记忆摘要: %s\n", npc.MemorySummary))
+					}
+					for _, mem := range npc.MemoryNotes {
+						sys.WriteString(fmt.Sprintf("    * %s\n", mem))
+					}
 				}
-				for _, mem := range npc.MemoryNotes {
-					sys.WriteString(fmt.Sprintf("    * %s\n", mem))
+				if npc.CurrentLook != "" {
+					sys.WriteString(fmt.Sprintf("  - 当前外貌与着装（以此为准）: %s\n", npc.CurrentLook))
 				}
-			}
-			if npc.CurrentLook != "" {
-				sys.WriteString(fmt.Sprintf("  - 当前外貌与着装（以此为准）: %s\n", npc.CurrentLook))
+			} else {
+				sys.WriteString(dossierLine(npc.Name, npc.Personality, npc.Description))
 			}
 		}
 	}
@@ -515,6 +583,11 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
    不同角色之间的“信息差”与“各自隐藏的秘密”（如母亲隐瞒欠债、女儿隐瞒兼职、闺蜜暗中较劲）是推动剧情与心理纠葛的核心动力，绝对不可抹平认知信息差！
 
 `)
+
+	if strings.TrimSpace(world.HistoryDigest) != "" {
+		sys.WriteString("【既往剧情长期记忆（早期已发生的关键剧情，持续生效）】:\n")
+		sys.WriteString(world.HistoryDigest + "\n\n")
+	}
 
 	sys.WriteString("【玩家当前角色状态 (Player State - 底层系统真实数据，绝对不可口胡违背)】:\n")
 	sys.WriteString(fmt.Sprintf("称谓: %s (%s)\n", world.Player.Name, world.Player.Title))
@@ -624,7 +697,7 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		Content: sys.String(),
 	})
 
-	limit := 16
+	limit := 20
 	start := 0
 	if len(history) > limit {
 		start = len(history) - limit

@@ -151,6 +151,7 @@ func (s *Storage) initTables() error {
 	_, _ = s.db.Exec("ALTER TABLE characters ADD COLUMN following_player INTEGER DEFAULT 0;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN character_ids_json TEXT;")
 	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN model TEXT DEFAULT '';")
+	_, _ = s.db.Exec("ALTER TABLE worlds ADD COLUMN history_digest TEXT DEFAULT '';")
 
 	return nil
 }
@@ -1175,7 +1176,7 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	query := `
 		SELECT w.id, w.title, w.cover_image, w.description, w.worldview, w.tags_json,
 		       w.current_location, w.locations_json, w.npcs_json, w.player_json,
-		       COALESCE(w.character_ids_json, '[]'), COALESCE(w.model, ''),
+		       COALESCE(w.character_ids_json, '[]'), COALESCE(w.model, ''), COALESCE(w.history_digest, ''),
 		       w.created_at, w.updated_at,
 		       (SELECT COUNT(*) FROM world_messages wm WHERE wm.world_id = w.id) as msg_count
 		FROM worlds w WHERE w.id = ?
@@ -1186,7 +1187,7 @@ func (s *Storage) GetWorld(id string) (*model.World, error) {
 	var tagsJSON, locsJSON, npcsJSON, playerJSON, charIDsJSON sql.NullString
 	if err := row.Scan(
 		&w.ID, &w.Title, &w.CoverImage, &w.Description, &w.Worldview, &tagsJSON,
-		&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON, &w.Model,
+		&w.CurrentLocation, &locsJSON, &npcsJSON, &playerJSON, &charIDsJSON, &w.Model, &w.HistoryDigest,
 		&w.CreatedAt, &w.UpdatedAt, &w.MessageCount,
 	); err != nil {
 		return nil, err
@@ -1389,8 +1390,8 @@ func (s *Storage) saveWorld(w *model.World) error {
 	query := `
 		INSERT INTO worlds (
 			id, title, cover_image, description, worldview, tags_json,
-			current_location, locations_json, npcs_json, player_json, character_ids_json, model, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			current_location, locations_json, npcs_json, player_json, character_ids_json, model, history_digest, created_at, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title=excluded.title,
 			cover_image=excluded.cover_image,
@@ -1403,12 +1404,13 @@ func (s *Storage) saveWorld(w *model.World) error {
 			player_json=excluded.player_json,
 			character_ids_json=excluded.character_ids_json,
 			model=excluded.model,
+			history_digest=excluded.history_digest,
 			updated_at=excluded.updated_at
 	`
 	_, err := s.db.Exec(query,
 		w.ID, w.Title, w.CoverImage, w.Description, w.Worldview, string(tagsJSON),
 		w.CurrentLocation, string(locsJSON), string(npcsJSON), string(playerJSON), string(charIDsJSON),
-		w.Model, w.CreatedAt, w.UpdatedAt,
+		w.Model, w.HistoryDigest, w.CreatedAt, w.UpdatedAt,
 	)
 	return err
 }

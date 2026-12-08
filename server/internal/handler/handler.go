@@ -428,6 +428,16 @@ func (h *Handler) GenerateCharacterResponse(c *gin.Context) {
 		return
 	}
 
+	// Long-history memory consolidation: summarize history that slid out of
+	// the 30-message window into the character's long-term memory.
+	if service.ShouldConsolidate(len(history), 30) {
+		chunk := service.HistoryChunkFromModelMessages(history, 30)
+		if digest, err := service.ConsolidateHistoryDigest(c.Request.Context(), h.llm, settings, chunk, char.MemorySummary, service.CharMemoryChars); err == nil {
+			char.MemorySummary = digest
+			_ = h.store.SaveCharacter(char)
+		}
+	}
+
 	assembled := h.charAssembler.AssemblePrompt(char, settings.UserPersona, settings.UserDesc, history, "")
 
 	assistantMsg := &model.Message{
@@ -465,6 +475,13 @@ func (h *Handler) SwipeCharacterMessage(c *gin.Context) {
 		return
 	}
 	settings, _ := h.store.GetSettings()
+	if service.ShouldConsolidate(len(priorHistory), 30) {
+		chunk := service.HistoryChunkFromModelMessages(priorHistory, 30)
+		if digest, err := service.ConsolidateHistoryDigest(c.Request.Context(), h.llm, settings, chunk, char.MemorySummary, service.CharMemoryChars); err == nil {
+			char.MemorySummary = digest
+			_ = h.store.SaveCharacter(char)
+		}
+	}
 	assembled := h.charAssembler.AssemblePrompt(char, settings.UserPersona, settings.UserDesc, priorHistory, "")
 
 	targetMsg.Swipes = append(targetMsg.Swipes, "")
@@ -1649,7 +1666,27 @@ func (h *Handler) streamAction(c *gin.Context, world *model.World, rawAction, ta
 		promptAction = fmt.Sprintf("%s\n\n%s\n（位置变动已由系统生效，叙事必须与之一致，不要重复移动或忽略。）", promptAction, npcMoveReceipt)
 	}
 
-	history, _ := h.store.ListRecentWorldMessages(worldID, 16)
+	history, _ := h.store.ListRecentWorldMessages(worldID, 20)
+	// Long-history memory consolidation: summarize world history that slid out
+	// of the 20-message window into the world's long-term digest.
+	if service.ShouldConsolidate(len(history), 20) {
+		dropped := len(history) - 20
+		start := dropped - service.MemoryChunkStep
+		if start < 0 {
+			start = 0
+		}
+		chunk := make([]service.LLMMessage, 0, dropped-start)
+		for _, m := range history[start:dropped] {
+			chunk = append(chunk, service.LLMMessage{Role: m.Role, Content: m.Content})
+		}
+		if digest, err := service.ConsolidateHistoryDigest(c.Request.Context(), h.llm, settings, chunk, world.HistoryDigest, service.MemoryDigestChars); err == nil {
+			_, _ = h.store.UpdateWorld(worldID, func(w *model.World) (bool, error) {
+				w.HistoryDigest = digest
+				return true, nil
+			})
+			world.HistoryDigest = digest
+		}
+	}
 	assembled := h.worldAssembler.AssembleWorldPrompt(world, history, promptAction, targetNPC, moveTo, mode)
 
 	c.Writer.Header().Set("Content-Type", "text/event-stream")

@@ -189,6 +189,74 @@ func (s *LLMService) streamOpenAI(
 	}
 }
 
+// CompleteSync performs a non-streaming chat completion and returns the full text.
+// Used for auxiliary LLM tasks (memory consolidation) where streaming is unnecessary.
+func (s *LLMService) CompleteSync(ctx context.Context, settings *model.Settings, messages []LLMMessage) (string, error) {
+	if settings.MockMode || strings.TrimSpace(settings.APIKey) == "" {
+		return "（模拟模式）剧情摘要占位文本。", nil
+	}
+
+	baseURL := strings.TrimRight(settings.BaseURL, "/")
+	if !strings.HasSuffix(baseURL, "/v1") && !strings.Contains(baseURL, "/v1/") {
+		baseURL += "/v1"
+	}
+
+	modelName := settings.Model
+	if modelName == "" {
+		modelName = "deepseek-chat"
+	}
+
+	reqBody := map[string]interface{}{
+		"model":       modelName,
+		"messages":    messages,
+		"stream":      false,
+		"temperature": 0.2,
+	}
+	if settings.MaxTokens > 0 {
+		reqBody["max_tokens"] = settings.MaxTokens
+	} else {
+		reqBody["max_tokens"] = 512
+	}
+
+	jsonData, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", fmt.Errorf("marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", baseURL+"/chat/completions", bytes.NewReader(jsonData))
+	if err != nil {
+		return "", fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+settings.APIKey)
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("api returned status %d: %s", resp.StatusCode, string(body))
+	}
+
+	var result struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("decode response: %w", err)
+	}
+	if len(result.Choices) == 0 {
+		return "", fmt.Errorf("api returned no choices")
+	}
+	return result.Choices[0].Message.Content, nil
+}
+
 func (s *LLMService) streamMockSimulation(
 	ctx context.Context,
 	char *model.Character,

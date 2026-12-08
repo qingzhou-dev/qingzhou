@@ -179,6 +179,7 @@ type World struct {
 	CharacterIDs    []string        `json:"character_ids"`
 	Characters      []*Character    `json:"characters"`
 	Player          PlayerState     `json:"player"`
+	HistoryDigest   string          `json:"history_digest,omitempty"` // 世界模式：窗口滑出历史的剧情长期摘要
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 	MessageCount    int             `json:"message_count"`

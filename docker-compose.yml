@@ -1,7 +1,7 @@
 services:
   qingzhou:
     build: .
-    image: qingzhou:latest
+    image: qingzhoudev/qingzhou:latest
     container_name: qingzhou
     ports:
       - "8080:8080"

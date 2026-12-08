@@ -27,10 +27,17 @@ make build    # 编译全栈
 ### Docker 部署
 
 ```bash
-docker compose up -d    # 镜像 qingzhoudev/qingzhou，端口 8080
+# 本地构建并运行
+docker compose up -d
+
+# 构建并推送到 Docker Hub
+docker compose build
+docker push qingzhoudev/qingzhou:latest
 ```
 
 数据持久化在 `qingzhou-storage` 卷中。首次启动后通过浏览器设置密码。
+
+镜像 `qingzhoudev/qingzhou` 由 CI release workflow 在发布 GitHub Release 时自动构建推送（amd64 + arm64），也可本地构建推送。
 
 ---
 

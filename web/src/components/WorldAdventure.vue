@@ -558,7 +558,7 @@ function handleExportWorld() {
           title="点击查看当前驻足区域详情、探索移动与在场角色"
         >
           <PhMapPin class="text-[14px] text-rose-400 shrink-0" />
-          <span class="truncate max-w-[90px] xs:max-w-[120px] md:max-w-xs">{{ world.current_location }}</span>
+          <span class="truncate max-w-[90px] md:max-w-xs">{{ world.current_location }}</span>
           <span class="text-[9px] px-1 py-0.2 rounded bg-rose-900/80 text-rose-300 font-mono lg:hidden shrink-0">状态</span>
         </button>
       </div>

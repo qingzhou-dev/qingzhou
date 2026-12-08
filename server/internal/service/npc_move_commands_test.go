@@ -231,3 +231,75 @@ func TestResolveNPCMoveIntentPronounWithLooseLocationWithoutPlayerMove(t *testin
 		t.Fatalf("intent=%+v", intent)
 	}
 }
+
+func TestResolveNPCMoveIntentDeparture(t *testing.T) {
+	te := NewToolEngine()
+	world := testMoveWorld()
+
+	intent, ok := te.ResolveNPCMoveIntent(world, "让冴子离开", "", "")
+	if !ok || intent.NPCName != "西园寺冴子" || intent.Location != DepartedLocation || intent.Follow || intent.Stop {
+		t.Fatalf("depart intent=%+v ok=%v", intent, ok)
+	}
+
+	intent, ok = te.ResolveNPCMoveIntent(world, "请冴子退下吧", "", "")
+	if !ok || intent.Location != DepartedLocation {
+		t.Fatalf("polite depart intent=%+v ok=%v", intent, ok)
+	}
+
+	// Negated phrasing is not a departure.
+	if _, ok := te.ResolveNPCMoveIntent(world, "别让冴子离开", "", ""); ok {
+		t.Fatal("negated departure must not resolve")
+	}
+
+	// Dispatch to a real location wins over the generic departure reading.
+	intent, ok = te.ResolveNPCMoveIntent(world, "让冴子离开这里，前往地下车库", "", "")
+	if !ok || intent.Location != "地下车库" {
+		t.Fatalf("dispatch should win over depart, intent=%+v ok=%v", intent, ok)
+	}
+}
+
+func TestApplyDepartClearsFollowingState(t *testing.T) {
+	world := testMoveWorld()
+	char := world.Characters[0]
+	char.FollowingPlayer = true
+	char.Location = "地下车库"
+
+	changed := ApplyNPCMoveIntent(world, &NPCMoveIntent{NPCName: "西园寺冴子", Location: DepartedLocation})
+	if len(changed) != 1 || changed[0] != char.ID {
+		t.Fatalf("changed=%v", changed)
+	}
+	if char.FollowingPlayer {
+		t.Fatal("departed character must stop following")
+	}
+	if char.Location != DepartedLocation {
+		t.Fatalf("location=%q", char.Location)
+	}
+}
+
+func TestDepartedCharacterStaysOutOfPrompt(t *testing.T) {
+	world := &model.World{
+		Title:           "离场",
+		CurrentLocation: "怡红院",
+		Player:          model.PlayerState{Name: "宝玉"},
+		Locations:       []model.WorldLocation{{Name: "怡红院"}, {Name: "潇湘馆"}},
+		Characters: []*model.Character{
+			{ID: "char-daiyu", Name: "林黛玉", Location: DepartedLocation},
+			{ID: "char-baochai", Name: "薛宝钗", Location: "怡红院"},
+		},
+	}
+	// The action text mentions the departed character by name; she must
+	// still not be pulled back into the scene.
+	prompt := NewWorldContextAssembler().AssembleWorldPrompt(world, nil, "我对宝钗说：刚才让黛玉先回潇湘馆了", "", "", "player")[0].Content
+	sceneStart := strings.Index(prompt, "当前场景中在场")
+	sceneEnd := strings.Index(prompt[sceneStart:], "绝对红线")
+	scene := prompt[sceneStart : sceneStart+sceneEnd]
+	if !strings.Contains(prompt, "已离开当前场景的人物") {
+		t.Fatalf("departed hint missing:\n%s", prompt)
+	}
+	if strings.Contains(scene, "林黛玉") {
+		t.Fatalf("departed character was re-pulled into the scene dossier:\n%s", scene)
+	}
+	if !strings.Contains(scene, "薛宝钗") {
+		t.Fatalf("present character dossier missing:\n%s", scene)
+	}
+}

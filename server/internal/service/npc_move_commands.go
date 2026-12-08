@@ -24,6 +24,14 @@ var (
 		"别跟着", "不要跟着", "不用跟着", "别跟了", "不用跟了", "留下", "留在原地", "别来了", "不用来了", "在这里等",
 	}
 	summonMarkers = []string{"过来", "来见我", "到我这里", "到我这儿", "来一趟", "来一趟见我", "召见", "传唤", "请来"}
+
+	// DepartedLocation is the sentinel location assigned to a person the player
+	// ordered to leave the current scene. It is never a real location, so the
+	// person stops counting as present until a summon/dispatch command moves
+	// them back to a real place.
+	DepartedLocation = "已离开现场"
+	departMarkers    = []string{"离开", "退下", "走开", "回避", "出去", "回去"}
+	departNegations  = []string{"别", "不要", "勿", "不准", "希望"}
 )
 
 // ResolveNPCMoveIntent recognises player commands that move an NPC: dispatch to a known
@@ -85,6 +93,16 @@ func (te *ToolEngine) ResolveNPCMoveIntent(world *model.World, actionText, targe
 		}, true
 	}
 
+	// Leave the current scene: "让 X 离开", "请 X 退下". Negated phrasing
+	// ("别让 X 离开") is not a departure.
+	if !containsAny(rest, departNegations) && containsAny(rest, departMarkers) {
+		return &NPCMoveIntent{
+			NPCName:  name,
+			Location: DepartedLocation,
+			Receipt:  fmt.Sprintf("【系统裁决】%s 已离开当前场景，除非你重新召唤，否则不会自行返回。", name),
+		}, true
+	}
+
 	// Summon to the player's current location.
 	for _, marker := range summonMarkers {
 		if strings.Contains(rest, marker) {
@@ -115,6 +133,9 @@ func ApplyNPCMoveIntent(world *model.World, intent *NPCMoveIntent) []string {
 		npc.FollowingPlayer = intent.Follow
 		if intent.Location != "" {
 			npc.Location = intent.Location
+			if intent.Location == DepartedLocation {
+				npc.FollowingPlayer = false
+			}
 		} else if intent.Follow {
 			npc.Location = world.CurrentLocation
 		}
@@ -136,6 +157,9 @@ func ApplyNPCMoveIntent(world *model.World, intent *NPCMoveIntent) []string {
 		character.FollowingPlayer = intent.Follow
 		if intent.Location != "" {
 			character.Location = intent.Location
+			if intent.Location == DepartedLocation {
+				character.FollowingPlayer = false
+			}
 		} else if intent.Follow {
 			character.Location = world.CurrentLocation
 		}

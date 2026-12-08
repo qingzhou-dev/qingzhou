@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"qingzhou/server/internal/model"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -378,8 +379,22 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		}
 	}
 
-	// Bring in characters explicitly targeted or mentioned in action
-	if targetNPC != "" {
+	// Bring in characters explicitly targeted or mentioned in action.
+	// Characters who left the scene (player ordered them away) are never
+	// pulled back in by a mention — only an explicit summon/dispatch command
+	// (already applied before prompt assembly) brings them back.
+	departed := map[string]bool{}
+	for _, c := range world.Characters {
+		if c != nil && c.Location == DepartedLocation {
+			departed[c.Name] = true
+		}
+	}
+	for _, n := range world.NPCs {
+		if n.Location == DepartedLocation {
+			departed[n.Name] = true
+		}
+	}
+	if targetNPC != "" && !departed[targetNPC] {
 		targetAlreadyPresent := false
 		for _, c := range presentChars {
 			if c.Name == targetNPC || strings.Contains(c.Name, targetNPC) || strings.Contains(targetNPC, c.Name) {
@@ -397,7 +412,7 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		}
 	}
 	for _, c := range world.Characters {
-		if strings.Contains(newAction, c.Name) {
+		if strings.Contains(newAction, c.Name) && !departed[c.Name] {
 			alreadyPresent := false
 			for _, pc := range presentChars {
 				if pc.Name == c.Name {
@@ -450,6 +465,16 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		sys.WriteString(fmt.Sprintf("【持续跟随玩家的人物（与玩家同行，即使不在以上的地点名单中也视为在场）】: %s\n", strings.Join(followers, "、")))
 	}
 
+	if len(departed) > 0 {
+		var names []string
+		for name := range departed {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		sys.WriteString(fmt.Sprintf("【已离开当前场景的人物】: %s\n", strings.Join(names, "、")))
+		sys.WriteString("以上人物已被玩家明确要求离开当前场景，除非玩家重新召唤或命令其归来，否则严禁让他们出现在当前场景叙述中（提及他们的往事与回忆可以，但人不得到场）。\n\n")
+	}
+
 	// Two-tier dossier: full profile only for the interaction target and
 	// characters who spoke recently; everyone else gets a one-line sketch.
 	recentTexts := make([]string, 0, 3)
@@ -459,19 +484,19 @@ func (ca *WorldContextAssembler) AssembleWorldPrompt(
 		}
 	}
 	featured := map[string]bool{}
-	if targetNPC != "" {
+	if targetNPC != "" && !departed[targetNPC] {
 		featured[targetNPC] = true
 	}
 	scanTexts := append([]string{}, recentTexts...)
 	scanTexts = append(scanTexts, newAction)
 	for _, txt := range scanTexts {
 		for _, c := range world.Characters {
-			if strings.Contains(txt, c.Name) {
+			if !departed[c.Name] && strings.Contains(txt, c.Name) {
 				featured[c.Name] = true
 			}
 		}
 		for _, n := range world.NPCs {
-			if strings.Contains(txt, n.Name) {
+			if !departed[n.Name] && strings.Contains(txt, n.Name) {
 				featured[n.Name] = true
 			}
 		}

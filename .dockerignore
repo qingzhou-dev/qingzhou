@@ -1,0 +1,13 @@
+.git
+.github
+.thinkrail
+server/qingzhou-server
+server/qingzhou-linux-*
+server/storage
+web/node_modules
+web/dist
+*.md
+!README.md
+Dockerfile
+docker-compose.yml
+.dockerignore

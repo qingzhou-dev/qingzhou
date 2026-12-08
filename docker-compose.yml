@@ -1,0 +1,19 @@
+services:
+  qingzhou:
+    build: .
+    image: qingzhou:latest
+    container_name: qingzhou
+    ports:
+      - "8080:8080"
+    volumes:
+      # persistent database + uploads across container restarts/upgrades
+      - qingzhou-storage:/app/storage
+    environment:
+      # first boot: open http://localhost:8080 and set the platform
+      # password in the setup page (stored hashed in the database)
+      PORT: "8080"
+      TZ: Asia/Shanghai
+    restart: unless-stopped
+
+volumes:
+  qingzhou-storage:

@@ -72,23 +72,18 @@ function insertAtTarget(name: string) {
   })
 }
 
-// Wrap the current input in () to mark it as an action (not dialogue).
-// Clicking again unwraps. The backend treats parenthesised text as
-// physical action, everything else as spoken language.
-function wrapAsAction() {
+// Insert () at cursor position for marking physical action.
+// Cursor lands between the parentheses so the user types the action inside.
+function insertActionParens() {
   const el = actionInputRef.value
   if (!el) return
-  const text = inputAction.value.trim()
-  if (!text) return
-  if (text.startsWith('(') && text.endsWith(')')) {
-    inputAction.value = text.slice(1, -1).trim()
-  } else {
-    inputAction.value = `(${text})`
-  }
+  const start = el.selectionStart ?? inputAction.value.length
+  const end = el.selectionEnd ?? inputAction.value.length
+  inputAction.value = inputAction.value.slice(0, start) + '()' + inputAction.value.slice(end)
   nextTick(() => {
     el.focus()
-    const len = inputAction.value.length
-    el.setSelectionRange(len, len)
+    const pos = start + 1
+    el.setSelectionRange(pos, pos)
     autoGrowInput(el)
   })
 }
@@ -1556,16 +1551,12 @@ function handleExportWorld() {
                 <span class="hidden sm:inline">重推</span>
               </button>
 
-              <!-- Action Wrapper Button: wraps input in () to mark as physical action -->
+              <!-- Action Paren Insert: inserts () at cursor, cursor lands between -->
               <button
                 v-if="!isGenerating && interactionMode !== 'director'"
-                @click="wrapAsAction"
-                :disabled="!inputAction.trim()"
-                :class="inputAction.trim().startsWith('(') && inputAction.trim().endsWith(')')
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-[#1d2238] border-gray-700/50 text-gray-300 hover:bg-amber-900/40 hover:border-amber-600/50 hover:text-amber-200'"
-                class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl border text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0 disabled:opacity-40 active:scale-95"
-                title="将输入标记为动作（包进括号）；再次点击取消"
+                @click="insertActionParens"
+                class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl border border-gray-700/50 text-gray-300 hover:bg-amber-900/40 hover:border-amber-600/50 hover:text-amber-200 text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0 active:scale-95"
+                title="插入 () 标记动作，光标自动停在括号中间"
               >
                 <PhHand class="text-[14px]" />
                 <span class="hidden sm:inline">(动作)</span>

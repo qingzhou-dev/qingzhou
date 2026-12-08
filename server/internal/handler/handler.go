@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"qingzhou/server/internal/auth"
@@ -31,6 +32,7 @@ type Handler struct {
 	toolEngine     *service.ToolEngine
 	llm            *service.LLMService
 	uploadDir      string
+	loginLimiter   *loginRateLimiter
 }
 
 func NewHandler(store *storage.Storage, uploadDir string) *Handler {
@@ -42,6 +44,7 @@ func NewHandler(store *storage.Storage, uploadDir string) *Handler {
 		toolEngine:     service.NewToolEngine(),
 		llm:            service.NewLLMService(),
 		uploadDir:      uploadDir,
+		loginLimiter:   newLoginRateLimiter(),
 	}
 }
 
@@ -118,7 +121,7 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 func (h *Handler) ListCharacters(c *gin.Context) {
 	list, err := h.store.ListCharacters()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, list)
@@ -137,12 +140,12 @@ func (h *Handler) GetCharacter(c *gin.Context) {
 func (h *Handler) SaveCharacter(c *gin.Context) {
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, maxCharacterPayloadBytes))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 	var char model.Character
 	if err := json.Unmarshal(body, &char); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 	var provided map[string]json.RawMessage
@@ -223,7 +226,7 @@ func (h *Handler) SaveCharacter(c *gin.Context) {
 		return
 	}
 	if err := h.store.SaveCharacterProfile(&char); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, char)
@@ -238,25 +241,33 @@ func (h *Handler) UploadCharacterCard(c *gin.Context) {
 
 	src, err := file.Open()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "无法读取上传文件"})
 		return
 	}
 	defer src.Close()
 
-	data, err := io.ReadAll(src)
+	data, err := io.ReadAll(io.LimitReader(src, maxUploadBytes+1))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "无法读取上传文件"})
+		return
+	}
+	if len(data) > maxUploadBytes {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "文件过大，最大 10MB"})
 		return
 	}
 
 	char, err := cardparser.ParseCard(data, file.Filename)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse character card: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "角色卡解析失败"})
 		return
 	}
 
 	ext := strings.ToLower(filepath.Ext(file.Filename))
 	if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+		if !validateImageBytes(data, ext) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "文件内容与扩展名不匹配"})
+			return
+		}
 		avatarName := fmt.Sprintf("avatar_%s%s", char.ID, ext)
 		targetPath := filepath.Join(h.uploadDir, avatarName)
 		if err := os.WriteFile(targetPath, data, 0644); err == nil {
@@ -266,7 +277,7 @@ func (h *Handler) UploadCharacterCard(c *gin.Context) {
 	}
 
 	if err := h.store.SaveCharacter(char); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存失败"})
 		return
 	}
 
@@ -276,7 +287,7 @@ func (h *Handler) UploadCharacterCard(c *gin.Context) {
 func (h *Handler) DeleteCharacter(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.store.DeleteCharacter(id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
@@ -290,7 +301,7 @@ func (h *Handler) GetOrCreateChat(c *gin.Context) {
 	}
 	chat, err := h.store.GetOrCreateChat(characterID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, chat)
@@ -301,7 +312,7 @@ func (h *Handler) ListMessages(c *gin.Context) {
 	if c.Query("limit") == "" && c.Query("before") == "" {
 		messages, err := h.store.ListMessages(chatID)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 			return
 		}
 		c.JSON(http.StatusOK, messages)
@@ -319,7 +330,7 @@ func (h *Handler) ListMessages(c *gin.Context) {
 	}
 	messages, hasMore, err := h.store.ListMessagePage(chatID, pageSize, c.Query("before"))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	cursor := ""
@@ -340,7 +351,7 @@ func (h *Handler) UpdateMessage(c *gin.Context) {
 		CurrentSwipeIndex *int   `json:"current_swipe_index"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 
@@ -366,7 +377,7 @@ func (h *Handler) UpdateMessage(c *gin.Context) {
 	}
 
 	if err := h.store.SaveMessage(target); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -376,7 +387,7 @@ func (h *Handler) UpdateMessage(c *gin.Context) {
 func (h *Handler) DeleteMessage(c *gin.Context) {
 	msgID := c.Param("msg_id")
 	if err := h.store.DeleteMessage(msgID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
@@ -432,14 +443,14 @@ func (h *Handler) GenerateCharacterResponse(c *gin.Context) {
 			CreatedAt:         time.Now(),
 		}
 		if err := h.store.SaveMessage(userMsg); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 			return
 		}
 	}
 
 	history, _, err := h.store.ListMessagePage(chatID, 30, "")
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -486,7 +497,7 @@ func (h *Handler) SwipeCharacterMessage(c *gin.Context) {
 	}
 	priorHistory, _, err := h.store.ListMessagePage(chatID, 30, msgID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	settings, _ := h.store.GetSettings()
@@ -593,7 +604,7 @@ func (h *Handler) streamCharacterToClient(
 func (h *Handler) ListWorlds(c *gin.Context) {
 	list, err := h.store.ListWorlds()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, list)
@@ -612,7 +623,7 @@ func (h *Handler) GetWorld(c *gin.Context) {
 func (h *Handler) SaveWorld(c *gin.Context) {
 	var w model.World
 	if err := c.ShouldBindJSON(&w); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 	if id := c.Param("id"); id != "" {
@@ -657,7 +668,7 @@ func (h *Handler) SaveWorld(c *gin.Context) {
 		return
 	}
 	if err := h.store.SaveWorld(&w); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -681,13 +692,13 @@ func (h *Handler) BindWorldCharacter(c *gin.Context) {
 	}
 
 	if err := h.store.BindCharacterToWorld(worldID, req.CharacterID, req.Location); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
 	w, err := h.store.GetWorld(worldID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, w)
@@ -704,13 +715,13 @@ func (h *Handler) UnbindWorldCharacter(c *gin.Context) {
 	}
 
 	if err := h.store.UnbindCharacterFromWorld(worldID, req.CharacterID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
 	w, err := h.store.GetWorld(worldID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, w)
@@ -725,14 +736,18 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 
 	src, err := file.Open()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "无法读取上传文件"})
 		return
 	}
 	defer src.Close()
 
-	data, err := io.ReadAll(src)
+	data, err := io.ReadAll(io.LimitReader(src, maxUploadBytes+1))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "无法读取上传文件"})
+		return
+	}
+	if len(data) > maxUploadBytes {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "文件过大，最大 10MB"})
 		return
 	}
 
@@ -744,6 +759,10 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 		// If user uploaded an image file directly (e.g. PNG world card), persist it as local cover
 		ext := strings.ToLower(filepath.Ext(file.Filename))
 		if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+			if !validateImageBytes(data, ext) {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "文件内容与扩展名不匹配"})
+				return
+			}
 			coverName := fmt.Sprintf("world_%s%s", worldID, ext)
 			targetPath := filepath.Join(h.uploadDir, coverName)
 			if err := os.WriteFile(targetPath, data, 0644); err == nil {
@@ -802,7 +821,7 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 		}
 
 		if err := h.store.SaveWorld(newWorld); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 			return
 		}
 
@@ -837,7 +856,7 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 	// 2. Fallback: Parse as single character TavernCard and scaffold Open World
 	char, err := cardparser.ParseCard(data, file.Filename)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "未能识别为合法的青舟世界包或酒馆角色卡: " + err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "未能识别为合法的世界包或角色卡"})
 		return
 	}
 
@@ -923,7 +942,7 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 	}
 
 	if err := h.store.SaveWorld(newWorld); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -955,6 +974,67 @@ func (h *Handler) UploadWorldCard(c *gin.Context) {
 var filenameRegex = regexp.MustCompile(`[\\/:*?"<>|\r\n\t]`)
 
 const maxCharacterPayloadBytes = 4 << 20
+const maxUploadBytes = 10 << 20 // 10 MB limit for file uploads
+
+// imageMagicValidators maps file extensions to their expected magic bytes.
+var imageMagicValidators = map[string][]byte{
+	".png":  {0x89, 0x50, 0x4E, 0x47},
+	".jpg":  {0xFF, 0xD8, 0xFF},
+	".jpeg": {0xFF, 0xD8, 0xFF},
+	".webp": {0x52, 0x49, 0x46, 0x46}, // RIFF header
+}
+
+// validateImageBytes checks that the file content actually matches the
+// claimed extension. Returns false if the content doesn't look like
+// the claimed image type.
+func validateImageBytes(data []byte, ext string) bool {
+	magic, ok := imageMagicValidators[ext]
+	if !ok {
+		return true // non-image files are not validated here
+	}
+	if len(data) < len(magic) {
+		return false
+	}
+	for i, b := range magic {
+		if data[i] != b {
+			return false
+		}
+	}
+	return true
+}
+
+// loginRateLimiter tracks failed login attempts per client IP.
+type loginRateLimiter struct {
+	mu       sync.Mutex
+	attempts map[string][]time.Time
+}
+
+func newLoginRateLimiter() *loginRateLimiter {
+	return &loginRateLimiter{attempts: make(map[string][]time.Time)}
+}
+
+// allow records an attempt and reports whether the IP is still allowed.
+// After 5 failures within 15 minutes, the IP is blocked for 15 minutes.
+func (l *loginRateLimiter) allow(ip string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now()
+	cutoff := now.Add(-15 * time.Minute)
+	// prune old entries
+	attempts := l.attempts[ip]
+	kept := attempts[:0]
+	for _, t := range attempts {
+		if t.After(cutoff) {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) >= 5 {
+		l.attempts[ip] = kept
+		return false
+	}
+	l.attempts[ip] = append(kept, now)
+	return true
+}
 
 func sanitizeFilename(name string) string {
 	cleaned := filenameRegex.ReplaceAllString(name, "_")
@@ -979,7 +1059,7 @@ func (h *Handler) ExportWorldPackage(c *gin.Context) {
 
 	jsonData, err := cardparser.ExportWorldPackageJSON(world)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to export world: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "导出世界失败"})
 		return
 	}
 
@@ -1017,7 +1097,7 @@ func (h *Handler) ExportCharacterCard(c *gin.Context) {
 
 	jsonData, err := cardparser.ExportCharacterTavernV2JSON(char)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to export character: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "导出角色失败"})
 		return
 	}
 
@@ -1044,7 +1124,7 @@ func (h *Handler) ExportCharacterCard(c *gin.Context) {
 func (h *Handler) DeleteWorld(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.store.DeleteWorld(id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true})
@@ -1054,7 +1134,7 @@ func (h *Handler) ListWorldMessages(c *gin.Context) {
 	worldID := c.Param("id")
 	messages, err := h.store.ListWorldMessages(worldID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, messages)
@@ -1095,7 +1175,7 @@ func (h *Handler) UseInventoryItem(c *gin.Context) {
 		return h.toolEngine.ExecuteUseItem(latest, req.ItemName)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1152,7 +1232,7 @@ func (h *Handler) DropInventoryItem(c *gin.Context) {
 		return h.toolEngine.ExecuteDropItem(latest, req.ItemName, req.Count)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1215,7 +1295,7 @@ func (h *Handler) BuyShopItem(c *gin.Context) {
 		return h.toolEngine.ExecuteBuyItem(latest, target, req.Count)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1272,7 +1352,7 @@ func (h *Handler) SellShopItem(c *gin.Context) {
 		return h.toolEngine.ExecuteSellItem(latest, req.ItemName, req.Count)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1325,7 +1405,7 @@ func (h *Handler) BankDeposit(c *gin.Context) {
 		return h.toolEngine.ExecuteBankDeposit(latest, req.Amount)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1378,7 +1458,7 @@ func (h *Handler) BankWithdraw(c *gin.Context) {
 		return h.toolEngine.ExecuteBankWithdraw(latest, req.Amount)
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 
@@ -1416,7 +1496,7 @@ func (h *Handler) ExecuteWorldAction(c *gin.Context) {
 
 	var req model.WorldActionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 
@@ -2125,7 +2205,7 @@ func (h *Handler) ResetWorld(c *gin.Context) {
 func (h *Handler) GetSettings(c *gin.Context) {
 	st, err := h.store.GetSettings()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, publicSettings(st))
@@ -2151,12 +2231,12 @@ func publicSettings(st *model.Settings) gin.H {
 func (h *Handler) UpdateSettings(c *gin.Context) {
 	st, err := h.store.GetSettings()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	var patch model.Settings
 	if err := c.ShouldBindJSON(&patch); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 
@@ -2191,7 +2271,7 @@ func (h *Handler) UpdateSettings(c *gin.Context) {
 	st.MockMode = patch.MockMode
 
 	if err := h.store.SaveSettings(st); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, publicSettings(st))
@@ -2200,9 +2280,15 @@ func (h *Handler) UpdateSettings(c *gin.Context) {
 // SetupPassword configures the initial password; only available before any
 // password exists (the forced-configuration bootstrap flow).
 func (h *Handler) SetupPassword(c *gin.Context) {
+	clientIP := c.ClientIP()
+	if !h.loginLimiter.allow(clientIP) {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "尝试过于频繁，请稍后再试", "code": "rate_limited"})
+		return
+	}
+
 	st, err := h.store.GetSettings()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	if st.AuthPasswordHash != "" {
@@ -2214,7 +2300,7 @@ func (h *Handler) SetupPassword(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 	if len([]rune(req.Password)) < 8 {
@@ -2224,7 +2310,7 @@ func (h *Handler) SetupPassword(c *gin.Context) {
 
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	st.AuthPasswordHash = hash
@@ -2234,12 +2320,12 @@ func (h *Handler) SetupPassword(c *gin.Context) {
 		}
 	}
 	if err := h.store.SaveSettings(st); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	token, err := auth.IssueToken(st.AuthSecret, time.Now())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "token": token})
@@ -2247,11 +2333,17 @@ func (h *Handler) SetupPassword(c *gin.Context) {
 
 // Login verifies the password and issues a session token.
 func (h *Handler) Login(c *gin.Context) {
+	clientIP := c.ClientIP()
+	if !h.loginLimiter.allow(clientIP) {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "尝试过于频繁，请稍后再试", "code": "rate_limited"})
+		return
+	}
+
 	var req struct {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求格式错误"})
 		return
 	}
 
@@ -2266,7 +2358,7 @@ func (h *Handler) Login(c *gin.Context) {
 	}
 	token, err := auth.IssueToken(st.AuthSecret, time.Now())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "令牌签发失败"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "token": token})
@@ -2284,7 +2376,7 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 		New string `json:"new"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求处理失败"})
 		return
 	}
 	if len([]rune(req.New)) < 8 {
@@ -2304,12 +2396,12 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 
 	hash, err := auth.HashPassword(req.New)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	st.AuthPasswordHash = hash
 	if err := h.store.SaveSettings(st); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})

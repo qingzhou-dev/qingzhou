@@ -72,6 +72,27 @@ function insertAtTarget(name: string) {
   })
 }
 
+// Wrap the current input in () to mark it as an action (not dialogue).
+// Clicking again unwraps. The backend treats parenthesised text as
+// physical action, everything else as spoken language.
+function wrapAsAction() {
+  const el = actionInputRef.value
+  if (!el) return
+  const text = inputAction.value.trim()
+  if (!text) return
+  if (text.startsWith('(') && text.endsWith(')')) {
+    inputAction.value = text.slice(1, -1).trim()
+  } else {
+    inputAction.value = `(${text})`
+  }
+  nextTick(() => {
+    el.focus()
+    const len = inputAction.value.length
+    el.setSelectionRange(len, len)
+    autoGrowInput(el)
+  })
+}
+
 function handleInputFocus() {
   inputFocused.value = true
   if (isMobile.value) {
@@ -1507,7 +1528,7 @@ function handleExportWorld() {
                   :disabled="isGenerating"
                   :placeholder="interactionMode === 'director'
                     ? '🎬 设定剧情：如【镜头切到隔壁，推演配角密谈】...'
-                    : '描述行动或对话 (支持 @NPC, Enter 发送 / Shift+Enter 换行)...'"
+                    : '说对话语 (动作) — Enter 发送 / Shift+Enter 换行'"
                   :class="interactionMode === 'director' ? 'text-amber-100 placeholder-amber-400/40' : 'text-gray-100 placeholder-gray-500'"
                   class="flex-1 bg-transparent text-base sm:text-sm focus:outline-none select-text min-w-0 resize-none overflow-hidden leading-relaxed"
                 ></textarea>
@@ -1533,6 +1554,21 @@ function handleExportWorld() {
               >
                 <PhArrowsClockwise class="text-[14px] text-teal-400" />
                 <span class="hidden sm:inline">重推</span>
+              </button>
+
+              <!-- Action Wrapper Button: wraps input in () to mark as physical action -->
+              <button
+                v-if="!isGenerating && interactionMode !== 'director'"
+                @click="wrapAsAction"
+                :disabled="!inputAction.trim()"
+                :class="inputAction.trim().startsWith('(') && inputAction.trim().endsWith(')')
+                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                  : 'bg-[#1d2238] border-gray-700/50 text-gray-300 hover:bg-amber-900/40 hover:border-amber-600/50 hover:text-amber-200'"
+                class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl border text-xs font-semibold flex items-center gap-1 shadow-sm transition-all shrink-0 disabled:opacity-40 active:scale-95"
+                title="将输入标记为动作（包进括号）；再次点击取消"
+              >
+                <PhHand class="text-[14px]" />
+                <span class="hidden sm:inline">(动作)</span>
               </button>
 
               <!-- Send Action / Direct Button -->

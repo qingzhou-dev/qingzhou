@@ -31,11 +31,17 @@ func main() {
 
 	r := gin.Default()
 
-	// CORS Middleware
+	// Security headers + CORS
 	r.Use(func(c *gin.Context) {
+		// CORS: wildcard origin for self-hosted single-user platform
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
+
+		// Security headers
+		c.Writer.Header().Set("X-Content-Type-Options", "nosniff")
+		c.Writer.Header().Set("X-Frame-Options", "DENY")
+		c.Writer.Header().Set("Referrer-Policy", "no-referrer")
 
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
@@ -82,6 +88,12 @@ func main() {
 			}
 
 			cleanPath := strings.TrimPrefix(path, "/")
+			// reject path traversal attempts
+			if strings.Contains(cleanPath, "..") {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid path"})
+				return
+			}
+			cleanPath = filepath.Clean("/" + cleanPath)
 			if cleanPath != "" {
 				if f, err := rawFS.Open(cleanPath); err == nil {
 					_ = f.Close()

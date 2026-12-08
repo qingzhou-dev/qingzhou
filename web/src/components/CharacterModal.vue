@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import type { Character } from '../types'
 import { PhX, PhUploadSimple, PhCheck, PhTrash, PhLightbulb, PhCpu, PhTag } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   characters: Character[]
@@ -114,7 +115,7 @@ function handleFileChange(e: Event) {
                 <div class="flex items-center space-x-3 mb-3">
                   <img
                     v-if="char.avatar"
-                    :src="char.avatar"
+                    :src="avatarFor(char.avatar, char.name)"
                     :alt="char.name"
                     class="w-12 h-12 rounded-xl object-cover ring-1 ring-teal-500/30"
                   />

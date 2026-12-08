@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import type { Message, Character } from '../types'
 import { PhCaretLeft, PhCaretRight, PhArrowsClockwise, PhPaperPlane, PhClock, PhLightbulb, PhCpu } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   messages: Message[]
@@ -111,7 +112,7 @@ const sceneBackdrop = computed(() => {
         <div class="relative w-48 h-48 md:w-64 md:h-64 rounded-3xl overflow-hidden ring-2 ring-teal-500/40 shadow-2xl shadow-teal-950/80 bg-gray-900/70 backdrop-blur-sm transition-transform duration-500 hover:scale-105">
           <img
             v-if="character?.avatar"
-            :src="character.avatar"
+            :src="avatarFor(character.avatar, character.name)"
             :alt="character.name"
             class="w-full h-full object-cover object-top"
           />

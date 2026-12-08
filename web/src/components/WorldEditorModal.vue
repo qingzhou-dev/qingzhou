@@ -2,6 +2,7 @@
 import { ref, reactive, watch, computed, onMounted } from 'vue'
 import type { World, WorldLocation, WorldNPC, PlayerState, Character, ShopItem, CharacterMetrics } from '../types'
 import { PhX, PhFloppyDisk, PhLightbulb, PhMapPin, PhUsersThree, PhBackpack, PhPlus, PhTrash, PhBookOpen, PhLink, PhCheck, PhCpu, PhShoppingCart, PhStorefront, PhBank, PhCoins, PhPackage, PhSword, PhShield, PhFlask, PhHeart, PhEye, PhLock, PhHeartbeat, PhSmiley, PhArrowsClockwise, PhWarningCircle } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 import * as api from '../api'
 import type { Settings } from '../types'
 
@@ -820,7 +821,7 @@ function handleSave() {
                 class="p-2.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-teal-500 hover:bg-teal-950/30 cursor-pointer flex items-center space-x-2.5 transition-all group"
               >
                 <img
-                  :src="char.avatar"
+                  :src="avatarFor(char.avatar, char.name)"
                   :alt="char.name"
                   class="w-10 h-10 rounded-xl object-cover ring-1 ring-gray-700 group-hover:ring-teal-400 flex-shrink-0"
                 />
@@ -853,7 +854,7 @@ function handleSave() {
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div class="flex items-center space-x-3.5 min-w-0">
                   <img
-                    :src="char.avatar"
+                    :src="avatarFor(char.avatar, char.name)"
                     :alt="char.name"
                     class="w-12 h-12 rounded-2xl object-cover ring-2 ring-teal-500/40 shadow-md flex-shrink-0"
                   />

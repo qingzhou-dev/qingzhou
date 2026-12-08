@@ -2,6 +2,7 @@
 import { ref, reactive, watch } from 'vue'
 import type { Character } from '../types'
 import { PhX, PhFloppyDisk, PhLightbulb, PhCheckCircle, PhCpu, PhChatCircle, PhWarningCircle } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   character: Character | null
@@ -85,8 +86,8 @@ watch(
       form.id = ''
       form.name = '新角色'
       form.scenario_title = '《新角色的邂逅》'
-      form.avatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
-      form.cover_image = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80'
+      form.avatar = ''
+      form.cover_image = ''
       form.personality = '温柔、神秘、富有洞察力'
       form.description = '一位身披星纹斗篷的年轻学者，目光清澈，随身携带一本写满古文字的笔记。'
       form.scenario = '你在安静的图书室角落遇见了正在查阅古卷的TA。窗外细雨霏霏，室内只有翻书的沙沙声。'
@@ -237,7 +238,7 @@ function removeAlternateGreeting(index: number) {
                 placeholder="https://... 或 /uploads/..."
               />
               <div class="w-9 h-9 rounded-xl overflow-hidden border border-gray-700 bg-gray-800 flex-shrink-0">
-                <img v-if="form.avatar" :src="form.avatar" class="w-full h-full object-cover" />
+                <img v-if="form.avatar" :src="avatarFor(form.avatar, form.name)" class="w-full h-full object-cover" />
                 <div v-else class="w-full h-full flex items-center justify-center text-gray-500">
                   <PhCpu class="text-[16px]" />
                 </div>

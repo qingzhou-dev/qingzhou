@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Character, Settings as SettingsType } from '../types'
 import { PhArrowLeft, PhGear, PhArrowsClockwise, PhLightbulb, PhCpu } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   activeCharacter: Character | null
@@ -42,7 +43,7 @@ const statusText = computed(() => {
       <div class="flex items-center space-x-2.5">
         <img
           v-if="activeCharacter?.avatar"
-          :src="activeCharacter.avatar"
+          :src="avatarFor(activeCharacter.avatar, activeCharacter.name)"
           :alt="activeCharacter.name"
           class="w-8 h-8 rounded-xl object-cover ring-1 ring-teal-500/50 shadow-md"
         />

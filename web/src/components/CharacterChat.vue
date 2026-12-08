@@ -5,6 +5,7 @@ import * as api from '../api'
 import ChatBubble from './ChatBubble.vue'
 import { confirmAction } from '../confirm'
 import { PhArrowLeft, PhGear, PhArrowsClockwise, PhPaperPlane, PhPower, PhPlay, PhLightbulb, PhCpu, PhPencilSimple, PhHeart, PhEye, PhLock, PhShield, PhHeartbeat, PhDownloadSimple } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   character: Character
@@ -338,7 +339,7 @@ function handleExportCharacter() {
         <div class="flex items-center space-x-2.5">
           <img
             v-if="character.avatar"
-            :src="character.avatar"
+            :src="avatarFor(character.avatar, character.name)"
             :alt="character.name"
             class="w-8 h-8 rounded-xl object-cover ring-1 ring-rose-500/50 shadow-md"
           />

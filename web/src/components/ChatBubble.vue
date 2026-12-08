@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import type { Message, Character } from '../types'
 import { PhCaretLeft, PhCaretRight, PhArrowsClockwise, PhPencilSimple, PhTrash, PhCheck, PhX, PhUser, PhCpu } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 
 const props = defineProps<{
   message: Message
@@ -99,7 +100,7 @@ const emotionBadge = computed(() => {
         <template v-if="isAssistant">
           <img
             v-if="character?.avatar"
-            :src="character.avatar"
+            :src="avatarFor(character.avatar, character.name)"
             :alt="character.name"
             class="w-9 h-9 rounded-xl object-cover ring-1 ring-teal-500/40 shadow-md"
           />

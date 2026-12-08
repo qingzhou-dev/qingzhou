@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import type { World, Character, Settings } from '../types'
 import { PhLightbulb, PhUploadSimple, PhGear, PhCompass, PhMapPin, PhUsersThree, PhBackpack, PhClock, PhArrowRight, PhArrowsClockwise, PhTrash, PhTag, PhCheckCircle, PhCpu, PhPencilSimple, PhPlus, PhDownloadSimple } from '@phosphor-icons/vue'
+import { avatarFor } from '../utils/avatar'
 import * as api from '../api'
 
 const props = defineProps<{
@@ -390,7 +391,7 @@ function handleExportCharacter(char: Character, e: Event) {
                     :key="c.id || c.name"
                     class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-gray-900/90 border border-gray-800"
                   >
-                    <img :src="c.avatar" :alt="c.name" class="w-5 h-5 rounded-lg object-cover ring-1 ring-teal-500/40" />
+                    <img :src="avatarFor(c.avatar, c.name)" :alt="c.name" class="w-5 h-5 rounded-lg object-cover ring-1 ring-teal-500/40" />
                     <span class="text-xs font-medium text-gray-200">{{ c.name }}</span>
                   </div>
                 </div>
@@ -491,7 +492,7 @@ function handleExportCharacter(char: Character, e: Event) {
 
             <div class="absolute bottom-3 left-4 right-4 flex items-center space-x-2.5">
               <img
-                :src="char.avatar"
+                :src="avatarFor(char.avatar, char.name)"
                 :alt="char.name"
                 class="w-10 h-10 rounded-xl object-cover ring-2 ring-rose-500/50 shadow-md"
               />

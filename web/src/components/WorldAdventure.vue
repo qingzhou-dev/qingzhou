@@ -5,6 +5,7 @@ import * as api from '../api'
 import { formatNarrative, getUserActionForDM } from '../utils/novelFormat'
 import { getAffectionInfo, getFearInfo, getObedienceInfo, getTrustInfo } from '../utils/worldMetrics'
 import { getItemTypeLabel, getItemTypeBadgeClass } from '../utils/itemLabels'
+import { avatarFor } from '../utils/avatar'
 import { useWorldTools } from '../composables/useWorldTools'
 import { PhArrowLeft, PhArrowsClockwise, PhGear, PhCompass, PhMapPin, PhArrowsOutSimple, PhArrowsInSimple, PhUsersThree, PhBackpack, PhHeart, PhCoins, PhPaperPlane, PhPower, PhLightbulb, PhScroll, PhChatCircle, PhQuestion, PhCpu, PhBookOpen, PhPencilSimple, PhShoppingCart, PhStorefront, PhBank, PhPackage, PhShield, PhSword, PhFlask, PhTrash, PhX, PhCheck, PhWarningCircle, PhArrowsLeftRight, PhEye, PhHeartbeat, PhFlame, PhSmiley, PhLock, PhCheckCircle, PhHand, PhDownloadSimple, PhDotsThree, PhFilmSlate, PhCaretDown } from '@phosphor-icons/vue'
 
@@ -796,7 +797,7 @@ function handleExportWorld() {
               <div class="flex items-center space-x-2.5">
                 <div class="relative cursor-pointer" @click="openCharacterDossier(c)" title="查看该角色的心境与量化档案">
                   <img
-                    :src="c.avatar"
+                    :src="avatarFor(c.avatar, c.name)"
                     :alt="c.name"
                     class="w-9 h-9 rounded-xl object-cover ring-1 ring-teal-500/40 group-hover:ring-teal-400 transition-all shadow-md flex-shrink-0"
                   />
@@ -946,7 +947,7 @@ function handleExportWorld() {
                 class="p-2 rounded-xl bg-gray-950/60 border border-gray-800 flex items-center justify-between text-xs"
               >
                 <div class="flex items-center space-x-2 min-w-0">
-                  <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
+                  <img :src="avatarFor(c.avatar, c.name)" class="w-6 h-6 rounded-lg object-cover" />
                   <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
                   <span class="text-[10px] text-teal-400">在【{{ c.location }}】</span>
                 </div>
@@ -1659,7 +1660,7 @@ function handleExportWorld() {
                 <div class="flex items-start space-x-2.5">
                   <div class="relative cursor-pointer" @click="openCharacterDossier(c); showMobileHUD = false">
                     <img
-                      :src="c.avatar"
+                      :src="avatarFor(c.avatar, c.name)"
                       :alt="c.name"
                       class="w-11 h-11 rounded-xl object-cover ring-2 ring-teal-500/40 shadow-md flex-shrink-0"
                     />
@@ -1795,7 +1796,7 @@ function handleExportWorld() {
                   class="p-2 rounded-xl bg-gray-950/60 border border-gray-800 flex items-center justify-between text-xs"
                 >
                   <div class="flex items-center space-x-2 min-w-0">
-                    <img :src="c.avatar" class="w-6 h-6 rounded-lg object-cover" />
+                    <img :src="avatarFor(c.avatar, c.name)" class="w-6 h-6 rounded-lg object-cover" />
                     <span class="text-gray-300 font-medium truncate">{{ c.name }}</span>
                     <span class="text-[10px] text-teal-400">在【{{ c.location }}】</span>
                   </div>
@@ -2480,7 +2481,7 @@ function handleExportWorld() {
           <div class="flex items-center space-x-4">
             <div class="relative">
               <img
-                :src="inspectingCharacter.avatar"
+                :src="avatarFor(inspectingCharacter.avatar, inspectingCharacter.name)"
                 :alt="inspectingCharacter.name"
                 class="w-16 h-16 rounded-2xl object-cover ring-2 ring-teal-500/50 shadow-xl"
               />

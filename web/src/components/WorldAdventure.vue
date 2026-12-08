@@ -886,22 +886,24 @@ function formatNovelParagraph(text: string): string {
       }
     }
 
-    if (rest) {
+    if (rest || stage) {
       const isPlayer = rawSpeaker === '你' || rawSpeaker === (props.world.player?.name || '')
       const speakerClass = isPlayer ? 'text-amber-300 font-bold' : 'text-purple-300 font-bold'
       const badgeText = escapeHtml(rawSpeaker)
 
       let html = `<div class="my-2.5 text-[15px] md:text-base leading-[1.85] select-text">`
-      html += `<span class="${speakerClass}">${badgeText}：</span>`
+      html += `<span class="${speakerClass}">${badgeText}${rest ? '：' : ''}</span>`
       if (stage) {
-        html += `<span class="text-gray-400 text-xs sm:text-sm italic mr-1.5">(${escapeHtml(stage)})</span>`
+        html += `<span class="text-gray-400 text-xs sm:text-sm italic ${rest ? 'mr-1.5' : 'ml-1.5'}">(${escapeHtml(stage)})</span>`
       }
-      let formattedSpeech = escapeHtml(rest)
-      formattedSpeech = formattedSpeech.replace(
-        /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
-        '<span class="text-amber-100 font-medium">$1</span>'
-      )
-      html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
+      if (rest) {
+        let formattedSpeech = escapeHtml(rest)
+        formattedSpeech = formattedSpeech.replace(
+          /([「“『][^」”』]+[」”』]|"[^"]+"|'[^']+')/g,
+          '<span class="text-amber-100 font-medium">$1</span>'
+        )
+        html += `<span class="text-gray-100 font-normal tracking-wide">${formattedSpeech}</span>`
+      }
       html += `</div>`
       return html
     }

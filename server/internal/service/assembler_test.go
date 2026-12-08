@@ -154,3 +154,45 @@ func TestFormatCharacterMetricsWithDirectives(t *testing.T) {
 		t.Errorf("expected deep trust directive in s2, got: %s", s2)
 	}
 }
+
+func TestAssembleWorldPromptSelectiveSpeaking(t *testing.T) {
+	ca := NewWorldContextAssembler()
+	world := &model.World{
+		Title:           "测试大世界",
+		CurrentLocation: "大厅",
+		Player:          model.PlayerState{Name: "主角", HP: 100, MaxHP: 100},
+		Locations: []model.WorldLocation{
+			{Name: "大厅", Description: "宽敞的大厅"},
+		},
+		NPCs: []model.WorldNPC{
+			{Name: "甲", Location: "大厅"},
+			{Name: "乙", Location: "大厅"},
+			{Name: "丙", Location: "大厅"},
+		},
+	}
+
+	// Player mode
+	playerMsgs := ca.AssembleWorldPrompt(world, nil, "看向甲问候一声", "甲", "", "player")
+	if len(playerMsgs) < 2 {
+		t.Fatalf("expected at least 2 messages, got %d", len(playerMsgs))
+	}
+	sysPrompt := playerMsgs[0].Content
+	actPrompt := playerMsgs[len(playerMsgs)-1].Content
+
+	if strings.Contains(sysPrompt, "配角之间必须有真实的彼此交流") {
+		t.Errorf("system prompt should not force all characters to talk every turn")
+	}
+	if !strings.Contains(sysPrompt, "参与角色不一定非要说话") {
+		t.Errorf("system prompt should explicitly allow characters to stay silent")
+	}
+	if !strings.Contains(actPrompt, "不一定非要每轮都说话") {
+		t.Errorf("player action prompt should enforce selective speaking")
+	}
+
+	// Director mode
+	dirMsgs := ca.AssembleWorldPrompt(world, nil, "推演大厅内的暗流", "", "", "director")
+	dirActPrompt := dirMsgs[len(dirMsgs)-1].Content
+	if !strings.Contains(dirActPrompt, "参与场景的角色不必人人开口说话") {
+		t.Errorf("director prompt should allow non-speaking participants")
+	}
+}

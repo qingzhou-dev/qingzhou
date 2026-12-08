@@ -906,7 +906,7 @@ function handleExportWorld() {
               <div class="flex items-center space-x-1.5">
                 <button
                   @click="openCharacterDossier(c)"
-                  class="flex-1 py-1 px-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center gap-1 transition-colors"
+                  class="flex-1 py-1.5 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="查看TA的心境演变与量化详情"
                 >
                   <PhHeartbeat class="text-[12px] text-teal-400" />
@@ -914,7 +914,7 @@ function handleExportWorld() {
                 </button>
                 <button
                   @click="handleSelectNPCTarget(c.name)"
-                  class="flex-1 py-1 px-1 rounded-lg bg-teal-950/60 hover:bg-teal-900/80 border border-gray-800 hover:border-teal-600/50 text-[10px] text-teal-300 font-medium flex items-center justify-center gap-1 transition-colors"
+                  class="flex-1 py-1.5 px-2 rounded-lg bg-teal-950/60 hover:bg-teal-900/80 border border-gray-800 hover:border-teal-600/50 text-[10px] text-teal-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="在当前大世界剧情中向TA搭话"
                 >
                   <PhUsersThree class="text-[12px] text-teal-400" />
@@ -922,7 +922,7 @@ function handleExportWorld() {
                 </button>
                 <button
                   @click="emit('chat-with-character', c)"
-                  class="flex-1 py-1 px-1 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center gap-1 transition-colors"
+                  class="flex-1 py-1.5 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="开启与该角色的专属深度对话"
                 >
                   <PhChatCircle class="text-[12px] text-rose-400" />
@@ -1473,7 +1473,7 @@ function handleExportWorld() {
                 v-for="c in presentCharacters"
                 :key="c.id || c.name"
                 @mousedown.prevent="insertAtTarget(c.name)"
-                class="px-2 py-0.5 rounded-full bg-teal-950/60 border border-teal-800/50 text-[10px] text-teal-200 hover:bg-teal-900/70 transition-colors"
+                class="px-2.5 py-1 rounded-full bg-teal-950/60 border border-teal-800/50 text-[10px] text-teal-200 hover:bg-teal-900/70 transition-colors"
               >
                 @{{ c.name }}
               </button>
@@ -1758,21 +1758,21 @@ function handleExportWorld() {
                 <div class="flex items-center space-x-1.5 pt-1 border-t border-gray-800/60">
                   <button
                     @click="openCharacterDossier(c); showMobileHUD = false"
-                    class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1"
+                    class="py-1.5 px-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1"
                   >
                     <PhHeartbeat class="text-[12px] text-teal-400" />
                     <span>心境档案</span>
                   </button>
                   <button
                     @click="handleSelectNPCTarget(c.name)"
-                    class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1"
+                    class="flex-1 py-1.5 px-2.5 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1"
                   >
                     <PhUsersThree class="text-[12px] text-teal-400" />
                     <span>场景交谈</span>
                   </button>
                   <button
                     @click="emit('chat-with-character', c); showMobileHUD = false"
-                    class="flex-1 py-1 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1"
+                    class="flex-1 py-1.5 px-2.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1"
                   >
                     <PhChatCircle class="text-[12px] text-rose-400" />
                     <span>专属对话</span>

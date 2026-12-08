@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Character } from '../types'
-import {
-  X,
-  Upload,
-  Check,
-  Trash2,
-  Sparkles,
-  Bot,
-  Tag
-} from 'lucide-vue-next'
+import { CloseOutlined, UploadOutlined, CheckOutlined, DeleteOutlined, BulbOutlined, ApiOutlined, TagOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps<{
   characters: Character[]
@@ -49,7 +41,7 @@ function handleFileChange(e: Event) {
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
         <div class="flex items-center space-x-2.5">
           <div class="p-2 rounded-xl bg-teal-950/60 border border-teal-800/40 text-teal-300">
-            <Sparkles class="w-4 h-4" />
+            <BulbOutlined class="text-[NaNpx]" />
           </div>
           <div>
             <h2 class="text-base font-bold text-gray-100">角色工坊 (Character Workshop)</h2>
@@ -60,7 +52,7 @@ function handleFileChange(e: Event) {
           @click="emit('close')"
           class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
         >
-          <X class="w-5 h-5" />
+          <CloseOutlined class="text-[NaNpx]" />
         </button>
       </div>
 
@@ -83,7 +75,7 @@ function handleFileChange(e: Event) {
             @change="handleFileChange"
           />
           <div class="w-12 h-12 rounded-2xl bg-gray-900 border border-gray-800 group-hover:border-teal-500/40 flex items-center justify-center text-teal-400 transition-colors">
-            <Upload class="w-6 h-6" />
+            <UploadOutlined class="text-[NaNpx]" />
           </div>
           <div>
             <p class="text-sm font-semibold text-gray-200">
@@ -114,7 +106,7 @@ function handleFileChange(e: Event) {
                 v-if="activeCharacter?.id === char.id"
                 class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-teal-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-md"
               >
-                <Check class="w-3 h-3" /> 当前
+                <CheckOutlined class="text-[NaNpx]" /> 当前
               </div>
 
               <div>
@@ -127,7 +119,7 @@ function handleFileChange(e: Event) {
                     class="w-12 h-12 rounded-xl object-cover ring-1 ring-teal-500/30"
                   />
                   <div v-else class="w-12 h-12 rounded-xl bg-teal-950 flex items-center justify-center text-teal-300">
-                    <Bot class="w-6 h-6" />
+                    <ApiOutlined class="text-[NaNpx]" />
                   </div>
 
                   <div class="min-w-0 flex-1">
@@ -154,7 +146,7 @@ function handleFileChange(e: Event) {
                     :key="tag"
                     class="px-1.5 py-0.5 rounded bg-gray-900 border border-gray-800 text-[10px] text-gray-400 flex items-center gap-0.5"
                   >
-                    <Tag class="w-2.5 h-2.5" /> {{ tag }}
+                    <TagOutlined class="text-[NaNpx]" /> {{ tag }}
                   </span>
                 </div>
 
@@ -165,7 +157,7 @@ function handleFileChange(e: Event) {
                   class="p-1 rounded text-gray-500 hover:text-rose-400 transition-colors"
                   title="删除此角色"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <DeleteOutlined class="text-[NaNpx]" />
                 </button>
               </div>
             </div>

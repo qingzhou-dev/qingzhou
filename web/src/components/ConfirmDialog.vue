@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { AlertTriangle, X } from 'lucide-vue-next'
+import { WarningOutlined, CloseOutlined } from '@ant-design/icons-vue'
 import { pendingConfirm, resolveConfirm } from '../confirm'
 
 const options = pendingConfirm
@@ -62,7 +62,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       <div class="w-full max-w-md rounded-3xl border border-rose-900/50 bg-gradient-to-b from-[#1a1520] to-[#0f1a22] shadow-2xl shadow-black/60 overflow-hidden">
         <div class="flex items-start gap-3 px-6 pt-5">
           <div class="w-10 h-10 rounded-2xl bg-rose-950/70 border border-rose-700/60 flex items-center justify-center shrink-0">
-            <AlertTriangle class="w-5 h-5 text-rose-400" />
+            <WarningOutlined class="text-[NaNpx] text-rose-400" />
           </div>
           <div class="min-w-0 flex-1">
             <h3 class="text-sm font-bold text-white">{{ options.title }}</h3>
@@ -73,7 +73,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
             class="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-colors shrink-0"
             title="取消 (Esc)"
           >
-            <X class="w-4 h-4" />
+            <CloseOutlined class="text-[NaNpx]" />
           </button>
         </div>
 

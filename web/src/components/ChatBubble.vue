@@ -1,17 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { Message, Character } from '../types'
-import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Edit2,
-  Trash2,
-  Check,
-  X,
-  User as UserIcon,
-  Bot
-} from 'lucide-vue-next'
+import { LeftOutlined, RightOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, UserOutlined, ApiOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps<{
   message: Message
@@ -114,12 +104,12 @@ const emotionBadge = computed(() => {
             class="w-9 h-9 rounded-xl object-cover ring-1 ring-teal-500/40 shadow-md"
           />
           <div v-else class="w-9 h-9 rounded-xl bg-teal-900/60 flex items-center justify-center ring-1 ring-teal-500/40">
-            <Bot class="w-5 h-5 text-teal-300" />
+            <ApiOutlined class="text-[NaNpx] text-teal-300" />
           </div>
         </template>
         <template v-else>
           <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-600 flex items-center justify-center shadow-md">
-            <UserIcon class="w-5 h-5 text-white" />
+            <UserOutlined class="text-[NaNpx] text-white" />
           </div>
         </template>
       </div>
@@ -166,13 +156,13 @@ const emotionBadge = computed(() => {
                 @click="cancelEdit"
                 class="px-2 py-1 rounded text-xs text-gray-400 hover:bg-gray-800 flex items-center gap-1"
               >
-                <X class="w-3.5 h-3.5" /> 取消
+                <CloseOutlined class="text-[NaNpx]" /> 取消
               </button>
               <button
                 @click="saveEdit"
                 class="px-2.5 py-1 rounded text-xs bg-teal-600 hover:bg-teal-500 text-white font-medium flex items-center gap-1"
               >
-                <Check class="w-3.5 h-3.5" /> 保存
+                <CheckOutlined class="text-[NaNpx]" /> 保存
               </button>
             </div>
           </div>
@@ -208,7 +198,7 @@ const emotionBadge = computed(() => {
               class="p-0.5 rounded hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               title="上一分支"
             >
-              <ChevronLeft class="w-3 h-3" />
+              <LeftOutlined class="text-[NaNpx]" />
             </button>
             <span class="text-gray-300 font-mono">{{ currentSwipe + 1 }}/{{ swipesCount }}</span>
             <button
@@ -217,7 +207,7 @@ const emotionBadge = computed(() => {
               class="p-0.5 rounded hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               title="下一分支"
             >
-              <ChevronRight class="w-3 h-3" />
+              <RightOutlined class="text-[NaNpx]" />
             </button>
           </div>
 
@@ -229,7 +219,7 @@ const emotionBadge = computed(() => {
             class="p-1 rounded hover:bg-gray-800 hover:text-teal-300 transition-colors disabled:opacity-40"
             title="生成新的替代回答 (Swipe)"
           >
-            <RefreshCw class="w-3.5 h-3.5" />
+            <ReloadOutlined class="text-[NaNpx]" />
           </button>
 
           <!-- Edit Button -->
@@ -238,7 +228,7 @@ const emotionBadge = computed(() => {
             class="p-1 rounded hover:bg-gray-800 hover:text-indigo-300 transition-colors"
             title="编辑内容"
           >
-            <Edit2 class="w-3.5 h-3.5" />
+            <EditOutlined class="text-[NaNpx]" />
           </button>
 
           <!-- Delete Button -->
@@ -247,7 +237,7 @@ const emotionBadge = computed(() => {
             class="p-1 rounded hover:bg-gray-800 hover:text-rose-400 transition-colors"
             title="删除此消息"
           >
-            <Trash2 class="w-3.5 h-3.5" />
+            <DeleteOutlined class="text-[NaNpx]" />
           </button>
         </div>
       </div>

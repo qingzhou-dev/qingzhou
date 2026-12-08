@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Lock, KeyRound, ShieldCheck } from 'lucide-vue-next'
+import { LockOutlined, KeyOutlined, SafetyCertificateOutlined } from '@ant-design/icons-vue'
 import { authStatus, getToken, setToken, authed } from '../auth'
 import * as api from '../api'
 
@@ -63,7 +63,7 @@ async function submit() {
     <div class="w-full max-w-sm">
       <div class="text-center mb-8">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-teal-500/10 border border-teal-500/30 mb-4">
-          <Lock class="w-7 h-7 text-teal-400" />
+          <LockOutlined class="text-[NaNpx] text-teal-400" />
         </div>
         <h1 class="text-xl font-bold text-gray-100">卿舟 · 开放世界角色扮演引擎</h1>
         <p class="text-xs text-gray-500 mt-2">
@@ -77,7 +77,7 @@ async function submit() {
       >
         <div class="space-y-2">
           <div class="flex items-center gap-1.5">
-            <KeyRound class="w-3.5 h-3.5 text-amber-400" />
+            <KeyOutlined class="text-[NaNpx] text-amber-400" />
             <label class="text-xs font-semibold text-gray-300">访问密码</label>
           </div>
           <input
@@ -91,7 +91,7 @@ async function submit() {
 
         <div v-if="mode === 'setup'" class="space-y-2">
           <div class="flex items-center gap-1.5">
-            <ShieldCheck class="w-3.5 h-3.5 text-amber-400" />
+            <SafetyCertificateOutlined class="text-[NaNpx] text-amber-400" />
             <label class="text-xs font-semibold text-gray-300">确认密码</label>
           </div>
           <input

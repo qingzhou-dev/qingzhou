@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "lucide-vue-next": "^0.359.0",
+    "@ant-design/icons-vue": "^7.0.1",
     "vue": "^3.4.21"
   },
   "devDependencies": {

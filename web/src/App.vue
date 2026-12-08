@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { Check, AlertCircle, X } from 'lucide-vue-next'
+import { CheckOutlined, AlertOutlined, CloseOutlined } from '@ant-design/icons-vue'
 import type { World, Character, Settings, WorldMessage, NPCDelta } from './types'
 import * as api from './api'
 import ScenarioHall from './components/ScenarioHall.vue'
@@ -643,11 +643,11 @@ async function handleSaveSettings(newSettings: Settings) {
         class="fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border pointer-events-auto"
         :class="appToast.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/80 text-emerald-200 shadow-emerald-950/50' : (appToast.type === 'error' ? 'bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50' : 'bg-teal-950/95 border-teal-500/80 text-teal-200 shadow-teal-950/50')"
       >
-        <Check v-if="appToast.type === 'success'" class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-        <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <CheckOutlined v-if="appToast.type === 'success'" class="text-[NaNpx] text-emerald-400 flex-shrink-0" />
+        <AlertOutlined v-else class="text-[NaNpx] text-rose-400 flex-shrink-0" />
         <span class="max-w-md leading-relaxed">{{ appToast.message }}</span>
         <button @click="appToast = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
-          <X class="w-3.5 h-3.5" />
+          <CloseOutlined class="text-[NaNpx]" />
         </button>
       </div>
     </transition>

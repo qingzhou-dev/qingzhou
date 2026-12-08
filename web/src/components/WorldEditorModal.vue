@@ -1,36 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed, onMounted } from 'vue'
 import type { World, WorldLocation, WorldNPC, PlayerState, Character, ShopItem, CharacterMetrics } from '../types'
-import {
-  X,
-  Save,
-  Sparkles,
-  MapPin,
-  Users,
-  Backpack,
-  Plus,
-  Trash2,
-  BookOpen,
-  Link2,
-  Check,
-  Bot,
-  ShoppingCart,
-  Store,
-  Landmark,
-  Coins,
-  Package,
-  Sword,
-  Shield,
-  FlaskConical,
-  Heart,
-  Eye,
-  Lock,
-  Activity,
-  Smile,
-  Cpu,
-  RefreshCw,
-  AlertCircle
-} from 'lucide-vue-next'
+import { CloseOutlined, SaveOutlined, BulbOutlined, EnvironmentOutlined, TeamOutlined, InboxOutlined, PlusOutlined, DeleteOutlined, ReadOutlined, LinkOutlined, CheckOutlined, ApiOutlined, ShoppingCartOutlined, ShopOutlined, BankOutlined, DollarOutlined, ThunderboltOutlined, SafetyOutlined, ExperimentOutlined, HeartOutlined, EyeOutlined, LockOutlined, DashboardOutlined, SmileOutlined, ReloadOutlined, AlertOutlined } from '@ant-design/icons-vue'
 import * as api from '../api'
 import type { Settings } from '../types'
 
@@ -715,10 +686,10 @@ function handleSave() {
         v-if="modalToast"
         class="fixed top-6 left-1/2 -translate-x-1/2 z-[80] px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2.5 text-xs font-semibold backdrop-blur-md border bg-rose-950/95 border-rose-500/80 text-rose-200 shadow-rose-950/50 pointer-events-auto"
       >
-        <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <AlertOutlined class="text-[NaNpx] text-rose-400 flex-shrink-0" />
         <span>{{ modalToast }}</span>
         <button @click="modalToast = null" class="ml-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
-          <X class="w-3.5 h-3.5" />
+          <CloseOutlined class="text-[NaNpx]" />
         </button>
       </div>
     </transition>
@@ -728,7 +699,7 @@ function handleSave() {
       <div class="px-6 py-4 border-b border-gray-800 flex items-center justify-between bg-[#151928]">
         <div class="flex items-center space-x-3">
           <div class="p-2 rounded-xl bg-teal-950/70 border border-teal-800/50 text-teal-300">
-            <BookOpen class="w-5 h-5" />
+            <ReadOutlined class="text-[NaNpx]" />
           </div>
           <div>
             <h2 class="text-base font-bold text-white">
@@ -744,7 +715,7 @@ function handleSave() {
           @click="emit('close')"
           class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800/80 transition-colors"
         >
-          <X class="w-5 h-5" />
+          <CloseOutlined class="text-[NaNpx]" />
         </button>
       </div>
 
@@ -755,7 +726,7 @@ function handleSave() {
           :class="activeTab === 'characters' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
-          <Users class="w-3.5 h-3.5" />
+          <TeamOutlined class="text-[NaNpx]" />
           <span>绑定角色群 ({{ boundCharacters.length }})</span>
         </button>
 
@@ -764,7 +735,7 @@ function handleSave() {
           :class="activeTab === 'lore' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
-          <Sparkles class="w-3.5 h-3.5" />
+          <BulbOutlined class="text-[NaNpx]" />
           <span>基础与世界背景故事</span>
         </button>
 
@@ -773,7 +744,7 @@ function handleSave() {
           :class="activeTab === 'locations' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
-          <MapPin class="w-3.5 h-3.5" />
+          <EnvironmentOutlined class="text-[NaNpx]" />
           <span>探索区域 ({{ form.locations.length }})</span>
         </button>
 
@@ -782,7 +753,7 @@ function handleSave() {
           :class="activeTab === 'shops' ? 'bg-amber-600 text-white font-bold shadow-md shadow-amber-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
-          <ShoppingCart class="w-3.5 h-3.5 text-amber-300" />
+          <ShoppingCartOutlined class="text-[NaNpx] text-amber-300" />
           <span>区域货铺与钱庄 ({{ totalShopItemsCount }})</span>
         </button>
 
@@ -791,7 +762,7 @@ function handleSave() {
           :class="activeTab === 'player' ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-900/30' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'"
           class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap"
         >
-          <Backpack class="w-3.5 h-3.5" />
+          <InboxOutlined class="text-[NaNpx]" />
           <span>玩家初始状态</span>
         </button>
       </div>
@@ -803,7 +774,7 @@ function handleSave() {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-teal-950/20 p-4 rounded-2xl border border-teal-900/40">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
-                <Users class="w-4 h-4 text-teal-400" />
+                <TeamOutlined class="text-[NaNpx] text-teal-400" />
                 本大世界已入驻角色 ({{ boundCharacters.length }})
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">
@@ -816,7 +787,7 @@ function handleSave() {
                 @click="showCharacterPicker = !showCharacterPicker"
                 class="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all whitespace-nowrap"
               >
-                <Link2 class="w-3.5 h-3.5" />
+                <LinkOutlined class="text-[NaNpx]" />
                 <span>{{ showCharacterPicker ? '收起角色库' : '+ 从角色库绑定角色' }}</span>
               </button>
 
@@ -825,7 +796,7 @@ function handleSave() {
                 class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium border border-gray-700 transition-all whitespace-nowrap"
                 title="新建角色并添加到角色库"
               >
-                <Plus class="w-3.5 h-3.5" />
+                <PlusOutlined class="text-[NaNpx]" />
                 <span>新建角色卡</span>
               </button>
             </div>
@@ -862,7 +833,7 @@ function handleSave() {
                   </span>
                 </div>
                 <div class="w-6 h-6 rounded-lg bg-teal-950 border border-teal-800 flex items-center justify-center text-teal-300 group-hover:bg-teal-600 group-hover:text-white transition-colors">
-                  <Plus class="w-3.5 h-3.5" />
+                  <PlusOutlined class="text-[NaNpx]" />
                 </div>
               </div>
             </div>
@@ -904,7 +875,7 @@ function handleSave() {
                 <!-- Location Assignment & Actions -->
                 <div class="flex items-center space-x-3 self-end md:self-auto">
                   <div class="flex items-center space-x-1.5 bg-gray-950/80 px-2.5 py-1.5 rounded-xl border border-gray-800">
-                    <MapPin class="w-3.5 h-3.5 text-rose-400" />
+                    <EnvironmentOutlined class="text-[NaNpx] text-rose-400" />
                     <span class="text-[11px] text-gray-400">驻留区域:</span>
                     <select
                       :value="char.location || form.current_location"
@@ -922,7 +893,7 @@ function handleSave() {
                     class="p-2 rounded-xl text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors"
                     title="从本大世界移出此角色"
                   >
-                    <Trash2 class="w-4 h-4" />
+                    <DeleteOutlined class="text-[NaNpx]" />
                   </button>
                 </div>
               </div>
@@ -931,7 +902,7 @@ function handleSave() {
               <div class="p-3 bg-gray-950/70 rounded-xl border border-gray-800/70 space-y-2.5 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-[11px] font-bold text-teal-300 flex items-center gap-1.5">
-                    <Activity class="w-3.5 h-3.5 text-teal-400" />
+                    <DashboardOutlined class="text-[NaNpx] text-teal-400" />
                     <span>心理与量化属性初始设定</span>
                   </span>
 
@@ -986,7 +957,7 @@ function handleSave() {
                   <!-- Affection -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-rose-300 flex items-center gap-1">
-                      <Heart class="w-3 h-3 text-rose-400" /> 好感度
+                      <HeartOutlined class="text-[NaNpx] text-rose-400" /> 好感度
                     </label>
                     <input
                       type="number"
@@ -1001,7 +972,7 @@ function handleSave() {
                   <!-- Fear -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-teal-300 flex items-center gap-1">
-                      <Eye class="w-3 h-3 text-teal-400" /> 恐惧度
+                      <EyeOutlined class="text-[NaNpx] text-teal-400" /> 恐惧度
                     </label>
                     <input
                       type="number"
@@ -1016,7 +987,7 @@ function handleSave() {
                   <!-- Obedience -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-amber-300 flex items-center gap-1">
-                      <Lock class="w-3 h-3 text-amber-400" /> 服从度
+                      <LockOutlined class="text-[NaNpx] text-amber-400" /> 服从度
                     </label>
                     <input
                       type="number"
@@ -1031,7 +1002,7 @@ function handleSave() {
                   <!-- Trust -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-teal-300 flex items-center gap-1">
-                      <Shield class="w-3 h-3 text-teal-400" /> 信任度
+                      <SafetyOutlined class="text-[NaNpx] text-teal-400" /> 信任度
                     </label>
                     <input
                       type="number"
@@ -1046,7 +1017,7 @@ function handleSave() {
                   <!-- HP -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-emerald-300 flex items-center gap-1">
-                      <Activity class="w-3 h-3 text-emerald-400" /> 生命 (HP)
+                      <DashboardOutlined class="text-[NaNpx] text-emerald-400" /> 生命 (HP)
                     </label>
                     <input
                       type="number"
@@ -1061,7 +1032,7 @@ function handleSave() {
                   <!-- Mood -->
                   <div class="space-y-1">
                     <label class="text-[10px] font-semibold text-gray-300 flex items-center gap-1">
-                      <Smile class="w-3 h-3 text-gray-400" /> 初始心境
+                      <SmileOutlined class="text-[NaNpx] text-gray-400" /> 初始心境
                     </label>
                     <input
                       type="text"
@@ -1076,13 +1047,13 @@ function handleSave() {
             </div>
           </div>
           <div v-else class="p-8 text-center rounded-2xl border border-dashed border-gray-800 space-y-2">
-            <Users class="w-8 h-8 text-gray-600 mx-auto" />
+            <TeamOutlined class="text-[NaNpx] text-gray-600 mx-auto" />
             <p class="text-xs text-gray-400">当前大世界尚未绑定任何角色卡</p>
             <button
               @click="showCharacterPicker = true"
               class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-md mt-2"
             >
-              <Link2 class="w-3.5 h-3.5" />
+              <LinkOutlined class="text-[NaNpx]" />
               <span>立即从角色库挑选角色绑定入驻</span>
             </button>
           </div>
@@ -1091,7 +1062,7 @@ function handleSave() {
           <div v-if="standaloneNPCs.length > 0" class="p-4 rounded-2xl bg-gray-900/60 border border-gray-800 space-y-3">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
-                <Users class="w-4 h-4 text-indigo-400" />
+                <TeamOutlined class="text-[NaNpx] text-indigo-400" />
                 其他世界 NPC（无角色卡）({{ standaloneNPCs.length }})
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">
@@ -1130,7 +1101,7 @@ function handleSave() {
                     class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800/80 transition-colors"
                     title="从世界移除该 NPC"
                   >
-                    <Trash2 class="w-3.5 h-3.5" />
+                    <DeleteOutlined class="text-[NaNpx]" />
                   </button>
                 </div>
               </div>
@@ -1200,7 +1171,7 @@ function handleSave() {
             <div class="flex items-center justify-between">
               <div>
                 <label class="block text-xs font-semibold text-teal-200 flex items-center gap-1.5">
-                  <Cpu class="w-3.5 h-3.5 text-teal-400" />
+                  <ApiOutlined class="text-[NaNpx] text-teal-400" />
                   本故事独立执行模型 (Story AI Model)
                 </label>
                 <p class="text-[11px] text-gray-400 mt-0.5">
@@ -1214,7 +1185,7 @@ function handleSave() {
                 class="px-2.5 py-1 rounded-lg bg-teal-950 hover:bg-teal-900 border border-teal-700/60 text-xs text-teal-300 flex items-center gap-1 transition-all disabled:opacity-50"
                 title="向当前配置的 AI 平台获取模型列表"
               >
-                <RefreshCw class="w-3 h-3" :class="{ 'animate-spin': fetchingModels }" />
+                <ReloadOutlined class="text-[NaNpx]" :class="{ 'animate-spin': fetchingModels }" />
                 <span>{{ fetchingModels ? '拉取中...' : '拉取平台模型' }}</span>
               </button>
             </div>
@@ -1252,7 +1223,7 @@ function handleSave() {
               </button>
             </div>
             <p v-if="fetchError" class="text-xs text-rose-400 flex items-center gap-1">
-              <AlertCircle class="w-3.5 h-3.5 flex-shrink-0" />
+              <AlertOutlined class="text-[NaNpx] flex-shrink-0" />
               <span>{{ fetchError }}</span>
             </p>
           </div>
@@ -1260,7 +1231,7 @@ function handleSave() {
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-xs font-semibold text-teal-300 flex items-center gap-1.5">
-                <Sparkles class="w-3.5 h-3.5 text-teal-400" />
+                <BulbOutlined class="text-[NaNpx] text-teal-400" />
                 核心世界背景故事与自然法则 (World Lore)
               </label>
               <span class="text-[11px] text-gray-400">地下城主 (DM) 推演世界事件的核心准则</span>
@@ -1297,7 +1268,7 @@ function handleSave() {
               @click="addLocation"
               class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-md transition-all"
             >
-              <Plus class="w-3.5 h-3.5" />
+              <PlusOutlined class="text-[NaNpx]" />
               <span>添加探索地点</span>
             </button>
           </div>
@@ -1330,7 +1301,7 @@ function handleSave() {
                   class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800 transition-colors"
                   title="删除该区域"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <DeleteOutlined class="text-[NaNpx]" />
                 </button>
               </div>
 
@@ -1368,7 +1339,7 @@ function handleSave() {
                     class="rounded border-gray-700 bg-gray-800 text-blue-600 focus:ring-0 focus:ring-offset-0"
                   />
                   <span class="text-[11px] text-gray-300 flex items-center gap-1 font-medium">
-                    <Landmark class="w-3.5 h-3.5 text-blue-400" />
+                    <BankOutlined class="text-[NaNpx] text-blue-400" />
                     <span>设立帝国钱庄分号 (允许存取款避险)</span>
                   </span>
                 </label>
@@ -1378,7 +1349,7 @@ function handleSave() {
                   @click="selectedShopLocationId = loc.id; activeTab = 'shops'"
                   class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/40 text-amber-300 text-[11px] font-semibold transition-colors"
                 >
-                  <ShoppingCart class="w-3 h-3 text-amber-400" />
+                  <ShoppingCartOutlined class="text-[NaNpx] text-amber-400" />
                   <span>货架商品 ({{ (loc.shop_items || []).length }} 件) · 前往配置 →</span>
                 </button>
               </div>
@@ -1401,7 +1372,7 @@ function handleSave() {
                 :class="selectedShopLocationId === loc.id ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-md' : 'bg-gray-900/80 text-gray-400 border-gray-800 hover:text-gray-200'"
                 class="px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center space-x-2 transition-all whitespace-nowrap"
               >
-                <MapPin class="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
+                <EnvironmentOutlined class="text-[NaNpx] text-rose-400 flex-shrink-0" />
                 <span class="font-bold">{{ loc.name }}</span>
                 <span class="px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 text-[10px] border border-amber-800/40">
                   {{ (loc.shop_items || []).length }} 商品
@@ -1418,7 +1389,7 @@ function handleSave() {
             <div class="p-3.5 rounded-2xl bg-[#151928] border border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center space-x-3">
                 <div class="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-800/40 flex items-center justify-center text-blue-300 flex-shrink-0">
-                  <Landmark class="w-4 h-4" />
+                  <BankOutlined class="text-[NaNpx]" />
                 </div>
                 <div>
                   <div class="text-xs font-bold text-white flex items-center gap-2">
@@ -1442,7 +1413,7 @@ function handleSave() {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-800">
               <div class="flex items-center space-x-2">
                 <div class="w-7 h-7 rounded-lg bg-amber-950/80 border border-amber-800/40 flex items-center justify-center text-amber-300">
-                  <ShoppingCart class="w-3.5 h-3.5" />
+                  <ShoppingCartOutlined class="text-[NaNpx]" />
                 </div>
                 <div>
                   <h4 class="text-xs font-bold text-white">
@@ -1487,7 +1458,7 @@ function handleSave() {
                   type="button"
                   class="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-md transition-all"
                 >
-                  <Plus class="w-3.5 h-3.5" />
+                  <PlusOutlined class="text-[NaNpx]" />
                   <span>添加商品</span>
                 </button>
               </div>
@@ -1560,7 +1531,7 @@ function handleSave() {
                       class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-800 transition-colors"
                       title="删除该商品"
                     >
-                      <Trash2 class="w-4 h-4" />
+                      <DeleteOutlined class="text-[NaNpx]" />
                     </button>
                   </div>
                 </div>
@@ -1571,7 +1542,7 @@ function handleSave() {
                   <div class="sm:col-span-5 space-y-1">
                     <div class="flex items-center justify-between">
                       <label class="text-[10px] font-semibold text-emerald-400 flex items-center gap-1">
-                        <Sparkles class="w-3 h-3" />
+                        <BulbOutlined class="text-[NaNpx]" />
                         <span>效果指令代码 (Effect)</span>
                       </label>
                     </div>
@@ -1630,7 +1601,7 @@ function handleSave() {
 
             <!-- Empty State for this Location -->
             <div v-else class="text-center py-8 space-y-2 bg-[#141724] rounded-2xl border border-dashed border-gray-800">
-              <Store class="w-10 h-10 text-gray-600 mx-auto" />
+              <ShopOutlined class="text-[NaNpx] text-gray-600 mx-auto" />
               <p class="text-xs text-gray-400">当前区域【{{ currentShopLocation.name }}】尚未配置商品货架</p>
               <div class="pt-2 flex justify-center space-x-2">
                 <button
@@ -1638,7 +1609,7 @@ function handleSave() {
                   type="button"
                   class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-sm"
                 >
-                  <Plus class="w-3.5 h-3.5" />
+                  <PlusOutlined class="text-[NaNpx]" />
                   <span>添加第一件商品</span>
                 </button>
                 <button
@@ -1787,7 +1758,7 @@ function handleSave() {
             @click="handleSave"
             class="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-900/30 transition-all"
           >
-            <Save class="w-4 h-4" />
+            <SaveOutlined class="text-[NaNpx]" />
             <span>保存大世界与角色设定</span>
           </button>
         </div>

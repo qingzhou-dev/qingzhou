@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Character, Settings as SettingsType } from '../types'
-import {
-  ArrowLeft,
-  Settings as SettingsIcon,
-  RotateCcw,
-  Sparkles,
-  Bot
-} from 'lucide-vue-next'
+import { LeftOutlined, SettingOutlined, ReloadOutlined, BulbOutlined, ApiOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps<{
   activeCharacter: Character | null
@@ -38,7 +32,7 @@ const statusText = computed(() => {
         class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs font-semibold border border-gray-700/60 transition-all shadow-sm group"
         title="返回剧本大厅选择其他剧本"
       >
-        <ArrowLeft class="w-4 h-4 text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
+        <LeftOutlined class="text-[NaNpx] text-teal-400 group-hover:-translate-x-0.5 transition-transform" />
         <span>剧本大厅</span>
       </button>
 
@@ -53,7 +47,7 @@ const statusText = computed(() => {
           class="w-8 h-8 rounded-xl object-cover ring-1 ring-teal-500/50 shadow-md"
         />
         <div v-else class="w-8 h-8 rounded-xl bg-teal-900/60 flex items-center justify-center text-xs">
-          <Bot class="w-4 h-4 text-teal-300" />
+          <ApiOutlined class="text-[NaNpx] text-teal-300" />
         </div>
 
         <div class="flex flex-col">
@@ -89,7 +83,7 @@ const statusText = computed(() => {
         class="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-gray-400 hover:text-amber-400 hover:bg-gray-800/80 border border-transparent hover:border-gray-700/60 transition-colors text-xs font-medium"
         title="重置当前剧本剧情重新开局"
       >
-        <RotateCcw class="w-3.5 h-3.5" />
+        <ReloadOutlined class="text-[NaNpx]" />
         <span class="hidden md:inline">重置剧本</span>
       </button>
 
@@ -99,7 +93,7 @@ const statusText = computed(() => {
         class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
         title="配置 API Key / 模型"
       >
-        <SettingsIcon class="w-4 h-4" />
+        <SettingOutlined class="text-[NaNpx]" />
       </button>
     </div>
   </header>

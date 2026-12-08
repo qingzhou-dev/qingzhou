@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { Message, Character } from '../types'
-import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Send,
-  History,
-  Sparkles,
-  Bot
-} from 'lucide-vue-next'
+import { LeftOutlined, RightOutlined, ReloadOutlined, SendOutlined, ClockCircleOutlined, BulbOutlined, ApiOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps<{
   messages: Message[]
@@ -111,7 +103,7 @@ const sceneBackdrop = computed(() => {
           v-if="currentMessage?.emotion && currentMessage.emotion !== 'neutral'"
           class="mb-3 px-3 py-1 rounded-full bg-teal-900/80 border border-teal-500/50 text-xs font-semibold text-teal-200 backdrop-blur-md shadow-lg shadow-teal-900/40 flex items-center gap-1.5"
         >
-          <Sparkles class="w-3.5 h-3.5 text-teal-300" />
+          <BulbOutlined class="text-[NaNpx] text-teal-300" />
           <span>{{ currentMessage.emotion }}</span>
         </div>
 
@@ -124,7 +116,7 @@ const sceneBackdrop = computed(() => {
             class="w-full h-full object-cover object-top"
           />
           <div v-else class="w-full h-full flex items-center justify-center">
-            <Bot class="w-20 h-20 text-teal-400" />
+            <ApiOutlined class="text-[NaNpx] text-teal-400" />
           </div>
         </div>
       </div>
@@ -151,7 +143,7 @@ const sceneBackdrop = computed(() => {
               class="px-2.5 py-1 rounded-md text-xs text-gray-300 bg-gray-800/80 hover:bg-gray-700 flex items-center gap-1 transition-colors"
               title="查看历史剧情日志"
             >
-              <History class="w-3.5 h-3.5" /> 历史Log
+              <ClockCircleOutlined class="text-[NaNpx]" /> 历史Log
             </button>
             <button
               @click="handlePrev"
@@ -159,7 +151,7 @@ const sceneBackdrop = computed(() => {
               class="p-1 rounded-md bg-gray-800/80 hover:bg-gray-700 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed"
               title="上一句"
             >
-              <ChevronLeft class="w-4 h-4" />
+              <LeftOutlined class="text-[NaNpx]" />
             </button>
             <button
               @click="handleNext"
@@ -167,7 +159,7 @@ const sceneBackdrop = computed(() => {
               class="p-1 rounded-md bg-gray-800/80 hover:bg-gray-700 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed"
               title="下一句"
             >
-              <ChevronRight class="w-4 h-4" />
+              <RightOutlined class="text-[NaNpx]" />
             </button>
             <button
               v-if="isAssistant && currentMessage"
@@ -176,7 +168,7 @@ const sceneBackdrop = computed(() => {
               class="p-1 rounded-md bg-teal-900/60 hover:bg-teal-800 text-teal-200 disabled:opacity-30"
               title="重绘此句 (Swipe)"
             >
-              <RefreshCw class="w-4 h-4" />
+              <ReloadOutlined class="text-[NaNpx]" />
             </button>
           </div>
         </div>
@@ -208,7 +200,7 @@ const sceneBackdrop = computed(() => {
             :disabled="isGenerating || !inputMessage.trim()"
             class="px-4 py-2 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 disabled:opacity-40 rounded-xl text-white font-medium text-xs flex items-center gap-1.5 shadow-md shadow-teal-900/30 transition-all"
           >
-            <Send class="w-3.5 h-3.5" />
+            <SendOutlined class="text-[NaNpx]" />
             <span>推进</span>
           </button>
         </div>
@@ -224,7 +216,7 @@ const sceneBackdrop = computed(() => {
       <div class="w-full max-w-lg h-full bg-[#11141e] border-l border-gray-800 flex flex-col p-6 shadow-2xl">
         <div class="flex items-center justify-between pb-4 border-b border-gray-800">
           <h3 class="font-bold text-gray-100 text-base flex items-center gap-2">
-            <History class="w-4 h-4 text-teal-400" /> 对话回放日志 (Backlog)
+            <ClockCircleOutlined class="text-[NaNpx] text-teal-400" /> 对话回放日志 (Backlog)
           </h3>
           <button
             @click="showLogDrawer = false"

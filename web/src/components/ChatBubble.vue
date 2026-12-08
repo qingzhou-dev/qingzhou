@@ -148,8 +148,10 @@ const emotionBadge = computed(() => {
           <!-- Editing Mode -->
           <div v-if="isEditing" class="space-y-2 w-full min-w-[280px]">
             <textarea
+              id="chat-edit-textarea"
               v-model="editContent"
               rows="4"
+              aria-label="编辑消息内容"
               class="w-full rounded-lg bg-gray-900/90 border border-gray-700 p-2 text-sm text-gray-100 focus:outline-none focus:border-teal-500"
             ></textarea>
             <div class="flex justify-end space-x-2">

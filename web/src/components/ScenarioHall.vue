@@ -184,8 +184,10 @@ function handleExportCharacter(char: Character, e: Event) {
 
         <input
           ref="fileInput"
+          id="scenario-upload"
           type="file"
           accept=".json,.png,.world.json"
+          aria-label="导入世界卡片"
           class="hidden"
           @change="handleFileChange"
         />

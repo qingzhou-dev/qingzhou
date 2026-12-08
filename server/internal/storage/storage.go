@@ -648,10 +648,14 @@ func (s *Storage) seedXingfuXiaoquWorldIfMissing() {
 // ================= Character 1-on-1 Operations =================
 
 func (s *Storage) ListCharacters() ([]*model.Character, error) {
-	return s.listCharactersFiltered("", nil)
+	return s.listCharactersFiltered(nil, nil)
 }
 
-func (s *Storage) listCharactersFiltered(where string, args []interface{}) ([]*model.Character, error) {
+func (s *Storage) listCharactersFiltered(conditions []string, args []interface{}) ([]*model.Character, error) {
+	where := ""
+	if len(conditions) > 0 {
+		where = " WHERE (" + strings.Join(conditions, " OR ") + ")"
+	}
 	query := `
 		SELECT c.id, c.name, COALESCE(c.scenario_title, ''), COALESCE(c.cover_image, ''),
 		       c.avatar, c.description, c.personality, c.scenario, c.first_mes, c.mes_example,
@@ -1274,9 +1278,8 @@ func (s *Storage) hydrateWorldCharactersBatch(worlds []*model.World) error {
 
 	var characters []*model.Character
 	if len(conditions) > 0 {
-		where := " WHERE (" + strings.Join(conditions, " OR ") + ")"
 		var err error
-		characters, err = s.listCharactersFiltered(where, args)
+		characters, err = s.listCharactersFiltered(conditions, args)
 		if err != nil {
 			return err
 		}

@@ -78,9 +78,10 @@ async function submit() {
         <div class="space-y-2">
           <div class="flex items-center gap-1.5">
             <PhKey class="text-[14px] text-amber-400" />
-            <label class="text-xs font-semibold text-gray-300">访问密码</label>
+            <label class="text-xs font-semibold text-gray-300" for="lg-password">访问密码</label>
           </div>
           <input
+            id="lg-password"
             v-model="password"
             type="password"
             autocomplete="current-password"
@@ -92,9 +93,10 @@ async function submit() {
         <div v-if="mode === 'setup'" class="space-y-2">
           <div class="flex items-center gap-1.5">
             <PhShieldCheck class="text-[14px] text-amber-400" />
-            <label class="text-xs font-semibold text-gray-300">确认密码</label>
+            <label class="text-xs font-semibold text-gray-300" for="lg-confirm">确认密码</label>
           </div>
           <input
+            id="lg-confirm"
             v-model="confirm"
             type="password"
             autocomplete="new-password"

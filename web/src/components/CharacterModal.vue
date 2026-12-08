@@ -70,8 +70,10 @@ function handleFileChange(e: Event) {
         >
           <input
             ref="uploadInput"
+            id="char-modal-upload"
             type="file"
             accept=".png,.json"
+            aria-label="上传角色卡"
             class="hidden"
             @change="handleFileChange"
           />

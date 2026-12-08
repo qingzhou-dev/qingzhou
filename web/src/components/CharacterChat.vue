@@ -302,7 +302,7 @@ async function handleResetChat() {
 function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
-    handleSend()
+    void handleSend()
   }
 }
 
@@ -501,9 +501,11 @@ function handleExportCharacter() {
       <div class="max-w-4xl mx-auto flex items-end gap-2.5">
         <div class="flex-1 bg-[#171a27] border border-gray-800 focus-within:border-rose-500/70 rounded-2xl p-2.5 shadow-inner transition-colors select-text">
           <textarea
+            id="chat-input-textarea"
             v-model="inputMessage"
             @keydown="handleKeydown"
             rows="2"
+            aria-label="消息输入框"
             :disabled="isGenerating || isChatLoading || !activeChat"
             :placeholder="`以【${settings?.user_persona || '旅行者'}】的身份与 ${character.name} 对话 (Enter发送，Shift+Enter换行)...`"
             class="w-full bg-transparent resize-none text-base sm:text-sm text-gray-100 placeholder-gray-500 focus:outline-none select-text"

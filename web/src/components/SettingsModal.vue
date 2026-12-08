@@ -183,8 +183,9 @@ function handleSave() {
               </p>
             </div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer ml-3 flex-shrink-0" title="切换离线拟真演播或真实AI生成">
+          <label class="relative inline-flex items-center cursor-pointer ml-3 flex-shrink-0" for="sm-mock-mode" title="切换离线拟真演播或真实AI生成">
             <input
+              id="sm-mock-mode"
               type="checkbox"
               v-model="form.mock_mode"
               class="sr-only peer"
@@ -227,10 +228,11 @@ function handleSave() {
 
           <!-- Base URL -->
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5">
+            <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5" for="sm-base-url">
               <PhGlobe class="text-[14px] text-gray-400" /> API Base URL
             </label>
             <input
+              id="sm-base-url"
               v-model="form.base_url"
               type="text"
               placeholder="https://api.deepseek.com"
@@ -240,10 +242,11 @@ function handleSave() {
 
           <!-- API Key -->
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5">
+            <label class="block text-xs font-medium text-gray-300 mb-1 flex items-center gap-1.5" for="sm-api-key">
               <PhKey class="text-[14px] text-gray-400" /> API Key
             </label>
             <input
+              id="sm-api-key"
               v-model="form.api_key"
               type="password"
               placeholder="sk-..."
@@ -254,7 +257,7 @@ function handleSave() {
           <!-- Model Name -->
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-medium text-gray-300">全局默认模型 (Model)</label>
+              <label class="block text-xs font-medium text-gray-300" for="sm-model">全局默认模型 (Model)</label>
               <button
                 type="button"
                 @click="fetchModels"
@@ -271,6 +274,7 @@ function handleSave() {
             <div v-if="availableModels.length > 0 && !customModelMode" class="space-y-1.5">
               <div class="flex gap-2">
                 <select
+                  id="sm-model"
                   v-model="form.model"
                   class="flex-1 bg-[#181b28] border border-gray-800 rounded-xl px-3.5 py-2 text-sm text-gray-100 focus:outline-none focus:border-teal-500"
                 >
@@ -292,6 +296,7 @@ function handleSave() {
             <div v-else class="space-y-1.5">
               <div class="flex gap-2">
                 <input
+                  id="sm-model"
                   v-model="form.model"
                   type="text"
                   placeholder="deepseek-chat 或 gpt-4o"
@@ -322,8 +327,9 @@ function handleSave() {
           </h3>
 
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">玩家称谓 (宏变量替换 &#123;&#123;user&#125;&#125;)</label>
+            <label class="block text-xs font-medium text-gray-300 mb-1" for="sm-user-persona">玩家称谓 (宏变量替换 &#123;&#123;user&#125;&#125;)</label>
             <input
+              id="sm-user-persona"
               v-model="form.user_persona"
               type="text"
               placeholder="旅行者"
@@ -332,8 +338,9 @@ function handleSave() {
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">玩家外貌与身份设定</label>
+            <label class="block text-xs font-medium text-gray-300 mb-1" for="sm-user-desc">玩家外貌与身份设定</label>
             <textarea
+              id="sm-user-desc"
               v-model="form.user_desc"
               rows="2"
               placeholder="例如：一位戴着银色徽章的年轻游侠，腰挂短剑，性格沉稳冷静……"
@@ -345,8 +352,9 @@ function handleSave() {
         <!-- Sampling Parameters -->
         <div class="space-y-4 pt-4 border-t border-gray-800">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-medium text-gray-300">发散度 Temperature: {{ form.temperature }}</label>
+            <label class="text-xs font-medium text-gray-300" for="sm-temperature">发散度 Temperature: {{ form.temperature }}</label>
             <input
+              id="sm-temperature"
               type="range"
               min="0.1"
               max="1.5"
@@ -362,10 +370,11 @@ function handleSave() {
       <div class="px-6 py-4 border-t border-gray-800 bg-[#11131c]">
         <div class="flex items-center gap-1.5 mb-3">
           <PhLock class="text-[14px] text-amber-400" />
-          <label class="text-xs font-semibold text-gray-300">平台访问密码</label>
+          <label class="text-xs font-semibold text-gray-300" for="sm-old-pwd">平台访问密码</label>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <input
+            id="sm-old-pwd"
             v-model="oldPwd"
             type="password"
             autocomplete="current-password"
@@ -373,6 +382,7 @@ function handleSave() {
             class="bg-gray-950/80 border border-gray-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-gray-100 placeholder-gray-600 focus:outline-none"
           />
           <input
+            id="sm-new-pwd"
             v-model="newPwd"
             type="password"
             autocomplete="new-password"

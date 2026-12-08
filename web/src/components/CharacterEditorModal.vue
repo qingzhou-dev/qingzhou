@@ -200,10 +200,11 @@ function removeAlternateGreeting(index: number) {
         <!-- Basic: Name & Title & Tags -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-name">
               角色姓名 <span class="text-rose-400">*</span>
             </label>
             <input
+              id="ce-name"
               v-model="form.name"
               type="text"
               class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -212,10 +213,11 @@ function removeAlternateGreeting(index: number) {
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-scenario-title">
               剧本副标题 / 称号
             </label>
             <input
+              id="ce-scenario-title"
               v-model="form.scenario_title"
               type="text"
               class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -227,11 +229,12 @@ function removeAlternateGreeting(index: number) {
         <!-- Images: Avatar & Cover -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-avatar">
               角色头像 URL
             </label>
             <div class="flex space-x-2">
               <input
+                id="ce-avatar"
                 v-model="form.avatar"
                 type="text"
                 class="flex-1 bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -247,11 +250,12 @@ function removeAlternateGreeting(index: number) {
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+            <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-cover-image">
               背景壁纸 / 卡片封面 URL
             </label>
             <div class="flex space-x-2">
               <input
+                id="ce-cover-image"
                 v-model="form.cover_image"
                 type="text"
                 class="flex-1 bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -265,10 +269,11 @@ function removeAlternateGreeting(index: number) {
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-tags">
             题材标签 (以逗号分隔)
           </label>
           <input
+            id="ce-tags"
             v-model="form.tagsInput"
             type="text"
             class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -278,10 +283,11 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Personality -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-personality">
             性格特征 (Personality)
           </label>
           <input
+            id="ce-personality"
             v-model="form.personality"
             type="text"
             class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none"
@@ -291,10 +297,11 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Description -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-description">
             外貌与背景身世 (Description / Lore)
           </label>
           <textarea
+            id="ce-description"
             v-model="form.description"
             rows="3"
             class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
@@ -304,10 +311,11 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Scenario -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5">
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5" for="ce-scenario">
             开场场景与环境设定 (Scenario)
           </label>
           <textarea
+            id="ce-scenario"
             v-model="form.scenario"
             rows="2"
             class="w-full bg-gray-900/90 border border-gray-800 focus:border-rose-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
@@ -317,11 +325,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- First Message -->
         <div>
-          <label class="block text-xs font-semibold text-rose-300 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-rose-300 mb-1.5 flex items-center gap-1.5" for="ce-first-mes">
             <PhChatCircle class="text-[14px] text-rose-400" />
             第一声问候 / 开场白 (First Message)
           </label>
           <textarea
+            id="ce-first-mes"
             v-model="form.first_mes"
             rows="4"
             class="w-full bg-gray-900/90 border border-rose-900/50 focus:border-rose-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
@@ -332,11 +341,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Current Look -->
         <div>
-          <label class="block text-xs font-semibold text-rose-200 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-rose-200 mb-1.5 flex items-center gap-1.5" for="ce-current-look">
             <PhLightbulb class="text-[14px] text-rose-300" />
             当前外貌与着装 (Current Look)
           </label>
           <textarea
+            id="ce-current-look"
             v-model="form.current_look"
             rows="3"
             class="w-full bg-gray-900/90 border border-rose-900/50 focus:border-rose-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
@@ -349,11 +359,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- System Prompt -->
         <div>
-          <label class="block text-xs font-semibold text-teal-300 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-teal-300 mb-1.5 flex items-center gap-1.5" for="ce-system-prompt">
             <PhLightbulb class="text-[14px] text-teal-400" />
             角色核心 System Prompt (人设注入提示词)
           </label>
           <textarea
+            id="ce-system-prompt"
             v-model="form.system_prompt"
             rows="4"
             class="w-full bg-gray-900/90 border border-teal-900/50 focus:border-teal-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
@@ -363,11 +374,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Dialogue Style Example -->
         <div>
-          <label class="block text-xs font-semibold text-indigo-300 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-indigo-300 mb-1.5 flex items-center gap-1.5" for="ce-mes-example">
             <PhChatCircle class="text-[14px] text-indigo-400" />
             对话风格范例 (Dialogue Example)
           </label>
           <textarea
+            id="ce-mes-example"
             v-model="form.mes_example"
             rows="4"
             class="w-full bg-gray-900/90 border border-indigo-900/50 focus:border-indigo-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
@@ -380,11 +392,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Post History Instructions -->
         <div>
-          <label class="block text-xs font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5" for="ce-post-history">
             <PhWarningCircle class="text-[14px] text-amber-400" />
             历史后指令 (Post-History Instructions)
           </label>
           <textarea
+            id="ce-post-history"
             v-model="form.post_history_instructions"
             rows="3"
             class="w-full bg-gray-900/90 border border-amber-900/50 focus:border-amber-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
@@ -398,7 +411,7 @@ function removeAlternateGreeting(index: number) {
         <!-- Alternate Greetings -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-teal-300 flex items-center gap-1.5">
+            <label class="block text-xs font-semibold text-teal-300 flex items-center gap-1.5" for="ce-alternate">
               <PhCpu class="text-[14px] text-teal-400" />
               备用开场白 ({{ form.alternateGreetings.length }})
             </label>
@@ -416,6 +429,7 @@ function removeAlternateGreeting(index: number) {
               class="flex items-start gap-2"
             >
               <textarea
+                :id="'ce-alternate-' + index"
                 v-model="form.alternateGreetings[index]"
                 rows="2"
                 class="flex-1 bg-gray-900/90 border border-teal-900/40 focus:border-teal-500 rounded-xl p-2.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
@@ -437,11 +451,12 @@ function removeAlternateGreeting(index: number) {
 
         <!-- Creator Notes -->
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5">
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5" for="ce-creator-notes">
             <PhCheckCircle class="text-[14px] text-gray-400" />
             作者备注 (Creator Notes)
           </label>
           <textarea
+            id="ce-creator-notes"
             v-model="form.creator_notes"
             rows="2"
             class="w-full bg-gray-900/90 border border-gray-800 focus:border-gray-600 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"

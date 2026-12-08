@@ -378,11 +378,9 @@ function removeAlternateGreeting(index: number) {
             v-model="form.mes_example"
             rows="4"
             class="w-full bg-gray-900/90 border border-indigo-900/50 focus:border-indigo-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
-            placeholder="<START>
-{{user}}: （推开酒馆大门）外面风雪太大了。
-{{char}}: *她头也不抬，只是将一杯热酒推到你面前* “先暖手，别急着说话。”"
+            :placeholder="'<START>\n{{user}}: （推开酒馆大门）外面风雪太大了。\n{{char}}: *她头也不抬，只是将一杯热酒推到你面前* “先暖手，别急着说话。”'"
           ></textarea>
-          <p class="text-[11px] text-gray-500 mt-1">
+          <p class="text-[11px] text-gray-500 mt-1" v-pre>
             提供给模型的语气与描写范例，单角色聊天与开放世界都会注入；支持 &lt;START&gt;、{{char}}、{{user}} 写法。
           </p>
         </div>
@@ -399,7 +397,7 @@ function removeAlternateGreeting(index: number) {
             class="w-full bg-gray-900/90 border border-amber-900/50 focus:border-amber-500 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none resize-none leading-relaxed font-mono text-xs"
             placeholder="[保持她克制而疏离的语气，每次回复不超过三段；可在结尾附上 [EMOTION: calm]]"
           ></textarea>
-          <p class="text-[11px] text-gray-500 mt-1">
+          <p class="text-[11px] text-gray-500 mt-1" v-pre>
             追加在对话历史之后的硬性要求，优先级高于普通人设描述；支持 {{char}}、{{user}} 安插。
           </p>
         </div>

@@ -197,7 +197,7 @@ function handleQuickRoleplayAction(targetName: string, actionDesc: string) {
   closeCharacterDossier()
   selectedNPC.value = targetName
   inputAction.value = `@${targetName} ${actionDesc}`
-  handleSendAction()
+  handleSend()
 }
 
 // Quantitative Status Helpers

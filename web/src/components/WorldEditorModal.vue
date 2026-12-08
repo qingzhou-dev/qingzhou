@@ -348,7 +348,7 @@ function ensureCharMetrics(char: Character): CharacterMetrics {
       }
     }
   }
-  return char.metrics
+  return char.metrics!
 }
 
 function handleUpdateCharMetric(char: Character, field: keyof CharacterMetrics, val: any) {

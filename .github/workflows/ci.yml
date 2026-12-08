@@ -39,6 +39,9 @@ jobs:
       - name: Build frontend
         working-directory: web
         run: npm run build
+      - name: Typecheck
+        working-directory: web
+        run: npm run typecheck
       - name: Verify embedded dist is in sync
         run: |
           make sync-dist

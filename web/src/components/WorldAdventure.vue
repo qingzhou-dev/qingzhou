@@ -12,6 +12,8 @@ import {
   Settings as SettingsIcon,
   Compass,
   MapPin,
+  PanelLeftOpen,
+  PanelLeftClose,
   Users,
   Backpack,
   Heart,
@@ -75,7 +77,7 @@ const emit = defineEmits<{
 }>()
 
 const inputAction = ref('')
-const actionInputRef = ref<HTMLInputElement | null>(null)
+const actionInputRef = ref<HTMLTextAreaElement | null>(null)
 const interactionMode = ref<'player' | 'director'>('player')
 const selectedNPC = ref<string>('')
 const messagesContainer = ref<HTMLDivElement | null>(null)
@@ -88,7 +90,36 @@ function updateMobileState() {
   }
 }
 
+const showWorldMenu = ref(false)
+const inputFocused = ref(false)
+const sidebarCollapsed = ref(false)
+const INPUT_MAX_HEIGHT = 160
+
+function autoGrowInput(el: HTMLTextAreaElement) {
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, INPUT_MAX_HEIGHT)}px`
+}
+
+function handleInputKeydown(e: KeyboardEvent) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    handleSend()
+  }
+}
+
+function insertAtTarget(name: string) {
+  handleSelectNPCTarget(name)
+  nextTick(() => {
+    const el = actionInputRef.value
+    if (el) {
+      autoGrowInput(el)
+      el.focus()
+    }
+  })
+}
+
 function handleInputFocus() {
+  inputFocused.value = true
   if (isMobile.value) {
     showChoices.value = false
   }
@@ -144,6 +175,16 @@ const metricToast = ref<{ npc_name: string; text: string; details: string[] } | 
 // Mobile responsiveness states
 const showMobileHUD = ref(false)
 const showMobileMoreMenu = ref(false)
+
+watch(
+  () => inputAction.value,
+  (val) => {
+    if (!val) {
+      const el = actionInputRef.value
+      if (el) el.style.height = 'auto'
+    }
+  }
+)
 
 watch(() => props.generationError, (err) => {
   if (err) {
@@ -568,8 +609,8 @@ function handleExportWorld() {
         </button>
       </div>
 
-      <!-- Center: Deterministic Tools Quick Access Bar -->
-      <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
+      <!-- Center: Deterministic Tools Quick Access Bar (mobile/tablet only; desktop has the sidebar) -->
+      <div class="hidden lg:flex items-center space-x-1 sm:space-x-1.5 shrink-0">
         <!-- 🎒 Backpack Tool Button -->
         <button
           @click="activeToolModal = 'backpack'"
@@ -623,14 +664,14 @@ function handleExportWorld() {
           <span class="font-semibold">离线演播中</span>
         </button>
 
-        <!-- Story Model Switcher / Indicator -->
+        <!-- Story Model Indicator -->
         <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-teal-950/40 border border-teal-800/50 text-xs">
           <span
             class="w-1.5 h-1.5 rounded-full"
             :class="isGenerating ? 'bg-amber-400 animate-ping' : (settings?.mock_mode ? 'bg-amber-400' : 'bg-emerald-400')"
           ></span>
           <Cpu class="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
-          <span class="text-[11px] text-gray-400 hidden lg:inline">模型:</span>
+          <span class="text-[11px] text-gray-400">模型:</span>
           <select
             :value="props.world.model || ''"
             @change="handleQuickModelChange"
@@ -646,43 +687,47 @@ function handleExportWorld() {
           </select>
         </div>
 
-        <!-- Export World Package -->
-        <button
-          @click="handleExportWorld"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-800/60 text-emerald-200 text-xs font-semibold transition-all shadow-sm"
-          title="导出大世界规范包 (.world.json) 便于分享给好友"
-        >
-          <Download class="w-3.5 h-3.5" />
-          <span class="hidden md:inline">导出世界</span>
-        </button>
-
-        <!-- Edit World Lore & NPCs -->
-        <button
-          @click="emit('edit-world', world)"
-          class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-800/60 text-teal-200 text-xs font-semibold transition-all shadow-sm"
-          title="编辑世界背景故事、地点与住民NPC"
-        >
-          <BookOpen class="w-3.5 h-3.5" />
-          <span class="hidden md:inline">编辑世界</span>
-        </button>
-
-        <!-- Reset World -->
-        <button
-          @click="emit('reset-world')"
-          class="p-2 rounded-xl text-gray-400 hover:text-amber-400 hover:bg-gray-800/80 transition-colors"
-          title="重置当前世界探索进度"
-        >
-          <RotateCcw class="w-4 h-4" />
-        </button>
-
-        <!-- Settings -->
-        <button
-          @click="emit('open-settings')"
-          class="p-2 rounded-xl text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 transition-colors"
-          title="配置 API Key"
-        >
-          <SettingsIcon class="w-4 h-4" />
-        </button>
+        <!-- World Tools Dropdown: export / edit / reset / settings -->
+        <div class="relative">
+          <button
+            @click="showWorldMenu = !showWorldMenu"
+            class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-all shadow-sm"
+            title="世界操作"
+          >
+            <MoreVertical class="w-3.5 h-3.5" />
+            <span>世界</span>
+          </button>
+          <div
+            v-if="showWorldMenu"
+            class="absolute right-0 top-full mt-1.5 w-40 rounded-2xl border border-gray-800 bg-[#101a22] shadow-xl overflow-hidden z-30"
+          >
+            <button
+              @click="showWorldMenu = false; handleExportWorld()"
+              class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-emerald-200 hover:bg-emerald-950/50 transition-colors"
+            >
+              <Download class="w-3.5 h-3.5" /> 导出世界包
+            </button>
+            <button
+              @click="showWorldMenu = false; emit('edit-world', world)"
+              class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-teal-200 hover:bg-teal-950/50 transition-colors"
+            >
+              <BookOpen class="w-3.5 h-3.5" /> 编辑世界设定
+            </button>
+            <button
+              @click="showWorldMenu = false; emit('reset-world')"
+              class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-amber-200 hover:bg-amber-950/50 transition-colors"
+            >
+              <RotateCcw class="w-3.5 h-3.5" /> 重置探索进度
+            </button>
+            <div class="h-px bg-gray-800"></div>
+            <button
+              @click="showWorldMenu = false; emit('open-settings')"
+              class="w-full flex items-center space-x-2 px-3.5 py-2.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
+            >
+              <SettingsIcon class="w-3.5 h-3.5" /> 系统设置
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Right: Mobile More Menu Button -->
@@ -700,7 +745,20 @@ function handleExportWorld() {
     <!-- Main Workspace Layout: Left World HUD Panel + Right Narrative & Action Stream -->
     <div class="flex-1 flex min-h-0 min-w-0 w-full overflow-hidden">
       <!-- Left World HUD Sidebar (可折叠或固定) -->
-      <aside class="w-80 border-r border-gray-800/80 bg-[#0d1018]/95 overflow-y-auto p-4 flex flex-col space-y-4 hidden lg:flex select-text">
+      <aside
+        v-if="!sidebarCollapsed"
+        class="w-80 border-r border-gray-800/80 bg-[#0d1018]/95 overflow-y-auto p-4 flex flex-col space-y-4 hidden lg:flex select-text"
+      >
+        <!-- Collapse toggle -->
+        <button
+          @click="sidebarCollapsed = true"
+          class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-gray-500 hover:text-teal-300 hover:bg-gray-800/60 text-[11px] transition-colors"
+          title="收起面板，沉浸阅读"
+        >
+          <PanelLeftClose class="w-3.5 h-3.5" />
+          <span>收起面板</span>
+        </button>
+
         <!-- 1. Location Card & Teleportation / Movement -->
         <div class="rounded-2xl border border-gray-800 bg-[#131622] p-4 space-y-3 shadow-md">
           <div class="flex items-center justify-between">
@@ -774,46 +832,41 @@ function handleExportWorld() {
             <div
               v-for="c in presentCharacters"
               :key="c.id || c.name"
-              class="p-3 rounded-2xl bg-[#12212b] border border-gray-800/90 hover:border-teal-500/50 transition-all flex flex-col space-y-2.5 group shadow-sm"
+              :class="[
+                'p-2.5 rounded-2xl border transition-all flex flex-col space-y-2 group shadow-sm',
+                c.name === selectedNPC
+                  ? 'border-teal-500/50 bg-teal-950/30'
+                  : 'bg-[#12212b] border-gray-800/90 hover:border-teal-500/50'
+              ]"
             >
-              <!-- Character Header -->
-              <div class="flex items-start space-x-2.5">
+              <!-- Character Row: avatar + name + mood -->
+              <div class="flex items-center space-x-2.5">
                 <div class="relative cursor-pointer" @click="openCharacterDossier(c)" title="查看该角色的心境与量化档案">
                   <img
                     :src="c.avatar"
                     :alt="c.name"
-                    class="w-11 h-11 rounded-xl object-cover ring-2 ring-teal-500/40 group-hover:ring-teal-400 transition-all shadow-md flex-shrink-0"
+                    class="w-9 h-9 rounded-xl object-cover ring-1 ring-teal-500/40 group-hover:ring-teal-400 transition-all shadow-md flex-shrink-0"
                   />
-                  <!-- Mood chip overlay -->
-                  <span
-                    class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-teal-300 ring-1 ring-teal-500/50 font-medium scale-90"
-                  >
+                  <span class="absolute -bottom-1 -right-1 text-[8px] px-1 py-0.2 rounded bg-gray-950/90 text-teal-300 ring-1 ring-teal-500/50 font-medium">
                     {{ c.metrics?.mood || '平静' }}
                   </span>
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between">
-                    <span
-                      @click="openCharacterDossier(c)"
-                      class="text-xs font-bold text-white group-hover:text-teal-300 transition-colors truncate cursor-pointer hover:underline"
-                    >
-                      {{ c.name }}
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-800/40 truncate max-w-[90px]">
-                      {{ c.scenario_title || '入驻角色' }}
-                    </span>
-                  </div>
+                  <span
+                    @click="openCharacterDossier(c)"
+                    class="text-xs font-bold text-white group-hover:text-teal-300 transition-colors truncate cursor-pointer hover:underline"
+                  >
+                    {{ c.name }}
+                  </span>
                   <p class="text-[10px] text-gray-400 line-clamp-1 mt-0.5" :title="c.personality || c.description">
                     {{ c.personality || c.description }}
                   </p>
                 </div>
               </div>
 
-              <!-- Quantitative Psychological & Physical Meters -->
+              <!-- Compact Meters: HP/Affection dual row + Fear/Obedience/Trust mini row -->
               <div class="space-y-1.5 bg-gray-950/60 p-2 rounded-xl border border-gray-800/80 text-[10px]">
-                <!-- 1. HP & Affection Row -->
                 <div class="grid grid-cols-2 gap-2">
-                  <!-- HP Bar -->
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[9px] text-gray-400">
                       <span class="flex items-center gap-1 text-emerald-400">
@@ -828,8 +881,6 @@ function handleExportWorld() {
                       ></div>
                     </div>
                   </div>
-
-                  <!-- Affection Bar -->
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[9px]">
                       <span class="flex items-center gap-1 text-rose-400">
@@ -848,18 +899,13 @@ function handleExportWorld() {
                     </div>
                   </div>
                 </div>
-
-                <!-- 2. Fear, Obedience, Trust Row -->
-                <div class="grid grid-cols-3 gap-1.5 pt-0.5 border-t border-gray-900">
-                  <!-- Fear (恐惧) -->
+                <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-gray-900">
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-teal-400">
                         <Eye class="w-2 h-2" /> 恐惧
                       </span>
-                      <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono scale-90 origin-right">
-                        {{ c.metrics?.fear ?? 5 }}
-                      </span>
+                      <span :class="getFearInfo(c.metrics?.fear).color" class="font-mono">{{ c.metrics?.fear ?? 5 }}</span>
                     </div>
                     <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
                       <div
@@ -869,16 +915,12 @@ function handleExportWorld() {
                       ></div>
                     </div>
                   </div>
-
-                  <!-- Obedience (服从) -->
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-amber-400">
                         <Lock class="w-2 h-2" /> 服从
                       </span>
-                      <span :class="getObedienceInfo(c.metrics?.obedience).color" class="font-mono scale-90 origin-right">
-                        {{ c.metrics?.obedience ?? 15 }}
-                      </span>
+                      <span :class="getObedienceInfo(c.metrics?.obedience).color" class="font-mono">{{ c.metrics?.obedience ?? 15 }}</span>
                     </div>
                     <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
                       <div
@@ -888,16 +930,12 @@ function handleExportWorld() {
                       ></div>
                     </div>
                   </div>
-
-                  <!-- Trust (信任) -->
                   <div class="space-y-0.5">
                     <div class="flex items-center justify-between text-[8px]">
                       <span class="flex items-center gap-0.5 text-teal-400">
                         <Shield class="w-2 h-2" /> 信任
                       </span>
-                      <span :class="getTrustInfo(c.metrics?.trust).color" class="font-mono scale-90 origin-right">
-                        {{ c.metrics?.trust ?? 30 }}
-                      </span>
+                      <span :class="getTrustInfo(c.metrics?.trust).color" class="font-mono">{{ c.metrics?.trust ?? 30 }}</span>
                     </div>
                     <div class="h-1 w-full bg-gray-900 rounded-full overflow-hidden">
                       <div
@@ -910,33 +948,31 @@ function handleExportWorld() {
                 </div>
               </div>
 
-              <!-- Action buttons for this character -->
-              <div class="flex items-center space-x-1.5 pt-1 border-t border-gray-800/60">
+              <!-- Action buttons row -->
+              <div class="flex items-center space-x-1.5">
                 <button
                   @click="openCharacterDossier(c)"
-                  class="py-1 px-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  class="flex-1 py-1 px-1 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] text-gray-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="查看TA的心境演变与量化详情"
                 >
                   <Activity class="w-3 h-3 text-teal-400" />
-                  <span>心境档案</span>
+                  <span>档案</span>
                 </button>
-
                 <button
                   @click="handleSelectNPCTarget(c.name)"
-                  class="flex-1 py-1 px-2 rounded-lg bg-gray-900 hover:bg-teal-950/60 border border-gray-800 text-[10px] text-teal-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  class="flex-1 py-1 px-1 rounded-lg bg-teal-950/60 hover:bg-teal-900/80 border border-gray-800 hover:border-teal-600/50 text-[10px] text-teal-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="在当前大世界剧情中向TA搭话"
                 >
                   <Users class="w-3 h-3 text-teal-400" />
-                  <span>场景交谈</span>
+                  <span>交谈</span>
                 </button>
-
                 <button
                   @click="emit('chat-with-character', c)"
-                  class="flex-1 py-1 px-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center space-x-1 transition-colors"
+                  class="flex-1 py-1 px-1 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-[10px] text-rose-300 font-medium flex items-center justify-center gap-1 transition-colors"
                   title="开启与该角色的专属深度对话"
                 >
                   <MessageSquare class="w-3 h-3 text-rose-400" />
-                  <span>专属对话</span>
+                  <span>私聊</span>
                 </button>
               </div>
             </div>
@@ -1142,6 +1178,17 @@ function handleExportWorld() {
       </aside>
 
       <!-- Center & Right: DM Narrative Stream & Action Dock -->
+        <!-- Reopen HUD when sidebar is collapsed -->
+        <button
+          v-if="sidebarCollapsed"
+          @click="sidebarCollapsed = false"
+          class="hidden lg:flex items-center gap-2 px-3.5 py-3 rounded-xl bg-[#12212b] border border-teal-800/50 hover:border-teal-500/60 text-teal-200 text-xs font-medium transition-colors shrink-0"
+          title="展开大世界状态面板"
+        >
+          <PanelLeftOpen class="w-4 h-4 text-teal-400" />
+          <span>状态面板</span>
+        </button>
+
       <main class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-[#0b1219]">
         <!-- Messages Narrative Scroll -->
         <div
@@ -1462,6 +1509,22 @@ function handleExportWorld() {
               </button>
             </div>
 
+            <!-- @NPC quick-mention chips (shown while the input is focused) -->
+            <div
+              v-if="inputFocused && presentCharacters.length > 0 && !isGenerating"
+              class="flex flex-wrap items-center gap-1.5 mb-2"
+            >
+              <span class="text-[10px] text-gray-500">@搭话:</span>
+              <button
+                v-for="c in presentCharacters"
+                :key="c.id || c.name"
+                @mousedown.prevent="insertAtTarget(c.name)"
+                class="px-2 py-0.5 rounded-full bg-teal-950/60 border border-teal-800/50 text-[10px] text-teal-200 hover:bg-teal-900/70 transition-colors"
+              >
+                @{{ c.name }}
+              </button>
+            </div>
+
             <!-- Free-form Action Input Bar -->
             <div class="flex items-center space-x-1.5 sm:space-x-2">
               <div
@@ -1479,19 +1542,21 @@ function handleExportWorld() {
                   <span class="hidden sm:inline">导演</span>
                 </div>
 
-                <input
+                <textarea
                   ref="actionInputRef"
                   v-model="inputAction"
-                  @keydown.enter="handleSend"
+                  @keydown="handleInputKeydown"
+                  @input="autoGrowInput($event.target as HTMLTextAreaElement)"
                   @focus="handleInputFocus"
-                  type="text"
+                  @blur="inputFocused = false"
+                  rows="1"
                   :disabled="isGenerating"
                   :placeholder="interactionMode === 'director'
                     ? '🎬 设定剧情：如【镜头切到隔壁，推演配角密谈】...'
-                    : '描述行动或对话 (支持 @NPC)...'"
+                    : '描述行动或对话 (支持 @NPC, Enter 发送 / Shift+Enter 换行)...'"
                   :class="interactionMode === 'director' ? 'text-amber-100 placeholder-amber-400/40' : 'text-gray-100 placeholder-gray-500'"
-                  class="flex-1 bg-transparent text-base sm:text-sm focus:outline-none select-text min-w-0"
-                />
+                  class="flex-1 bg-transparent text-base sm:text-sm focus:outline-none select-text min-w-0 resize-none overflow-hidden leading-relaxed"
+                ></textarea>
               </div>
 
               <!-- Stop Button while streaming -->
